@@ -1,0 +1,11 @@
+# Signing keys and built artifacts — never commit these
+*.keystore
+*.apk
+*.apk.idsig
+build/
+*.class
+
+# Local working files
+agy-*.md
+agy-*.log
+.push-github.py
