@@ -1651,7 +1651,7 @@ public final class Automation {
 
         /** Daftar kurasi paket bloatware/promosi/duplikat yang aman (tidak ada paket sistem kritis). */
         public static final List<Item> CURATED_PACKAGES = Collections.unmodifiableList(Arrays.asList(
-            // Infinix / Transsion XOS bloatware & promosi
+            // Aplikasi bawaan promosi & duplikat
             new Item("com.transsion.palmstore", "Palm Store", "Toko bawaan"),
             new Item("com.transsion.phoenix", "Phoenix Browser", "Browser duplikat"),
             new Item("com.transsion.aivoiceassistant", "Folax Asisten", "Asisten bawaan"),

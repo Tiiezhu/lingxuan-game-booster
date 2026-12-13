@@ -8,7 +8,7 @@ LingXuan bekerja murni sebagai overlay dan layanan sistem di luar game. Aplikasi
 
 - Nama aplikasi: `LingXuan (凌玄)`
 - Paket: `com.tiiezhu.gamebooster`
-- Versi: `2.17.0` (`versionCode 32`)
+- Versi: `2.18.0` (`versionCode 33`)
 - Ukuran APK: sekitar 1 MB, ringan tanpa library berat
 - APK siap pasang tersedia di halaman **Releases**
 
@@ -43,7 +43,7 @@ Semua fitur yang butuh izin atau perangkat lunak tambahan akan memberi tahu deng
 - **Bekukan Aplikasi Bawaan (Shizuku)** — membekukan aplikasi bawaan yang aman dibekukan agar perangkat lebih ringan, bisa dicairkan kapan saja.
 - **Otomatisasi** — hemat baterai otomatis, jadwal Game Mode, Auto-Boost saat game dibuka dari luar, boost saat RAM menipis, pengingat isi daya, dan pemulihan otomatis bila game tertutup.
 - **Statistik dan pencapaian** — durasi main, FPS rata-rata, suhu tertinggi, grafik ping, pencapaian pribadi, dan bagikan statistik sesi sebagai gambar.
-- **Panduan Fitur** — 78 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur, lengkap dengan pencarian.
+- **Panduan Fitur** — 77 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur, lengkap dengan pencarian.
 - **Pusat Keamanan** — daftar izin dan fungsinya, status live, dan pemeriksaan keamanan mandiri. Data tidak dikirim ke mana pun; aplikasi bekerja offline selain pemeriksaan ping dan kecepatan internet yang kamu jalankan sendiri.
 - **Bahasa Indonesia dan Inggris**, animasi halus yang menghormati Reduced Motion, dan tampilan landscape dengan palet LingXuan: obsidian, arang, abu, dan emas antik.
 

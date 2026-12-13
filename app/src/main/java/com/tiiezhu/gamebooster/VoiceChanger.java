@@ -146,34 +146,6 @@ public final class VoiceChanger {
         }
     }
 
-    /** Pure-Java constants & label matcher untuk shortcut XArena (Magic Voice Changer). */
-    public static final class XArena {
-        public static final String SECTION_TITLE = "7b. Voice Changer Live (via XArena)";
-        public static final String HONEST_NOTE =
-            "Info jujur: Suara live di game hanya lewat Magic Voice Changer di XArena (bawaan Infinix). App ini hanya membuka XArena.";
-        public static final String BTN_OPEN_XARENA = "Buka XArena (Magic Voice Changer)";
-        public static final String BTN_OPEN_GAME_VIA_XARENA = "Buka Game lewat XArena";
-        public static final String[] CANDIDATE_PKGS = {
-            "com.transsion.xarena",
-            "com.infinix.xarena",
-            "com.transsion.gamecenter",
-            "com.infinix.gamecenter"
-        };
-        public static final String GUIDE_TEXT =
-            "Cara pakai:\n" +
-            "1. Buka game lewat XArena.\n" +
-            "2. Geser panel samping saat main.\n" +
-            "3. Nyalakan Magic Voice Changer.\n" +
-            "4. Pilih suara yang diinginkan.\n" +
-            "5. Baru nyalakan mic di game.";
-        public static final String NOT_FOUND_MANUAL =
-            "XArena tidak ditemukan di HP ini. Buka XArena manual, jalankan game, lalu cari Magic Voice Changer di Gameplay Add-ons.";
-
-        public static boolean isXArenaLabel(String label) {
-            return label != null && label.toLowerCase(Locale.US).contains("xarena");
-        }
-    }
-
     public interface RecordListener {
         void onProgress(double seconds);
         void onStopped(short[] pcm, int sampleRate, String err);

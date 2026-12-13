@@ -27,9 +27,6 @@ public final class BypassCharging {
         public static final String HONEST_NOTE =
             "Ini mode pengingat dan pantau panas, bukan bypass hardware. "
             + "App biasa dan Shizuku uid 2000 tidak bisa menghentikan pengisian baterai atau menulis sysfs.";
-        public static final String XARENA_NOTE =
-            "Bila XArena HP kamu punya Bypass Charging bawaan, nyalakan dari sana";
-        public static final String BTN_OPEN_XARENA = "Buka XArena";
 
         public static final String PREF_ENABLED = "bypass_remind_enabled";
         public static final String PREF_LIMIT_PCT = "bypass_limit_pct";

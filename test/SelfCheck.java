@@ -167,31 +167,10 @@ public class SelfCheck {
         assert wav[8] == 'W' && wav[9] == 'A' && wav[10] == 'V' && wav[11] == 'E';
         assert wav[36] == 'd' && wav[37] == 'a' && wav[38] == 't' && wav[39] == 'a';
 
-        // 9. XArena Live Voice Changer section & lookup rules (v1.3)
-        assert VoiceChanger.XArena.SECTION_TITLE.contains("Voice Changer Live (via XArena)")
-            : "Section title XArena missing";
-        assert VoiceChanger.XArena.CANDIDATE_PKGS.length == 4 : "Expected 4 XArena candidate packages";
-        assert VoiceChanger.XArena.CANDIDATE_PKGS[0].equals("com.transsion.xarena");
-        assert VoiceChanger.XArena.CANDIDATE_PKGS[1].equals("com.infinix.xarena");
-        assert VoiceChanger.XArena.CANDIDATE_PKGS[2].equals("com.transsion.gamecenter");
-        assert VoiceChanger.XArena.CANDIDATE_PKGS[3].equals("com.infinix.gamecenter");
-        assert VoiceChanger.XArena.isXArenaLabel("XArena");
-        assert VoiceChanger.XArena.isXArenaLabel("Xarena");
-        assert VoiceChanger.XArena.isXArenaLabel("Infinix xarena Pro");
-        assert !VoiceChanger.XArena.isXArenaLabel("Game Booster");
-        assert !VoiceChanger.XArena.isXArenaLabel(null);
-        assert VoiceChanger.XArena.NOT_FOUND_MANUAL.contains("XArena tidak ditemukan di HP ini");
-        assert VoiceChanger.XArena.NOT_FOUND_MANUAL.contains("Gameplay Add-ons");
-        assert VoiceChanger.XArena.GUIDE_TEXT.contains("1.")
-            && VoiceChanger.XArena.GUIDE_TEXT.contains("5.")
-            && VoiceChanger.XArena.GUIDE_TEXT.contains("Magic Voice Changer");
         Path mainAct = Paths.get("app/src/main/java/com/tiiezhu/gamebooster/MainActivity.java");
         if (Files.isRegularFile(mainAct)) {
             try {
                 String src = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
-                assert src.contains("VoiceChanger.XArena.SECTION_TITLE") : "MainActivity must render XArena section";
-                assert src.contains("VoiceChanger.XArena.BTN_OPEN_XARENA") : "MainActivity must wire Buka XArena button";
-                assert src.contains("VoiceChanger.XArena.BTN_OPEN_GAME_VIA_XARENA") : "MainActivity must wire Buka Game lewat XArena button";
 
                 // 10. v1.4 Main + Boost sequence, Buka Biasa, honest not-installed guard, last played
                 assert src.contains("\"Main + Boost\"") : "MainActivity must have Main + Boost button";
@@ -320,87 +299,24 @@ public class SelfCheck {
         if (Files.isRegularFile(readme)) {
             try {
                 String rSrc = new String(Files.readAllBytes(readme), StandardCharsets.UTF_8);
-                assert rSrc.contains("2.15.0") && rSrc.contains("versionCode 30")
-                    && rSrc.contains("Pemakaian Data per Game") && rSrc.contains("Bagikan Profil Kustom")
-                    && rSrc.contains("Game Lama Tidak Dimainkan") && rSrc.contains("Pencapaian Pribadi")
-                    && rSrc.contains("Ukuran Game di Launcher") && rSrc.contains("Label Dukungan 120fps")
-                    && rSrc.contains("Hapus Statistik Lama Otomatis")
-                    && rSrc.contains("2.13.0") && rSrc.contains("versionCode 28")
-                    && rSrc.contains("Tes Live Terpadu") && rSrc.contains("Status Thermal")
-                    && rSrc.contains("Pengingat Cabut Charger") && rSrc.contains("Pulihkan Otomatis bila Game Crash")
-                    && rSrc.contains("Hapus Cache Internal Mingguan") && rSrc.contains("Aplikasi LingXuan")
-                    && rSrc.contains("2.12.0") && rSrc.contains("versionCode 27")
-                    && rSrc.contains("Mode View") && rSrc.contains("bukan tembus tembok")
-                    && rSrc.contains("Boost Sistem") && rSrc.contains("am kill-all")
-                    && rSrc.contains("cached_apps_freezer") && rSrc.contains("activity_manager_constants")
-                    && rSrc.contains("spectral flux")
-                    && rSrc.contains("2.11.0") && rSrc.contains("versionCode 26")
-                    && rSrc.contains("Panduan Fitur")
-                    && rSrc.contains("Izinkan Setelan Terbatas")
-                    && rSrc.contains("2.10.0") && rSrc.contains("versionCode 25")
-                    && rSrc.contains("Rekam Gameplay dari Panel")
-                    && rSrc.contains("Quick Settings Tile")
-                    && rSrc.contains("Kalibrasi Sound Radar")
-                    && rSrc.contains("Riwayat Notifikasi yang Diblokir")
-                    && rSrc.contains("2.9.0") && rSrc.contains("versionCode 24")
-                    && rSrc.contains("Tes Ping ke Server Game")
-                    && rSrc.contains("Jadwal Bersihkan Sampah Otomatis")
-                    && rSrc.contains("Tes Kecepatan Internet")
-                    && rSrc.contains("Bahasa Inggris/Indonesia")
-                    && rSrc.contains("Pintasan Chat")
-                    && rSrc.contains("Pengingat Update LingXuan")
-                    && rSrc.contains("Aplikasi Paling Boros")
-                    && rSrc.contains("2.8.0") && rSrc.contains("versionCode 23")
-                    && rSrc.contains("Auto-Boost Saat Game Dibuka")
-                    && rSrc.contains("Deteksi Game Baru Otomatis")
-                    && rSrc.contains("Mode Performa Saat Charging")
-                    && rSrc.contains("Ikuti Mode Hemat Sistem")
-                    && rSrc.contains("Aturan Prioritas Profil Otomatis")
-                    && rSrc.contains("Android 16")
-                    && rSrc.contains("2.7.0") && rSrc.contains("versionCode 22")
-                    && rSrc.contains("Profil Kustom") && rSrc.contains("Pulihkan Semua")
-                    && rSrc.contains("Volume Media per Game") && rSrc.contains("AppGuard")
-                    && rSrc.contains("bukan anti-RE absolut")
-                    && rSrc.contains("2.5.0") && rSrc.contains("versionCode 21")
-                    && rSrc.contains("Grafik Ping") && rSrc.contains("Statistik Game")
-                    && rSrc.contains("Mode Turnamen") && rSrc.contains("DPI per Game")
-                    && rSrc.contains("Bagikan Statistik") && rSrc.contains("2.4.0") && rSrc.contains("versionCode 20")
-                    && rSrc.contains("Tangkap Layar") && rSrc.contains("via XArena")
-                    && rSrc.contains("Ikon Adaptif") && rSrc.contains("mipmap-anydpi-v26")
-                    && rSrc.contains("2.2.0") && rSrc.contains("versionCode 18")
-                    && rSrc.contains("Mode iPad View") && rSrc.contains("wm size") && rSrc.contains("wm density")
-                    && rSrc.contains("wm overscan") && rSrc.contains("Pulihkan Layar")
-                    && rSrc.contains("2.17.0") && rSrc.contains("versionCode 32")
-                    && rSrc.contains("PIN dihapus")
-                    && rSrc.contains("2.1.0") && rSrc.contains("versionCode 17")
-                    && rSrc.contains("Sound Radar") && rSrc.contains("AudioPlaybackCapture")
-                    && rSrc.contains("FLAG_SECURE") && rSrc.contains("SHA-256")
-                    && rSrc.contains("ANDROID_ID") && rSrc.contains("Fitur Terkunci")
-                    && rSrc.contains("2.0.0") && rSrc.contains("versionCode 16")
-                    && rSrc.contains("EfficientDet-Lite0") && rSrc.contains("MediaProjection")
-                    && rSrc.contains("Ban Pan") && rSrc.contains("TIDAK ADA auto-aim")
-                    && rSrc.contains("1.9.5") && rSrc.contains("versionCode 15") && rSrc.contains("LingXuan (凌玄)")
-                    && rSrc.contains("LingXuanSplashView") && rSrc.contains("Ketuk layar")
-                    && rSrc.contains("1.9.4") && rSrc.contains("created by Tiiezhu") && rSrc.contains("Perangkat Kamu")
-                    && rSrc.contains("ikon transparan") && rSrc.contains("bingkai putih hilang")
-                    : "README must document v1.9.5 / versionCode 15, opening splash, tap-skip, v1.9.4 history, created by Tiiezhu, Perangkat Kamu, transparent icon, and app name LingXuan (凌玄)";
-                assert rSrc.contains("Direction Unslop") && rSrc.contains("Pass 1") && rSrc.contains("Pass 9")
-                    : "README must document Unslop Direction and 9-pass audit report";
-                assert rSrc.contains("Pusat Keamanan") && rSrc.contains("Periksa Keamanan")
-                    : "README must document Pusat Keamanan";
-                assert rSrc.contains("Bypass Charging") && rSrc.contains("bukan bypass hardware")
-                    : "README must document honest Bypass Charging";
+                // README publik universal: versi terkini, kompatibilitas semua smartphone,
+                // tanpa penyebutan layanan lain / orang lain / merek / spesifikasi perangkat.
+                assert rSrc.contains("2.18.0") && rSrc.contains("versionCode 33")
+                    && rSrc.contains("universal") && rSrc.contains("semua model smartphone Android")
+                    && rSrc.contains("created by Tiiezhu")
+                    && rSrc.contains("Android 7.0") && rSrc.contains("Android 10")
+                    && rSrc.contains("Sound Radar") && rSrc.contains("Mode View")
+                    && rSrc.contains("Panel asisten in-game") && rSrc.contains("Panduan Fitur")
+                    && rSrc.contains("77 entri")
+                    : "README must document universal compatibility and v2.18.0";
+                assert !rSrc.contains("XArena") && !rSrc.contains("Infinix")
+                    && !rSrc.contains("Dimensity") && !rSrc.contains("Note 50")
+                    && !rSrc.contains("Magic Voice Changer")
+                    : "README must not mention other services or device brands/specs";
+                assert rSrc.contains("tidak menyuntik") && rSrc.contains("tidak membaca memori game")
+                    : "README must include honest non-injection notice";
                 assert !rSrc.contains("SOC 2") && !rSrc.contains("ISO 27001")
                     : "README must NEVER claim fake security certifications";
-                assert rSrc.contains("Aktifkan Asisten Game") && rSrc.contains("Voice Changer (XArena)")
-                    : "README must document v1.7 XArena-style assistant panel";
-                assert rSrc.contains("LingXuan") && rSrc.contains("Reduced Motion") && rSrc.contains("ANIMATOR_DURATION_SCALE")
-                    : "README must document LingXuan theme and reduced motion";
-                assert rSrc.contains("sensorLandscape") : "README must document landscape layout";
-                assert rSrc.contains("Main + Boost") && rSrc.contains("Boost Cepat") && rSrc.contains("Stop Booster")
-                    : "README must preserve v1.4 feature docs";
-                assert rSrc.contains("TIDAK menyuntik") && rSrc.contains("TIDAK membaca memori game")
-                    : "README must include honest non-injection notice";
             } catch (Exception e) {
                 throw new AssertionError("Failed reading README.md: " + e.getMessage(), e);
             }
@@ -423,8 +339,8 @@ public class SelfCheck {
 
             String mSrc = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
             assert mSrc.contains("SCREEN_ORIENTATION_SENSOR_LANDSCAPE") : "MainActivity must request SENSOR_LANDSCAPE";
-            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.17.0\"")
-                : "MainActivity must build sidebar with v2.17.0 footer";
+            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.18.0\"")
+                : "MainActivity must build sidebar with v2.18.0 footer";
             String[] sidebarMenus = { "\"Home\"", "\"Boost\"", "\"Tools\"", "\"Settings\"", "\"About\"" };
             for (String menu : sidebarMenus) {
                 assert mSrc.contains(menu) : "Missing sidebar menu: " + menu;
@@ -453,19 +369,18 @@ public class SelfCheck {
                 : "MainActivity must NOT hardcode fake metrics (144 FPS / 98%)";
 
             String shSrc = new String(Files.readAllBytes(Paths.get("build.sh")), StandardCharsets.UTF_8);
-            assert shSrc.contains("--version-code 32") && shSrc.contains("--version-name \"2.17.0\"")
-                && shSrc.contains("game-booster-v2.17.apk") && shSrc.contains("game-booster-debug.keystore")
+            assert shSrc.contains("--version-code 33") && shSrc.contains("--version-name \"2.18.0\"")
+                && shSrc.contains("game-booster-v2.18.apk") && shSrc.contains("game-booster-debug.keystore")
                 && shSrc.contains("aapt2\" compile --dir app/src/main/res")
-                : "build.sh must compile res and target versionCode 32 / 2.17.0 with same keystore";
+                : "build.sh must compile res and target versionCode 33 / 2.18.0 with same keystore";
 
-            // 14. v1.7 XArena-style in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
+            // 14. v1.7 in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
             assert OverlayService.PanelSpec.EDGE_TAB_WIDTH_DP == 28 : "Edge tab width must be ~28dp";
             assert OverlayService.PanelSpec.EDGE_TAB_HEIGHT_DP == 90 : "Edge tab height must be ~90dp";
             assert OverlayService.PanelSpec.SIDE_PANEL_WIDTH_DP == 280 : "Side panel width must be ~280dp";
             assert OverlayService.PanelSpec.EDGE_TAB_LABEL.contains("G") && OverlayService.PanelSpec.EDGE_TAB_LABEL.contains("B")
                 : "Edge tab label must contain vertical GB";
             assert OverlayService.PanelSpec.BTN_VIEW_MODE.equals("Mode View") : "Panel must define Mode View button (DND removed in v2.16)";
-            assert OverlayService.PanelSpec.BTN_VOICE_XARENA.equals("Voice Changer (XArena)") : "Panel must define XArena button";
             assert OverlayService.PanelSpec.BTN_OPEN_APP.equals("Buka LingXuan") : "Panel must define Buka LingXuan button";
             assert OverlayService.PanelSpec.BTN_HOME_ASSISTANT_ON.equals("Aktifkan Asisten Game")
                 : "Home must define Aktifkan Asisten Game button";
@@ -487,8 +402,6 @@ public class SelfCheck {
                 : "Side panel must wire live Brightness SeekBar reusing Game Mode logic";
             assert ovSrc.contains("PanelSpec.BTN_VIEW_MODE") && !ovSrc.contains("setDndSync")
                 : "Side panel must wire Mode View toggle and no DND toggle";
-            assert ovSrc.contains("PanelSpec.BTN_VOICE_XARENA") && ovSrc.contains("launchXArena")
-                : "Side panel must wire Voice Changer (XArena) reusing v1.3 lookup";
             assert ovSrc.contains("PanelSpec.BTN_OPEN_APP") && ovSrc.contains("PanelSpec.BTN_CLOSE")
                 : "Side panel must wire Buka Game Booster and Close buttons";
             assert ovSrc.contains("PanelSpec.HONEST_OVERLAY_NOTE")
@@ -594,9 +507,6 @@ public class SelfCheck {
             // Shortened descriptions with honest warnings preserved
             assert OverlayService.PanelSpec.HONEST_OVERLAY_NOTE.length() <= 100
                 : "HONEST_OVERLAY_NOTE should be concise (<= 100 chars), got " + OverlayService.PanelSpec.HONEST_OVERLAY_NOTE.length();
-            assert VoiceChanger.XArena.HONEST_NOTE.length() <= 135
-                && VoiceChanger.XArena.HONEST_NOTE.contains("XArena")
-                : "XArena honest note should be concise and mention XArena";
             for (Games.Profile gp : Games.PROFILES) {
                 assert gp.desc.length() <= 60 : "Profile desc too long: " + gp.desc;
             }
@@ -652,7 +562,7 @@ public class SelfCheck {
             assert !Files.isRegularFile(oldIcon192)
                 || !Arrays.equals(Files.readAllBytes(oldIcon192), xxxBytes)
                 : "mipmap-xxxhdpi/ic_launcher.png must NOT be the old opaque icon/lingxuan_icon_192.png";
-            Path apkPath = Paths.get("game-booster-v2.17.apk");
+            Path apkPath = Paths.get("game-booster-v2.18.apk");
             assert Files.isRegularFile(apkPath) : "Built APK missing: " + apkPath;
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 for (String mm : mipmaps) {
@@ -679,8 +589,8 @@ public class SelfCheck {
             int badgingExit = badgingProc.waitFor();
             assert badgingExit == 0 : "aapt2 dump badging failed (exit " + badgingExit + "): " + badging;
             assert badging.contains("package: name='com.tiiezhu.gamebooster'")
-                && badging.contains("versionCode='32'")
-                && badging.contains("versionName='2.17.0'")
+                && badging.contains("versionCode='33'")
+                && badging.contains("versionName='2.18.0'")
                 : "APK badging package/version mismatch: " + badging;
             assert badging.contains("application-label:'LingXuan (凌玄)'")
                 : "APK badging must report application-label:'LingXuan (凌玄)'";
@@ -707,7 +617,6 @@ public class SelfCheck {
             assert BypassCharging.Spec.formatLimitAlert(80)
                 .equals("Baterai sudah 80% — cabut charger supaya baterai tidak panas saat main");
             assert BypassCharging.Spec.HONEST_NOTE.contains("bukan bypass hardware");
-            assert BypassCharging.Spec.XARENA_NOTE.contains("XArena");
             assert BypassCharging.Spec.KNOWN_SYSFS_PATHS.length >= 4;
 
             Path bcPath = Paths.get("app/src/main/java/com/tiiezhu/gamebooster/BypassCharging.java");
@@ -719,24 +628,11 @@ public class SelfCheck {
                 && mSrc.contains("ACTION_BATTERY_CHANGED")
                 : "MainActivity must listen to BatteryManager power/battery broadcasts";
             assert mSrc.contains("BypassCharging.Spec.TITLE") && mSrc.contains("BypassCharging.Spec.HONEST_NOTE")
-                && mSrc.contains("BypassCharging.Spec.BTN_OPEN_XARENA") && mSrc.contains("openXArena(false)")
-                : "MainActivity must wire honest Bypass Charging UI and reuse XArena launcher";
+                : "MainActivity must wire honest Bypass Charging UI";
 
-            // 19. v1.9.4 Tagline 'created by Tiiezhu' (no 'Booster game Infinix' in UI strings) + About 'Perangkat Kamu' real device info card
+            // 19. v1.9.4 Tagline 'created by Tiiezhu' + About 'Perangkat Kamu' real device info card
             assert LingXuanBackgroundView.Spec.BRAND_TAGLINE.equals("created by Tiiezhu")
                 : "BRAND_TAGLINE must be exact 'created by Tiiezhu', got: " + LingXuanBackgroundView.Spec.BRAND_TAGLINE;
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(javaDir, "*.java")) {
-                for (Path jf : ds) {
-                    String jsrc = new String(Files.readAllBytes(jf), StandardCharsets.UTF_8);
-                    String noComments = stripComments(jsrc);
-                    Matcher sm = strLitPat.matcher(noComments);
-                    while (sm.find()) {
-                        String low = sm.group(1).toLowerCase(java.util.Locale.US);
-                        assert !low.contains("booster game infinix")
-                            : "Old tagline 'Booster game Infinix' still present in UI string of " + jf.getFileName() + ": " + sm.group(1);
-                    }
-                }
-            }
             int sbStart = mSrc.indexOf("private void buildSidebar(");
             int sbEnd = mSrc.indexOf("private void switchPanel(", sbStart);
             assert sbStart > 0 && sbEnd > sbStart : "buildSidebar bounds missing";
@@ -766,8 +662,8 @@ public class SelfCheck {
                 : "Dynamic device info (RAM/battery/storage/display) must refresh when About panel opens";
 
             // Pure-Java device info formatter checks (real values + honest '-' fallbacks)
-            assert SysStats.formatModel("Infinix", "X6858").equals("Infinix X6858");
-            assert SysStats.formatModel("Infinix", "Infinix X6858").equals("Infinix X6858");
+            assert SysStats.formatModel("Acme", "X6858").equals("Acme X6858");
+            assert SysStats.formatModel("Acme", "Acme X6858").equals("Acme X6858");
             assert SysStats.formatModel("", null).equals("-");
             assert SysStats.formatAndroid("15", 35).equals("Android 15 (API 35)");
             assert SysStats.formatAndroid("", 0).equals("-");
@@ -1028,7 +924,7 @@ public class SelfCheck {
                 && mLb.unavailableReason.contains("Android 11")
                 : "Letterbox must honestly report unavailability and wm overscan Android 11 removal";
 
-            // Parse wm size / wm density + compute targets (Infinix Note 50x 720x1600@320 & FHD+ 1080x2400@440)
+            // Parse wm size / wm density + compute targets (720x1600@320 & FHD+ 1080x2400@440)
             IpadView.Spec.DisplayState st720 = IpadView.Spec.parseWmOutputs(
                 "Physical size: 720x1600\n", "Physical density: 320\n");
             assert st720.hasPhysicalSize() && st720.physW == 720 && st720.physH == 1600
@@ -1108,13 +1004,10 @@ public class SelfCheck {
                 : "OverlayService must auto-restore iPad View on Stop Booster, app close, and game exit";
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.2.0";
 
-            // 24. v2.3.0+ Batch Panel + Poles: Mode View/Radar di panel (tanpa PIN sejak v2.17), Tangkap Layar jujur, Sparkline FPS, Voice XArena label, Jam HH:mm, Adaptive Icon, tanpa string tampil 'Game Booster', Flash tetap clamp 60
+            // 24. v2.3.0+ Batch Panel + Poles: Mode View/Radar di panel (tanpa PIN sejak v2.17), Tangkap Layar jujur, Sparkline FPS, Jam HH:mm, Adaptive Icon, tanpa string tampil 'Game Booster', Flash tetap clamp 60
             assert OverlayService.PanelSpec.BTN_VIEW_MODE.equals("Mode View");
             assert OverlayService.PanelSpec.BTN_SOUND_RADAR.equals("Sound Radar");
             assert OverlayService.PanelSpec.BTN_SCREENSHOT.equals("Tangkap Layar");
-            assert OverlayService.PanelSpec.VOICE_XARENA_SUBLABEL.contains("via XArena")
-                && OverlayService.PanelSpec.VOICE_XARENA_SUBLABEL.contains("Magic Voice Changer")
-                : "Voice Changer panel sublabel must honestly mention Magic Voice Changer and via XArena";
             assert OverlayService.PanelSpec.SCREENSHOT_SUBDIR.equals("GameBooster/Screenshots");
 
             // Panel Mode View & Sound Radar buttons wired (keduanya tanpa PIN sejak v2.17)
@@ -1178,10 +1071,6 @@ public class SelfCheck {
             assert ovSrc.contains("new SparklineView(this, PanelSpec.FPS_SPARKLINE_MAX)")
                 && ovSrc.contains("panelFpsSparkline.addSample(")
                 : "Side panel must embed and update live FPS SparklineView";
-
-            // Voice Changer XArena honest label in panel
-            assert ovSrc.contains("PanelSpec.VOICE_XARENA_SUBLABEL")
-                : "Side panel must display honest 'via XArena' sublabel";
 
             // Clock HH:mm in panel updating every minute
             String clkSample = OverlayService.PanelSpec.formatClock(1700000000000L);
@@ -1633,8 +1522,8 @@ public class SelfCheck {
                 && ovSrc.contains("NetworkTools.ChatShortcuts.DISCORD_PKG");
 
             // No. 78: Pengingat update LingXuan
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.17.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 32;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
             assert NetworkTools.UpdateCheck.STATUS_UNAVAILABLE.equals("belum dapat memeriksa");
             NetworkTools.UpdateCheck.Result unconfUpd = NetworkTools.UpdateCheck.checkSync("", "2.12.0", 1000);
             assert !unconfUpd.ok && !unconfUpd.updateAvailable
@@ -1751,7 +1640,7 @@ public class SelfCheck {
 
             // 31. v2.11.0 Panduan Fitur (FeatureGuide pure-Java catalog, permission guides, forbidden claims, MainActivity & Strings wiring)
             assert FeatureGuide.GROUPS.size() == 6 : "Expected 6 guide groups, got " + FeatureGuide.GROUPS.size();
-            assert FeatureGuide.ALL.size() == 78 : "Expected 78 feature guide entries in v2.17 (PIN entry removed), got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 77 : "Expected 77 feature guide entries in v2.18 (XArena entry removed), got " + FeatureGuide.ALL.size();
             Set<String> validGroupIds = new HashSet<String>();
             for (FeatureGuide.Group grp : FeatureGuide.GROUPS) {
                 assert grp.id != null && !grp.id.trim().isEmpty() && grp.title != null && !grp.title.trim().isEmpty();
@@ -1804,8 +1693,8 @@ public class SelfCheck {
                 }
                 if (tl.contains("bypass charging")) {
                     hasBypass = true;
-                    assert !ge.limit.trim().isEmpty() && ge.limit.toLowerCase(java.util.Locale.US).contains("xarena")
-                        : "Bypass Charging entry must include honest limit and XArena note";
+                    assert !ge.limit.trim().isEmpty() && ge.limit.toLowerCase(java.util.Locale.US).contains("root")
+                        : "Bypass Charging entry must include honest limit (sysfs write needs root)";
                 }
                 if (tl.contains("mode ipad view")) {
                     hasIpad = true;
@@ -2133,7 +2022,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.FullChargeReminder.PREF_ENABLED")
                 && mSrc.contains("Automation.WeeklyCacheClean.PREF_ENABLED")
                 && mSrc.contains("SysStats.AppSelfInfo.CARD_TITLE") && mSrc.contains("frozenTempC")
-                && mSrc.contains("LingXuan v2.17.0")
+                && mSrc.contains("LingXuan v2.18.0")
                 : "MainActivity must wire Live Test, 100% reminder, weekly cache, temp gate, and About self-info";
             assert ovSrc.contains("SysStats.Thermal.formatHudSegment")
                 && ovSrc.contains("SysStats.Thermal.formatPanelSegment")
@@ -2143,16 +2032,16 @@ public class SelfCheck {
                 && ovSrc.contains("Automation.CrashRecovery.LOG_MESSAGE")
                 && ovSrc.contains("SysStats.TempGate.formatDisplayTemp")
                 : "OverlayService must show thermal in HUD/panel, check 100% reminder, and crash-restore";
-            assert FeatureGuide.ALL.size() == 78 : "FeatureGuide must have 78 entries in v2.17, got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 77 : "FeatureGuide must have 77 entries in v2.18, got " + FeatureGuide.ALL.size();
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_UTAMA) == 20;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 16;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 21;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 10;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
             assert Strings.translate("Tes Live Terpadu", "en").equals("Integrated Live Test");
             assert Strings.translate("Aplikasi LingXuan", "en").equals("LingXuan App");
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.17.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 32;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
 
             // 34. v2.15.0 Launcher, Profil & Statistik (No. 105, 107, 108, 111, 115, 118, 124)
             // (A) Pemakaian data per game (No. 105): format + label jujur
@@ -2278,7 +2167,7 @@ public class SelfCheck {
                 && mSrc.contains("Games.fpsSupportLabel") && mSrc.contains("SysStats.GameSize.queryGameSize")
                 && mSrc.contains("SysStats.GameDataUsage.readGameDataBytes")
                 && mSrc.contains("Automation.StatsPrune.PREF_ENABLED")
-                && mSrc.contains("LingXuan v2.17.0")
+                && mSrc.contains("LingXuan v2.18.0")
                 : "MainActivity must wire launcher sort, stale games, milestones, stats prune, and profile share/import";
             assert ovSrc.contains("PREF_BEST_AVG_FPS") && ovSrc.contains("PREF_LONGEST_SESSION_MS")
                 && ovSrc.contains("PREF_LAST_SESSION_MS")
@@ -2450,7 +2339,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.SystemDataSaver.onManualToggleSync")
                 && mSrc.contains("Automation.AutoUpdateCheck.PREF_LATEST_KNOWN")
                 && mSrc.contains("GameNotificationListener.NotifFilter.PREF_ALLOWED_PKGS")
-                && mSrc.contains("LingXuan v2.17.0")
+                && mSrc.contains("LingXuan v2.18.0")
                 : "MainActivity must wire system data saver, weekly update check, notif filter, prune, and update banner";
             assert ovSrc.contains("PREF_MINIMAL_MODE") && ovSrc.contains("BTN_MINIMAL")
                 && ovSrc.contains("GameStats.FpsColor.colorForFps") && ovSrc.contains("minimalToggleBtn")
@@ -2459,9 +2348,9 @@ public class SelfCheck {
                 && ovSrc.contains("checkSystemDataSaver()") && ovSrc.contains("Automation.SystemDataSaver.evaluateAndApplySync")
                 && ovSrc.contains("notifFilterHudLine")
                 : "OverlayService must wire minimal mode, FPS color, connection status, notif filter panel, and data saver follower";
-            assert FeatureGuide.ALL.size() == 78 : "FeatureGuide must have 78 entries in v2.17, got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 77 : "FeatureGuide must have 77 entries in v2.18, got " + FeatureGuide.ALL.size();
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_UTAMA) == 20;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 16;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 21;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 10;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_JARINGAN) == 6;
@@ -2475,8 +2364,8 @@ public class SelfCheck {
             assert Strings.translate("Hapus Riwayat Notifikasi Lama Otomatis", "en").equals("Auto-Clear Old Notification History");
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.17.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 32;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
 
             // 36. v2.16.0: DND terhapus, Sound Radar DSP, Thermal Override, Bekukan Bawaan,
             // Pendingin Otomatis, MotionGate, urutan Main+Boost, AppGuard utuh
@@ -2620,6 +2509,33 @@ public class SelfCheck {
                 && Strings.translate("Pendingin Otomatis", "en").equals("Auto Cooler")
                 && Strings.translate("Bekukan Aplikasi Bawaan (Shizuku)", "en")
                     .equals("Freeze Preinstalled Apps (Shizuku)");
+            // 37. v2.18.0: fitur pintasan aplikasi sistem merek tertentu dihapus total,
+            // penyebutan merek/spesifikasi perangkat dibersihkan, voice changer offline tetap.
+            // ID paket fungsional daftar bekukan/perlindungan launcher boleh tersisa.
+            try (DirectoryStream<Path> ds218 = Files.newDirectoryStream(javaDir, "*.java")) {
+                for (Path jf : ds218) {
+                    String jsrc = new String(Files.readAllBytes(jf), StandardCharsets.UTF_8);
+                    String low218 = jsrc.toLowerCase(java.util.Locale.US);
+                    assert !low218.contains("xarena")
+                        : "v2.18 must have zero XArena remnants in " + jf.getFileName();
+                    assert !jsrc.contains("Magic Voice Changer")
+                        : "v2.18 must have zero Magic Voice Changer remnants in " + jf.getFileName();
+                    assert !jsrc.contains("Infinix") && !jsrc.contains("Note 50")
+                        && !jsrc.contains("Dimensity")
+                        : "v2.18 must have zero brand/device-spec mentions in " + jf.getFileName();
+                }
+            }
+            assert FeatureGuide.ALL.size() == 77
+                && FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15
+                : "FeatureGuide must have 77 entries (Alat 15) in v2.18, got " + FeatureGuide.ALL.size();
+            assert VoiceChanger.Dsp.EFFECT_LABELS.length == 5
+                && mSrc.contains("7. Voice Changer (Offline)")
+                : "Offline voice changer must remain in v2.18";
+            assert Games.clampFpsForGame(Games.LIST[1], 120) == 60
+                : "Flash must remain clamped to 60 in v2.18";
+            assert AppGuard.Spec.PINNED_CERT_SHA256.equals(
+                "5b3dc23bb883c2356d3679c9fbac6a74a1cfddc30386a3a39524c9f1543e3245")
+                : "AppGuard pin must be unchanged in v2.18";
         } catch (Exception e) {
             throw new AssertionError("Failed v1.6/v1.7/v1.8/v1.9/v2.0/v2.1 assertions: " + e.getMessage(), e);
         }

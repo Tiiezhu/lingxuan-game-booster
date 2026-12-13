@@ -108,8 +108,8 @@ import java.util.function.Consumer;
 import rikka.shizuku.Shizuku;
 
 /**
- * Game Booster v1.9 - LingXuan (凌玄) Landscape + AI Unslop + Pusat Keamanan + Bypass Charging Jujur - Tiiezhu
- * Infinix Note 50x (Dimensity 7300, 120Hz, 8+8/256) - Non-Root + Shizuku 13.1.5.
+ * LingXuan (凌玄) - Game Booster Android universal untuk semua smartphone, non-root + Shizuku 13.1.5 - Tiiezhu
+ * Landscape + AI Unslop + Pusat Keamanan + Bypass Charging jujur.
  * UI programmatic tunggal tanpa XML: sidebar kiri 240dp terkelompok + 5 panel konten.
  */
 public class MainActivity extends Activity {
@@ -194,7 +194,6 @@ public class MainActivity extends Activity {
     private Switch swBypassCharging;
     private final Button[] bypassLimitBtns = new Button[BypassCharging.Spec.LIMIT_OPTIONS.length];
     private TextView bypassLiveStatus, bypassAlertBanner, bypassSysfsView;
-    private Button bypassXArenaBtn;
     private Switch swAutoBatSaver;
     private TextView autoBatLiveStatus, autoBatBanner;
     private boolean updatingAutoBatUi = false;
@@ -349,7 +348,7 @@ public class MainActivity extends Activity {
     private String lastJunkStatus = "";
     private String lastRamCleanerSummary = "";
 
-    private TextView boostStatus, ramOptStatus, profileStatus, gameModeStatus, gmBrightLabel, overlayStatus, crosshairStatus, voiceStatus, xarenaStatus, shizukuStatus, launcherStatus;
+    private TextView boostStatus, ramOptStatus, profileStatus, gameModeStatus, gmBrightLabel, overlayStatus, crosshairStatus, voiceStatus, shizukuStatus, launcherStatus;
     private TextView ipadViewStatus, ipadModeNote;
     private Button ipadApplyBtn, ipadRestoreBtn, ipadShizukuBtn;
     private final Button[] ipadModeBtns = new Button[IpadView.Spec.MODES.length];
@@ -1236,7 +1235,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.17.0");
+        footVer.setText("LingXuan v2.18.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -2831,7 +2830,7 @@ public class MainActivity extends Activity {
 
         // 7. VOICE CHANGER (OFFLINE)
         LinearLayout vc = card(parent, "7. Voice Changer (Offline)");
-        addText(vc, "Info jujur: Ubah suara langsung di game butuh XArena (di bawah). Fitur ini untuk rekam lalu ubah suara offline.", C_RED, ThemeSpec.TEXT_BODY_SP, false);
+        addText(vc, "Info jujur: Fitur ini untuk rekam lalu ubah suara secara offline. Android non-root tidak mengizinkan aplikasi mengubah suara secara live di dalam game lain.", C_RED, ThemeSpec.TEXT_BODY_SP, false);
         voiceStatus = addText(vc, "", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
         voiceRecBtn = addBtn(vc, "Rekam Suara", BTN_DANGER);
         voiceRecBtn.setOnClickListener(new View.OnClickListener() {
@@ -2871,18 +2870,6 @@ public class MainActivity extends Activity {
         voiceSaveBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { saveVoiceWav(); }
         });
-
-        // 7b. VOICE CHANGER LIVE (VIA XARENA)
-        LinearLayout xa = card(parent, VoiceChanger.XArena.SECTION_TITLE);
-        addText(xa, VoiceChanger.XArena.HONEST_NOTE, C_GOLD_GLOW, ThemeSpec.TEXT_BODY_SP, false);
-        xarenaStatus = addText(xa, "Ketuk tombol untuk membuka XArena.", C_MUTED, ThemeSpec.TEXT_BODY_SP, false);
-        addBtn(xa, VoiceChanger.XArena.BTN_OPEN_XARENA, BTN_GOLD).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openXArena(false); }
-        });
-        addBtn(xa, VoiceChanger.XArena.BTN_OPEN_GAME_VIA_XARENA, BTN_GOLD_OUTLINE).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openXArena(true); }
-        });
-        addText(xa, VoiceChanger.XArena.GUIDE_TEXT, C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
 
         // MODE IPAD VIEW (NON-ROOT VIA SHIZUKU wm size + wm density, TANPA TULIS FILE GAME)
         LinearLayout ipadCard = card(parent, IpadView.Spec.TITLE);
@@ -3612,11 +3599,6 @@ public class MainActivity extends Activity {
         bypassAlertBanner.setVisibility(View.GONE);
         bypassSysfsView = addText(bypassCard, "Memeriksa jalur sysfs (read-only)", C_MUTED, ThemeSpec.TEXT_SMALL_SP, true);
 
-        addText(bypassCard, BypassCharging.Spec.XARENA_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        bypassXArenaBtn = addBtn(bypassCard, BypassCharging.Spec.BTN_OPEN_XARENA, BTN_GOLD_OUTLINE);
-        bypassXArenaBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openXArena(false); }
-        });
 
         // v2.13.0: Pengingat cabut charger saat baterai 100% (No. 99)
         LinearLayout fullChargeCard = card(parent, Automation.FullChargeReminder.TITLE);
@@ -4093,7 +4075,7 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.17.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.18.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
     }
 
@@ -4101,7 +4083,7 @@ public class MainActivity extends Activity {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.17.0 (versionCode 32)\n" +
+            "Versi: 2.18.0 (versionCode 33)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -4149,7 +4131,6 @@ public class MainActivity extends Activity {
         addText(honestCard,
             "- Data FPS, CPU, RAM, suhu, dan ping dibaca nyata dari HP\n" +
             "- PUBG Mobile Flash dikunci 60 FPS resmi (otomatis clamp 60)\n" +
-            "- Voice Changer live saat main hanya lewat XArena (Infinix)\n" +
             "- Bypass Charging adalah mode pengingat dan pantau panas, bukan bypass hardware\n" +
             "- Lihat Pusat Keamanan di Settings untuk daftar izin dan pemeriksaan keamanan\n" +
             "- Animasi berhenti otomatis saat Reduced Motion aktif",
@@ -4334,7 +4315,7 @@ public class MainActivity extends Activity {
         // 2. Cek tidak ada tombol mati pada kontrol utama
         View[] controls = new View[] {
             homeBoostBtn, homeAssistantBtn, boostBtn, overlayBtn, assistantBtn,
-            crosshairBtn, ipadApplyBtn, ipadRestoreBtn, viewModeToggleBtn, soundRadarBtn, voiceRecBtn, voicePlayBtn, bypassXArenaBtn, securityCheckBtn
+            crosshairBtn, ipadApplyBtn, ipadRestoreBtn, viewModeToggleBtn, soundRadarBtn, voiceRecBtn, voicePlayBtn, securityCheckBtn
         };
         int total = 0, wired = 0;
         for (View v : controls) {
@@ -7516,21 +7497,6 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
-    }
-
-    // ==================== 7b. VOICE CHANGER LIVE (VIA XARENA) ====================
-
-    private void openXArena(boolean viaGameBtn) {
-        if (viaGameBtn) {
-            log("Catatan: tidak ada intent publik untuk langsung buka game tertentu di dalam XArena — membuka XArena saja, lalu pilih game dari dalam XArena.");
-        }
-        OverlayService.XArenaLaunch res = OverlayService.launchXArena(this, viaGameBtn);
-        xarenaStatus.setText(res.status);
-        xarenaStatus.setTextColor(res.ok ? C_GREEN : C_RED);
-        log(res.logLine);
-        if (!res.ok) {
-            toast(res.status.contains("tidak ditemukan") ? "XArena tidak ditemukan di HP ini" : "Gagal membuka XArena");
-        }
     }
 
     // ==================== 7e. MODE IPAD VIEW (SHIZUKU wm size + wm density) ====================

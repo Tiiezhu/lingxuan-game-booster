@@ -89,7 +89,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Floating overlay service v1.7:
- * - Tab tepi mengambang gaya XArena (tepi kanan, ~28dp x 90dp, teks 'GB' vertikal) -> slide-in panel samping (~280dp).
+ * - Tab tepi mengambang (tepi kanan, ~28dp x 90dp, teks 'GB' vertikal) -> slide-in panel samping (~280dp).
  * - Bubble FPS HUD (sudut kiri atas, bisa digeser, ketuk membuka panel samping yang sama).
  * - Crosshair overlay terpisah.
  * Murni overlay sistem di luar game (TIDAK menyuntik/mengubah APK game dan TIDAK membaca memori game).
@@ -196,8 +196,6 @@ public class OverlayService extends Service {
         public static final String BTN_VIEW_MODE = "Mode View";
         public static final String BTN_SOUND_RADAR = "Sound Radar";
         public static final String BTN_SCREENSHOT = "Tangkap Layar";
-        public static final String BTN_VOICE_XARENA = "Voice Changer (XArena)";
-        public static final String VOICE_XARENA_SUBLABEL = "Magic Voice Changer · via XArena";
         public static final String BTN_OPEN_APP = "Buka LingXuan";
         public static final String BTN_STOP_BOOSTER = "Stop Booster";
         public static final String BTN_MINIMAL = "Mode Minimalis";
@@ -895,74 +893,6 @@ public class OverlayService extends Service {
         }
     }
 
-    public static final class XArenaLaunch {
-        public final boolean ok;
-        public final String status;
-        public final String logLine;
-        public XArenaLaunch(boolean ok, String status, String logLine) {
-            this.ok = ok;
-            this.status = status;
-            this.logLine = logLine;
-        }
-    }
-
-    /** Reuse lookup & launch XArena v1.3 (dipakai MainActivity & panel samping). */
-    public static XArenaLaunch launchXArena(Context ctx, boolean viaGameBtn) {
-        PackageManager pm = ctx.getPackageManager();
-        String foundPkg = null;
-        String foundVia = null;
-        Intent launch = null;
-
-        try {
-            List<PackageInfo> pkgs = pm.getInstalledPackages(0);
-            if (pkgs != null) {
-                for (PackageInfo pi : pkgs) {
-                    if (pi == null || pi.applicationInfo == null) continue;
-                    CharSequence cs = pm.getApplicationLabel(pi.applicationInfo);
-                    String label = cs != null ? cs.toString() : null;
-                    if (VoiceChanger.XArena.isXArenaLabel(label)) {
-                        Intent cand = pm.getLaunchIntentForPackage(pi.packageName);
-                        if (cand != null) {
-                            foundPkg = pi.packageName;
-                            foundVia = "label '" + label + "'";
-                            launch = cand;
-                            break;
-                        }
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-
-        if (launch == null) {
-            for (String candPkg : VoiceChanger.XArena.CANDIDATE_PKGS) {
-                Intent cand = pm.getLaunchIntentForPackage(candPkg);
-                if (cand != null) {
-                    foundPkg = candPkg;
-                    foundVia = "kandidat paket";
-                    launch = cand;
-                    break;
-                }
-            }
-        }
-
-        if (launch == null) {
-            return new XArenaLaunch(false, VoiceChanger.XArena.NOT_FOUND_MANUAL,
-                "[GAGAL] " + VoiceChanger.XArena.NOT_FOUND_MANUAL);
-        }
-
-        try {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(launch);
-            String st = "XArena dibuka: " + foundPkg + " (via " + foundVia + ").";
-            String lg = "[OK] Membuka XArena (" + foundPkg + ", via " + foundVia + ")"
-                + (viaGameBtn ? " — pilih game dari dalam XArena." : ".");
-            return new XArenaLaunch(true, st, lg);
-        } catch (Exception e) {
-            String st = "Gagal membuka XArena (" + foundPkg + "): " + e.getMessage();
-            return new XArenaLaunch(false, st, "[GAGAL] Membuka XArena (" + foundPkg + "): " + e.getMessage());
-        }
-    }
-
     private WindowManager wm;
     private TextView hudView;
     private WindowManager.LayoutParams hudLp;
@@ -975,7 +905,7 @@ public class OverlayService extends Service {
     private TextView panelNotifFilterView;
     private SparklineView panelFpsSparkline;
     private SeekBar panelBrightSeek;
-    private Button quickBoostBtn, crosshairToggleBtn, hudToggleBtn, viewModeToggleBtn, radarToggleBtn, screenshotBtn, recordToggleBtn, xarenaBtn, openAppBtn, stopBoosterBtn, ipadRestorePanelBtn, restoreAllPanelBtn, minimalToggleBtn;
+    private Button quickBoostBtn, crosshairToggleBtn, hudToggleBtn, viewModeToggleBtn, radarToggleBtn, screenshotBtn, recordToggleBtn, openAppBtn, stopBoosterBtn, ipadRestorePanelBtn, restoreAllPanelBtn, minimalToggleBtn;
     private LinearLayout panelProfilesBox;
     private final List<Button> panelProfileBtns = new ArrayList<Button>();
     private final List<String> panelProfileIds = new ArrayList<String>();
@@ -2751,7 +2681,7 @@ public class OverlayService extends Service {
         }).start();
     }
 
-    // ==================== 1. TAB TEPI GAYA XARENA (COLLAPSED) ====================
+    // ==================== 1. TAB TEPI (COLLAPSED) ====================
 
     private void showEdgeTab() {
         if (wm == null) return;
@@ -2869,7 +2799,7 @@ public class OverlayService extends Service {
         edgeTabLp = null;
     }
 
-    // ==================== 2. PANEL SAMPING GAYA XARENA (EXPANDED) ====================
+    // ==================== 2. PANEL SAMPING (EXPANDED) ====================
 
     private void openSidePanel() {
         if (wm == null) return;
@@ -3336,32 +3266,6 @@ public class OverlayService extends Service {
         });
         brightBox.addView(panelBrightSeek);
 
-        // 5. Voice Changer (XArena) - reuse lookup/launch v1.3 + label jujur via XArena
-        xarenaBtn = makeMiniBtn(body, PanelSpec.BTN_VOICE_XARENA,
-            0xDD1A1814,
-            LingXuanBackgroundView.Spec.ANTIQUE_GOLD,
-            LingXuanBackgroundView.Spec.SOFT_GOLD_GLOW);
-        xarenaBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        xarenaBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                XArenaLaunch res = launchXArena(OverlayService.this, false);
-                recordLog("Panel in-game: " + res.logLine);
-                if (res.ok) {
-                    Toast.makeText(OverlayService.this, res.status, Toast.LENGTH_SHORT).show();
-                    closeSidePanel();
-                } else {
-                    setPanelFeedback(res.status);
-                    Toast.makeText(OverlayService.this, "XArena tidak ditemukan di HP ini", Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
-        TextView xarenaSub = new TextView(this);
-        xarenaSub.setText(PanelSpec.VOICE_XARENA_SUBLABEL);
-        xarenaSub.setTextColor(ThemeSpec.TEXT_MUTED);
-        xarenaSub.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        xarenaSub.setPadding(dp(4), dp(4), dp(4), 0);
-        body.addView(xarenaSub);
-
         // 6b. Pintasan Chat (WhatsApp & Discord) — buka via launch intent paket tanpa kirim pesan otomatis (No. 68)
         TextView chatHdr = new TextView(this);
         chatHdr.setText(Strings.t(NetworkTools.ChatShortcuts.GROUP_LABEL));
@@ -3613,7 +3517,6 @@ public class OverlayService extends Service {
         viewModeToggleBtn = null;
         radarToggleBtn = null;
         screenshotBtn = null;
-        xarenaBtn = null;
         openAppBtn = null;
         stopBoosterBtn = null;
         ipadRestorePanelBtn = null;

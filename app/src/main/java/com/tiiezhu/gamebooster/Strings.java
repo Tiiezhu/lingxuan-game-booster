@@ -80,7 +80,6 @@ public final class Strings {
         m.put("5. Floating Overlay", "5. Floating Overlay");
         m.put("6. Crosshair Overlay", "6. Crosshair Overlay");
         m.put("7. Voice Changer (Offline)", "7. Voice Changer (Offline)");
-        m.put("7b. Voice Changer Live (via XArena)", "7b. Live Voice Changer (via XArena)");
         m.put("Buka Floating Overlay", "Open Floating Overlay");
         m.put("Tampilkan Crosshair", "Show Crosshair");
         m.put("Atur Posisi (Geser)", "Adjust Position (Drag)");
@@ -208,7 +207,6 @@ public final class Strings {
         m.put("Panel Asisten In-Game (tab GB)", "In-Game Assistant Panel (GB tab)");
         m.put("Crosshair Overlay", "Crosshair Overlay");
         m.put("Voice Changer Offline", "Offline Voice Changer");
-        m.put("Voice Changer Live via XArena", "Live Voice Changer via XArena");
         m.put("Sound Radar Langkah Kaki", "Footstep Sound Radar");
         m.put("Tangkap Layar (Panel)", "Screenshot (Panel)");
         m.put("Rekam Gameplay (Panel)", "Record Gameplay (Panel)");

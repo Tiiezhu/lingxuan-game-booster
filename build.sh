@@ -1,5 +1,5 @@
 #!/bin/bash
-# LingXuan (凌玄) v2.17.0 (Hapus Keamanan PIN: Sound Radar terbuka tanpa PIN, FeatureLock dihapus, FLAG_SECURE radar dihapus) - manual APK build (javac + d8 + aapt2, no Gradle)
+# LingXuan (凌玄) v2.18.0 (Hapus fitur pintasan aplikasi sistem merek tertentu + bersihkan penyebutan merek) - manual APK build (javac + d8 + aapt2, no Gradle)
 # Pola terbukti dari ~/workspace/fps-unlock-120/build.sh + Shizuku API 13.1.5 AAR.
 set -e
 cd "$(dirname "$0")"
@@ -71,7 +71,7 @@ echo "== 3b. aapt2 link =="
   --manifest app/src/main/AndroidManifest.xml \
   -I "$SDK/platforms/android-34/android.jar" \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 32 --version-name "2.17.0" \
+  --version-code 33 --version-name "2.18.0" \
   --auto-add-overlay \
   "$OUT/res.zip"
 
@@ -93,7 +93,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -validity 3650 -dname "CN=GameBooster, OU=Tiiezhu, O=Tiiezhu, C=ID" >/dev/null 2>&1
 fi
 
-OUT_APK="game-booster-v2.17.apk"
+OUT_APK="game-booster-v2.18.apk"
 "$SDK/build-tools/34.0.0/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:gamebooster-debug \
   --key-pass pass:gamebooster-debug --out "$OUT_APK" "$OUT/aligned.apk"
 

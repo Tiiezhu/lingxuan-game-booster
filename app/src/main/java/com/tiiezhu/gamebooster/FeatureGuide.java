@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.17.0.
+ * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.18.0.
  * Pure Java (tanpa import android.*) agar dapat diuji langsung oleh SelfCheck.
  */
 public final class FeatureGuide {
@@ -313,14 +313,6 @@ public final class FeatureGuide {
             "Buka Tools > 7. Voice Changer (Offline) > Rekam Suara > Berhenti Rekam > pilih efek > Putar Hasil atau Simpan WAV ke Download/GameBooster/Voice/.",
             "Izin Mikrofon (RECORD_AUDIO).",
             "Hanya bekerja offline untuk rekaman lokal, tidak mengubah suara secara live ke voice chat game."
-        ));
-        e.add(new Entry(
-            GROUP_ALAT,
-            "Voice Changer Live via XArena",
-            "Pintasan langsung ke aplikasi sistem XArena bawaan Infinix untuk memakai fitur Magic Voice Changer saat bermain.",
-            "Buka Tools > 7b. Voice Changer Live (via XArena) atau tombol Voice Changer (XArena) di panel in-game, lalu buka game dari XArena dan nyalakan Magic Voice Changer di panel XArena sebelum menyalakan mic.",
-            "Aplikasi sistem XArena terpasang di HP (khusus perangkat Infinix/Transsion yang mendukung).",
-            "Voice changer live hanya berjalan lewat XArena; LingXuan tidak bisa menyadap mikrofon game lain di Android non-root dan hanya membuka aplikasi XArena."
         ));
         e.add(new Entry(
             GROUP_ALAT,
@@ -709,10 +701,10 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_KEAMANAN,
             "Bypass Charging",
-            "Mode pengingat batas baterai (70%, 80%, atau 90%) dan pantau suhu saat Game Mode aktif sambil mengisi daya, ditambah cek read-only jalur sysfs dan pintasan XArena.",
+            "Mode pengingat batas baterai (70%, 80%, atau 90%) dan pantau suhu saat Game Mode aktif sambil mengisi daya, ditambah cek read-only jalur sysfs.",
             "Buka Settings > Bypass Charging, pilih batas baterai (default 80%), lalu nyalakan toggle. Saat batas tercapai di Game Mode, muncul notifikasi pengingat untuk mencabut charger.",
             "",
-            "Hanya pengingat dan pantau panas, tidak mengontrol sirkuit pengisian daya perangkat (menulis sysfs charging memerlukan root). Untuk fitur pengisian langsung bawaan HP Infinix, gunakan tombol Buka XArena."
+            "Hanya pengingat dan pantau panas, tidak mengontrol sirkuit pengisian daya perangkat (menulis sysfs charging memerlukan root)."
         ));
         e.add(new Entry(
             GROUP_KEAMANAN,
