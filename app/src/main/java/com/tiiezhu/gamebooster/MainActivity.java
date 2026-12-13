@@ -194,6 +194,10 @@ public class MainActivity extends Activity {
     private Switch swBypassCharging;
     private final Button[] bypassLimitBtns = new Button[BypassCharging.Spec.LIMIT_OPTIONS.length];
     private TextView bypassLiveStatus, bypassAlertBanner, bypassSysfsView;
+    private Switch swBypassAuto;
+    private TextView bypassSupportView, bypassStateView;
+    private Button bypassTestBtn;
+    private volatile boolean bypassBusy = false;
     private Switch swAutoBatSaver;
     private TextView autoBatLiveStatus, autoBatBanner;
     private boolean updatingAutoBatUi = false;
@@ -969,7 +973,9 @@ public class MainActivity extends Activity {
             final boolean coolerActive = prefs != null
                 && (prefs.getInt(Automation.AutoCooler.PREF_ACTIVE_STAGE, 0) > 0
                     || prefs.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false));
-            if (ipadActive || dpiActive || sysBoostActive || thermalActive || coolerActive) {
+            final boolean bypassHeld = BypassCharging.currentState(this)
+                != BypassCharging.Spec.STATE_IDLE;
+            if (ipadActive || dpiActive || sysBoostActive || thermalActive || coolerActive || bypassHeld) {
                 try { sendOverlayService(OverlayService.ACTION_IPAD_WATCH_STOP, false, null); }
                 catch (Exception ignored) {}
                 Thread t = new Thread(new Runnable() {
@@ -993,6 +999,10 @@ public class MainActivity extends Activity {
                         if (coolerActive) {
                             List<String> clLines = Automation.AutoCooler.restoreSync(MainActivity.this, "App ditutup");
                             for (String cl : clLines) OverlayService.recordLog(cl);
+                        }
+                        if (bypassHeld) {
+                            List<String> bpLines = BypassCharging.restoreSync(MainActivity.this, "App ditutup");
+                            for (String bl : bpLines) OverlayService.recordLog(bl);
                         }
                     }
                 });
@@ -1235,7 +1245,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.18.0");
+        footVer.setText("LingXuan v2.19.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -3533,7 +3543,7 @@ public class MainActivity extends Activity {
         });
         reducedMotionView = addText(permCard, "", C_TEXT, ThemeSpec.TEXT_SMALL_SP, false);
 
-        // BYPASS CHARGING (JUJUR: pengingat + pantau panas, BUKAN bypass hardware, tidak menulis sysfs)
+        // BYPASS CHARGING v2.19.0 (JUJUR: pengingat + kontrol pengisian best-effort via Shizuku, BUKAN bypass hardware)
         LinearLayout bypassCard = card(parent, BypassCharging.Spec.TITLE);
         addText(bypassCard, BypassCharging.Spec.HONEST_NOTE, C_GOLD_GLOW, ThemeSpec.TEXT_SMALL_SP, false);
 
@@ -3597,7 +3607,36 @@ public class MainActivity extends Activity {
         bypassLiveStatus = addText(bypassCard, "Memantau baterai", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         bypassAlertBanner = addText(bypassCard, "", C_RED, ThemeSpec.TEXT_BODY_SP, false);
         bypassAlertBanner.setVisibility(View.GONE);
-        bypassSysfsView = addText(bypassCard, "Memeriksa jalur sysfs (read-only)", C_MUTED, ThemeSpec.TEXT_SMALL_SP, true);
+        bypassSysfsView = addText(bypassCard, "Memeriksa jalur kontrol pengisian", C_MUTED, ThemeSpec.TEXT_SMALL_SP, true);
+        bypassSupportView = addText(bypassCard, "Dukungan HP ini: belum diuji", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        bypassStateView = addText(bypassCard, "Keadaan: pengingat saja (kontrol otomatis mati)", C_MUTED, ThemeSpec.TEXT_SMALL_SP, true);
+        LinearLayout bypassTestRow = new LinearLayout(this);
+        bypassTestRow.setOrientation(LinearLayout.HORIZONTAL);
+        bypassCard.addView(bypassTestRow);
+        bypassTestBtn = makeRowBtn(bypassTestRow, "Uji Dukungan HP Ini", 1f);
+        bypassTestBtn.setContentDescription("Uji dukungan kontrol pengisian di HP ini lewat Shizuku");
+        bypassTestBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { runBypassSupportTest(); }
+        });
+        TextView[] bypassAutoSub = new TextView[1];
+        swBypassAuto = addHomeToggleRow(bypassCard,
+            "Hentikan Ngecas di Batas (Bila Didukung)", "", bypassAutoSub);
+        swBypassAuto.setContentDescription("Aktifkan hentikan ngecas di batas bila didukung");
+        swBypassAuto.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean isChecked) {
+                if (updatingBypassUi) return;
+                prefs.edit().putBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, isChecked).apply();
+                log("[OK] Kontrol pengisian otomatis: " + (isChecked
+                    ? "Aktif (berhenti di batas saat Game Mode, bila HP mendukung)"
+                    : "Nonaktif"));
+                if (!isChecked) {
+                    runBypassRestoreAsync("dimatikan pengguna");
+                } else {
+                    evaluateBypassControlAsync(SysStats.readBattery(MainActivity.this));
+                }
+                refreshBypassChargingUi();
+            }
+        });
 
 
         // v2.13.0: Pengingat cabut charger saat baterai 100% (No. 99)
@@ -4075,7 +4114,7 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.18.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.19.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
     }
 
@@ -4083,7 +4122,7 @@ public class MainActivity extends Activity {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.18.0 (versionCode 33)\n" +
+            "Versi: 2.19.0 (versionCode 34)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -4131,7 +4170,7 @@ public class MainActivity extends Activity {
         addText(honestCard,
             "- Data FPS, CPU, RAM, suhu, dan ping dibaca nyata dari HP\n" +
             "- PUBG Mobile Flash dikunci 60 FPS resmi (otomatis clamp 60)\n" +
-            "- Bypass Charging adalah mode pengingat dan pantau panas, bukan bypass hardware\n" +
+            "- Bypass Charging adalah kontrol pengisian best-effort lewat Shizuku, bukan bypass hardware\n" +
             "- Lihat Pusat Keamanan di Settings untuk daftar izin dan pemeriksaan keamanan\n" +
             "- Animasi berhenti otomatis saat Reduced Motion aktif",
             C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
@@ -4255,6 +4294,22 @@ public class MainActivity extends Activity {
             if (bypassSysfsView != null) {
                 bypassSysfsView.setText(BypassCharging.Spec.formatSysfsReport(cachedSysfsPath));
             }
+            boolean autoEnabled = prefs.getBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, false);
+            if (swBypassAuto != null) swBypassAuto.setChecked(autoEnabled);
+            int support = BypassCharging.supportState(this);
+            if (bypassSupportView != null) {
+                bypassSupportView.setText(BypassCharging.Spec.formatSupportLine(
+                    support, prefs.getString(BypassCharging.Spec.PREF_ACTIVE_PATH, "")));
+                bypassSupportView.setTextColor(
+                    support == BypassCharging.Spec.SUPPORT_YES ? C_GOLD_GLOW : C_TEXT);
+            }
+            if (bypassStateView != null) {
+                int st = BypassCharging.currentState(this);
+                bypassStateView.setText(BypassCharging.Spec.formatStateLine(
+                    st, autoEnabled, support, limit));
+                bypassStateView.setTextColor(
+                    st == BypassCharging.Spec.STATE_PENDING_RESTORE ? C_RED : C_MUTED);
+            }
             updateBypassChargingLive(SysStats.readBattery(this));
         } finally {
             updatingBypassUi = false;
@@ -4304,6 +4359,75 @@ public class MainActivity extends Activity {
             fullChargeStatusView.setText(Automation.FullChargeReminder.formatStatus(
                 fcEnabled, gmActive, bat.charging, bat.levelPct));
         }
+        // v2.19.0: kontrol pengisian best-effort (evaluasi latar, pemulihan tertunda dicoba lagi)
+        evaluateBypassControlAsync(bat);
+        if (bypassStateView != null) {
+            bypassStateView.setText(BypassCharging.Spec.formatStateLine(
+                BypassCharging.currentState(this),
+                prefs.getBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, false),
+                BypassCharging.supportState(this), limit));
+        }
+    }
+
+    /** Uji Dukungan HP Ini di latar: tulis-uji jalur kontrol lalu pulihkan segera. */
+    private void runBypassSupportTest() {
+        if (bypassBusy) return;
+        bypassBusy = true;
+        if (bypassTestBtn != null) bypassTestBtn.setEnabled(false);
+        log("[INFO] Uji Dukungan Bypass Charging dimulai (charger harus tercolok, Shizuku aktif)...");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final java.util.List<String> lines = BypassCharging.testSupportSync(MainActivity.this);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        bypassBusy = false;
+                        if (bypassTestBtn != null) bypassTestBtn.setEnabled(true);
+                        for (String l : lines) log(l);
+                        if (!lines.isEmpty()) toast(lines.get(lines.size() - 1));
+                        refreshBypassChargingUi();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** Evaluasi kontrol pengisian otomatis di latar (tidak memblokir UI/game). */
+    private void evaluateBypassControlAsync(final SysStats.BatteryInfo bat) {
+        if (bypassBusy || bat == null) return;
+        boolean auto = prefs.getBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, false);
+        int st = BypassCharging.currentState(this);
+        if (!auto && st == BypassCharging.Spec.STATE_IDLE) return;
+        bypassBusy = true;
+        final boolean gmActive = prefs.getBoolean("gm_active", false);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final java.util.List<String> lines =
+                    BypassCharging.evaluateSync(MainActivity.this, bat, gmActive);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        bypassBusy = false;
+                        for (String l : lines) log(l);
+                        if (!lines.isEmpty()) refreshBypassChargingUi();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void runBypassRestoreAsync(final String reason) {
+        if (BypassCharging.currentState(this) == BypassCharging.Spec.STATE_IDLE) return;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final java.util.List<String> lines =
+                    BypassCharging.restoreSync(MainActivity.this, reason);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        for (String l : lines) log(l);
+                        refreshBypassChargingUi();
+                    }
+                });
+            }
+        }).start();
     }
 
     private void runSecuritySelfCheck() {
@@ -4336,7 +4460,7 @@ public class MainActivity extends Activity {
             unexpected = Collections.singletonList("error: " + e.getMessage());
         }
 
-        // 4. Bypass Charging hanya read-only
+        // 4. Bypass Charging jujur: best-effort, bukan bypass perangkat keras
         boolean bypassReadOnlyOk = BypassCharging.Spec.HONEST_NOTE.contains("bukan bypass hardware");
 
         String report = SecurityCenter.Spec.buildReport(noFakeOk, wired, total, unexpected, bypassReadOnlyOk);

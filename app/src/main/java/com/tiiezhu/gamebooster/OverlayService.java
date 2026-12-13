@@ -652,6 +652,8 @@ public class OverlayService extends Service {
         if (!coolerRestore.isEmpty()) lines.addAll(coolerRestore);
         List<String> thermalRestore = Automation.ThermalOverride.resetSync(ctx, "Stop Booster");
         if (!thermalRestore.isEmpty()) lines.addAll(thermalRestore);
+        List<String> bypassRestore = BypassCharging.restoreSync(ctx, "Stop Booster");
+        if (!bypassRestore.isEmpty()) lines.addAll(bypassRestore);
 
         if (prefs.getBoolean("gm_saved_sys", false)) {
             if (Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(ctx)) {
@@ -974,6 +976,7 @@ public class OverlayService extends Service {
     private volatile boolean pingInFlight = false;
     private int tick = 0;
     private boolean chargeAlertSentInCycle = false;
+    private volatile boolean bypassControlBusy = false;
     private volatile String ipadWatchPkg = "";
     private volatile boolean ipadWatchSeenGame = false;
     private volatile int ipadWatchMisses = 0;
@@ -989,7 +992,9 @@ public class OverlayService extends Service {
             final boolean thermalActive = Automation.ThermalOverride.isActive(OverlayService.this);
             final boolean coolerActive = wp.getInt(Automation.AutoCooler.PREF_ACTIVE_STAGE, 0) > 0
                 || wp.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false);
-            if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive) {
+            final boolean bypassHeld = BypassCharging.currentState(OverlayService.this)
+                != BypassCharging.Spec.STATE_IDLE;
+            if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld) {
                 stopIpadWatch();
                 stopSelfIfIdle();
                 return;
@@ -1037,6 +1042,8 @@ public class OverlayService extends Service {
                                 for (String tl : thRes) recordLog(tl);
                                 List<String> coolRes = Automation.AutoCooler.restoreSync(OverlayService.this, "Game keluar (" + pkg + ")");
                                 for (String cl : coolRes) recordLog(cl);
+                                List<String> bpRes = BypassCharging.restoreSync(OverlayService.this, "Game keluar (" + pkg + ")");
+                                for (String bl : bpRes) recordLog(bl);
                                 // v2.13.0 (No. 103): game keluar tiba-tiba -> pemulihan penuh
                                 // (langkah Pulihkan Semua). Guard sekali per sesi game; aplikasi
                                 // tidak bisa membedakan crash dengan tutup paksa, keduanya aman
@@ -1124,7 +1131,9 @@ public class OverlayService extends Service {
         final boolean thermalActive = Automation.ThermalOverride.isActive(this);
         final boolean coolerActive = rp.getInt(Automation.AutoCooler.PREF_ACTIVE_STAGE, 0) > 0
             || rp.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false);
-        if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive) return;
+        final boolean bypassHeld = BypassCharging.currentState(this)
+            != BypassCharging.Spec.STATE_IDLE;
+        if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld) return;
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 if (ipadActive) {
@@ -1146,6 +1155,10 @@ public class OverlayService extends Service {
                 if (coolerActive) {
                     List<String> clLines = Automation.AutoCooler.restoreSync(OverlayService.this, reason);
                     for (String cl : clLines) recordLog(cl);
+                }
+                if (bypassHeld) {
+                    List<String> bpLines = BypassCharging.restoreSync(OverlayService.this, reason);
+                    for (String bl : bpLines) recordLog(bl);
                 }
             }
         });
@@ -1450,6 +1463,7 @@ public class OverlayService extends Service {
                 }
             }
             checkBypassChargingReminder(bat);
+            checkBypassChargeControl(bat, gmNow);
             checkFullChargeReminder(bat);
             checkThermalAndAutoCooler(bat, gmNow);
             checkAutoProfiles(bat);
@@ -1492,6 +1506,28 @@ public class OverlayService extends Service {
             recordLog("[INFO] " + alert);
             setPanelFeedback(alert);
         }
+    }
+
+    // v2.19.0: kontrol pengisian best-effort via Shizuku (latar, tidak memblokir game).
+    // Pemulihan tertunda selalu dicoba lagi; berhenti/lanjut mengikuti Spec.desiredState.
+    private void checkBypassChargeControl(final SysStats.BatteryInfo bat, final boolean gmNow) {
+        if (bypassControlBusy || bat == null) return;
+        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
+        boolean auto = prefs.getBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, false);
+        int st = BypassCharging.currentState(this);
+        if (!auto && st == BypassCharging.Spec.STATE_IDLE) return;
+        bypassControlBusy = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    List<String> lines = BypassCharging.evaluateSync(OverlayService.this, bat, gmNow);
+                    for (String l : lines) recordLog(l);
+                    if (!lines.isEmpty()) setPanelFeedback(lines.get(lines.size() - 1));
+                } finally {
+                    bypassControlBusy = false;
+                }
+            }
+        }).start();
     }
 
     // v2.13.0 (No. 99): pengingat cabut charger saat baterai 100% (sekali per sesi pengisian;

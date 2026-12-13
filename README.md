@@ -8,7 +8,7 @@ LingXuan bekerja murni sebagai overlay dan layanan sistem di luar game. Aplikasi
 
 - Nama aplikasi: `LingXuan (凌玄)`
 - Paket: `com.tiiezhu.gamebooster`
-- Versi: `2.18.0` (`versionCode 33`)
+- Versi: `2.19.0` (`versionCode 34`)
 - Ukuran APK: sekitar 1 MB, ringan tanpa library berat
 - APK siap pasang tersedia di halaman **Releases**
 
@@ -41,6 +41,7 @@ Semua fitur yang butuh izin atau perangkat lunak tambahan akan memberi tahu deng
 - **Pendingin Otomatis** — menurunkan kecerahan dan refresh rate bertahap saat suhu naik, lalu memulihkannya saat suhu normal.
 - **Nonaktifkan Batas Thermal (Shizuku)** — opsi lanjutan dengan reset keselamatan otomatis di 45°C. Perangkat keras tetap melindungi diri; gunakan dengan bijak.
 - **Bekukan Aplikasi Bawaan (Shizuku)** — membekukan aplikasi bawaan yang aman dibekukan agar perangkat lebih ringan, bisa dicairkan kapan saja.
+- **Bypass Charging** — pengingat batas isi daya (70/80/90%) dan pantau panas, ditambah kontrol pengisian best-effort lewat Shizuku: uji dukungan HP, hentikan ngecas di batas, jeda saat suhu 45°C, pulihkan otomatis.
 - **Otomatisasi** — hemat baterai otomatis, jadwal Game Mode, Auto-Boost saat game dibuka dari luar, boost saat RAM menipis, pengingat isi daya, dan pemulihan otomatis bila game tertutup.
 - **Statistik dan pencapaian** — durasi main, FPS rata-rata, suhu tertinggi, grafik ping, pencapaian pribadi, dan bagikan statistik sesi sebagai gambar.
 - **Panduan Fitur** — 77 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur, lengkap dengan pencarian.
@@ -50,7 +51,7 @@ Semua fitur yang butuh izin atau perangkat lunak tambahan akan memberi tahu deng
 ## Catatan Jujur
 
 - LingXuan adalah overlay dan pengoptimal sistem, bukan alat curang. Tidak ada injeksi ke game, pembacaan memori, atau auto-aim.
-- Pengingat batas isi daya adalah pengingat dan pemantau panas, bukan bypass pengisian daya perangkat keras.
+- Bypass Charging bukan bypass pengisian daya perangkat keras: bypass sejati adalah fitur perangkat keras HP dan aplikasi tidak bisa menciptakannya. Kontrol hanya bekerja bila HP mengizinkan jalur kontrol pengisian ditulis lewat Shizuku dan terbukti lewat baca-balik; bila ditolak, fitur kembali ke pengingat dan Pendingin Otomatis.
 - Perlindungan anti-reverse-engineering di dalam aplikasi adalah penghambat dasar, bukan jaminan mutlak.
 - Beberapa fitur tingkat sistem membutuhkan Shizuku yang sudah dipasangkan; tanpa Shizuku, fitur lain tetap berjalan normal.
 

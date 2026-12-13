@@ -56,7 +56,7 @@ public final class SecurityCenter {
             "Data pribadi tidak dikirim ke mana pun (koneksi internet hanya untuk ping 8.8.8.8, tes ping/unduh, dan cek update saat diminta user)",
             "Tanpa login, tanpa akun, dan tanpa menyimpan kata sandi",
             "Shizuku hanya berjalan bila user memasang dan memberi izin secara langsung",
-            "Bypass Charging bersifat pengingat dan pantau panas, tidak menulis sysfs",
+            "Bypass Charging adalah kontrol pengisian best-effort lewat Shizuku dengan nilai dari tabel tetap, bukan bypass perangkat keras",
             "Aplikasi tidak mengklaim sertifikasi keamanan pihak ketiga"
         };
 
@@ -90,7 +90,7 @@ public final class SecurityCenter {
                     : ("ditemukan izin di luar daftar: " + unexpectedPerms))
                 .append('\n');
             sb.append(bypassReadOnlyOk ? "[OK] " : "[PERIKSA] ")
-                .append("Bypass Charging read-only: tidak menulis sysfs");
+                .append("Bypass Charging jujur: kontrol best-effort terverifikasi baca-balik, bukan bypass perangkat keras");
             return sb.toString();
         }
     }

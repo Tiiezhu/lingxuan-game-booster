@@ -301,14 +301,14 @@ public class SelfCheck {
                 String rSrc = new String(Files.readAllBytes(readme), StandardCharsets.UTF_8);
                 // README publik universal: versi terkini, kompatibilitas semua smartphone,
                 // tanpa penyebutan layanan lain / orang lain / merek / spesifikasi perangkat.
-                assert rSrc.contains("2.18.0") && rSrc.contains("versionCode 33")
+                assert rSrc.contains("2.19.0") && rSrc.contains("versionCode 34")
                     && rSrc.contains("universal") && rSrc.contains("semua model smartphone Android")
                     && rSrc.contains("created by Tiiezhu")
                     && rSrc.contains("Android 7.0") && rSrc.contains("Android 10")
                     && rSrc.contains("Sound Radar") && rSrc.contains("Mode View")
                     && rSrc.contains("Panel asisten in-game") && rSrc.contains("Panduan Fitur")
                     && rSrc.contains("77 entri")
-                    : "README must document universal compatibility and v2.18.0";
+                    : "README must document universal compatibility and v2.19.0";
                 assert !rSrc.contains("XArena") && !rSrc.contains("Infinix")
                     && !rSrc.contains("Dimensity") && !rSrc.contains("Note 50")
                     && !rSrc.contains("Magic Voice Changer")
@@ -339,8 +339,8 @@ public class SelfCheck {
 
             String mSrc = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
             assert mSrc.contains("SCREEN_ORIENTATION_SENSOR_LANDSCAPE") : "MainActivity must request SENSOR_LANDSCAPE";
-            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.18.0\"")
-                : "MainActivity must build sidebar with v2.18.0 footer";
+            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.19.0\"")
+                : "MainActivity must build sidebar with v2.19.0 footer";
             String[] sidebarMenus = { "\"Home\"", "\"Boost\"", "\"Tools\"", "\"Settings\"", "\"About\"" };
             for (String menu : sidebarMenus) {
                 assert mSrc.contains(menu) : "Missing sidebar menu: " + menu;
@@ -369,10 +369,10 @@ public class SelfCheck {
                 : "MainActivity must NOT hardcode fake metrics (144 FPS / 98%)";
 
             String shSrc = new String(Files.readAllBytes(Paths.get("build.sh")), StandardCharsets.UTF_8);
-            assert shSrc.contains("--version-code 33") && shSrc.contains("--version-name \"2.18.0\"")
-                && shSrc.contains("game-booster-v2.18.apk") && shSrc.contains("game-booster-debug.keystore")
+            assert shSrc.contains("--version-code 34") && shSrc.contains("--version-name \"2.19.0\"")
+                && shSrc.contains("game-booster-v2.19.apk") && shSrc.contains("game-booster-debug.keystore")
                 && shSrc.contains("aapt2\" compile --dir app/src/main/res")
-                : "build.sh must compile res and target versionCode 33 / 2.18.0 with same keystore";
+                : "build.sh must compile res and target versionCode 34 / 2.19.0 with same keystore";
 
             // 14. v1.7 in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
             assert OverlayService.PanelSpec.EDGE_TAB_WIDTH_DP == 28 : "Edge tab width must be ~28dp";
@@ -562,7 +562,7 @@ public class SelfCheck {
             assert !Files.isRegularFile(oldIcon192)
                 || !Arrays.equals(Files.readAllBytes(oldIcon192), xxxBytes)
                 : "mipmap-xxxhdpi/ic_launcher.png must NOT be the old opaque icon/lingxuan_icon_192.png";
-            Path apkPath = Paths.get("game-booster-v2.18.apk");
+            Path apkPath = Paths.get("game-booster-v2.19.apk");
             assert Files.isRegularFile(apkPath) : "Built APK missing: " + apkPath;
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 for (String mm : mipmaps) {
@@ -589,8 +589,8 @@ public class SelfCheck {
             int badgingExit = badgingProc.waitFor();
             assert badgingExit == 0 : "aapt2 dump badging failed (exit " + badgingExit + "): " + badging;
             assert badging.contains("package: name='com.tiiezhu.gamebooster'")
-                && badging.contains("versionCode='33'")
-                && badging.contains("versionName='2.18.0'")
+                && badging.contains("versionCode='34'")
+                && badging.contains("versionName='2.19.0'")
                 : "APK badging package/version mismatch: " + badging;
             assert badging.contains("application-label:'LingXuan (凌玄)'")
                 : "APK badging must report application-label:'LingXuan (凌玄)'";
@@ -623,7 +623,7 @@ public class SelfCheck {
             String bcSrc = new String(Files.readAllBytes(bcPath), StandardCharsets.UTF_8);
             assert !bcSrc.contains("FileOutputStream") && !bcSrc.contains("FileWriter")
                 && !bcSrc.contains("RandomAccessFile") && !bcSrc.contains("Files.write")
-                : "BypassCharging must NEVER write to sysfs";
+                : "BypassCharging must never write sysfs directly (only validated Shizuku shell writes)";
             assert mSrc.contains("ACTION_POWER_CONNECTED") && mSrc.contains("ACTION_POWER_DISCONNECTED")
                 && mSrc.contains("ACTION_BATTERY_CHANGED")
                 : "MainActivity must listen to BatteryManager power/battery broadcasts";
@@ -1522,7 +1522,7 @@ public class SelfCheck {
                 && ovSrc.contains("NetworkTools.ChatShortcuts.DISCORD_PKG");
 
             // No. 78: Pengingat update LingXuan
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.19.0")
                 && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
             assert NetworkTools.UpdateCheck.STATUS_UNAVAILABLE.equals("belum dapat memeriksa");
             NetworkTools.UpdateCheck.Result unconfUpd = NetworkTools.UpdateCheck.checkSync("", "2.12.0", 1000);
@@ -1693,8 +1693,10 @@ public class SelfCheck {
                 }
                 if (tl.contains("bypass charging")) {
                     hasBypass = true;
-                    assert !ge.limit.trim().isEmpty() && ge.limit.toLowerCase(java.util.Locale.US).contains("root")
-                        : "Bypass Charging entry must include honest limit (sysfs write needs root)";
+                    assert !ge.limit.trim().isEmpty()
+                        && ge.limit.toLowerCase(java.util.Locale.US).contains("bukan bypass perangkat keras")
+                        && ge.desc.toLowerCase(java.util.Locale.US).contains("best-effort")
+                        : "Bypass Charging entry must honestly deny hardware bypass (best-effort only)";
                 }
                 if (tl.contains("mode ipad view")) {
                     hasIpad = true;
@@ -2022,7 +2024,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.FullChargeReminder.PREF_ENABLED")
                 && mSrc.contains("Automation.WeeklyCacheClean.PREF_ENABLED")
                 && mSrc.contains("SysStats.AppSelfInfo.CARD_TITLE") && mSrc.contains("frozenTempC")
-                && mSrc.contains("LingXuan v2.18.0")
+                && mSrc.contains("LingXuan v2.19.0")
                 : "MainActivity must wire Live Test, 100% reminder, weekly cache, temp gate, and About self-info";
             assert ovSrc.contains("SysStats.Thermal.formatHudSegment")
                 && ovSrc.contains("SysStats.Thermal.formatPanelSegment")
@@ -2040,7 +2042,7 @@ public class SelfCheck {
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
             assert Strings.translate("Tes Live Terpadu", "en").equals("Integrated Live Test");
             assert Strings.translate("Aplikasi LingXuan", "en").equals("LingXuan App");
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.19.0")
                 && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
 
             // 34. v2.15.0 Launcher, Profil & Statistik (No. 105, 107, 108, 111, 115, 118, 124)
@@ -2167,7 +2169,7 @@ public class SelfCheck {
                 && mSrc.contains("Games.fpsSupportLabel") && mSrc.contains("SysStats.GameSize.queryGameSize")
                 && mSrc.contains("SysStats.GameDataUsage.readGameDataBytes")
                 && mSrc.contains("Automation.StatsPrune.PREF_ENABLED")
-                && mSrc.contains("LingXuan v2.18.0")
+                && mSrc.contains("LingXuan v2.19.0")
                 : "MainActivity must wire launcher sort, stale games, milestones, stats prune, and profile share/import";
             assert ovSrc.contains("PREF_BEST_AVG_FPS") && ovSrc.contains("PREF_LONGEST_SESSION_MS")
                 && ovSrc.contains("PREF_LAST_SESSION_MS")
@@ -2339,7 +2341,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.SystemDataSaver.onManualToggleSync")
                 && mSrc.contains("Automation.AutoUpdateCheck.PREF_LATEST_KNOWN")
                 && mSrc.contains("GameNotificationListener.NotifFilter.PREF_ALLOWED_PKGS")
-                && mSrc.contains("LingXuan v2.18.0")
+                && mSrc.contains("LingXuan v2.19.0")
                 : "MainActivity must wire system data saver, weekly update check, notif filter, prune, and update banner";
             assert ovSrc.contains("PREF_MINIMAL_MODE") && ovSrc.contains("BTN_MINIMAL")
                 && ovSrc.contains("GameStats.FpsColor.colorForFps") && ovSrc.contains("minimalToggleBtn")
@@ -2364,7 +2366,7 @@ public class SelfCheck {
             assert Strings.translate("Hapus Riwayat Notifikasi Lama Otomatis", "en").equals("Auto-Clear Old Notification History");
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.18.0")
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.19.0")
                 && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 33;
 
             // 36. v2.16.0: DND terhapus, Sound Radar DSP, Thermal Override, Bekukan Bawaan,
@@ -2536,6 +2538,96 @@ public class SelfCheck {
             assert AppGuard.Spec.PINNED_CERT_SHA256.equals(
                 "5b3dc23bb883c2356d3679c9fbac6a74a1cfddc30386a3a39524c9f1543e3245")
                 : "AppGuard pin must be unchanged in v2.18";
+
+            // 38. v2.19.0: Bypass Charging versi terbaik — kontrol pengisian
+            // best-effort via Shizuku, jujur bukan bypass hardware.
+            assert BypassCharging.Spec.CONTROL_PATHS.length == 6
+                : "v2.19 control path table must have 6 entries";
+            assert BypassCharging.Spec.CONTROL_PATHS[0].path
+                    .equals("/sys/class/power_supply/battery/charging_enabled")
+                && "0".equals(BypassCharging.Spec.CONTROL_PATHS[0].stopValue)
+                && "1".equals(BypassCharging.Spec.CONTROL_PATHS[0].runValue);
+            assert BypassCharging.Spec.CONTROL_PATHS[1].path
+                    .equals("/sys/class/power_supply/battery/input_suspend")
+                && "1".equals(BypassCharging.Spec.CONTROL_PATHS[1].stopValue)
+                && "0".equals(BypassCharging.Spec.CONTROL_PATHS[1].runValue);
+            assert BypassCharging.Spec.CONTROL_PATHS[5].limitKind
+                && BypassCharging.Spec.CONTROL_PATHS[5].path
+                    .equals("/sys/class/power_supply/battery/charge_control_limit");
+            // Validasi nilai: hanya tabel tetap / persen dikenal / nilai asli aman.
+            BypassCharging.Spec.ControlPath cp0 = BypassCharging.Spec.CONTROL_PATHS[0];
+            BypassCharging.Spec.ControlPath cpLim = BypassCharging.Spec.CONTROL_PATHS[5];
+            assert BypassCharging.Spec.isWritableValue(cp0, "0", "1");
+            assert BypassCharging.Spec.isWritableValue(cp0, "1", "1");
+            assert !BypassCharging.Spec.isWritableValue(cp0, "2", "1");
+            assert !BypassCharging.Spec.isWritableValue(cp0, "0; rm -rf /", "1");
+            assert !BypassCharging.Spec.isWritableValue(cp0, "$(reboot)", "1");
+            assert BypassCharging.Spec.isWritableValue(cpLim, "80", "100");
+            assert BypassCharging.Spec.isWritableValue(cpLim, "100", "100");
+            assert BypassCharging.Spec.isWritableValue(cpLim, "55", "100");
+            assert !BypassCharging.Spec.isWritableValue(cpLim, "101", "100");
+            assert !BypassCharging.Spec.isWritableValue(cpLim, "80;id", "100");
+            assert BypassCharging.Spec.buildWriteCmd(cp0.path, "0", "1")
+                .equals("echo 0 > " + cp0.path);
+            assert BypassCharging.Spec.buildWriteCmd(cp0.path, "0;id", "1") == null;
+            assert BypassCharging.Spec.buildWriteCmd("/sys/evil", "0", "1") == null;
+            assert BypassCharging.Spec.buildReadCmd("/etc/passwd") == null;
+            assert "1".equals(BypassCharging.Spec.parseNodeValue("1\n"));
+            assert BypassCharging.Spec.parseNodeValue("") == null;
+            assert BypassCharging.Spec.isRestorableOriginal(cp0, "1")
+                && !BypassCharging.Spec.isRestorableOriginal(cp0, "on")
+                && BypassCharging.Spec.isRestorableOriginal(cpLim, "100")
+                && !BypassCharging.Spec.isRestorableOriginal(cpLim, "101");
+            // Keputusan: batas + histeresis 5%.
+            int IDLE = BypassCharging.Spec.STATE_IDLE;
+            int STOP = BypassCharging.Spec.STATE_STOPPED_LIMIT;
+            int HEAT = BypassCharging.Spec.STATE_PAUSED_HEAT;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 79, 80, 35f, IDLE) == IDLE;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 80, 80, 35f, IDLE) == STOP;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 76, 80, 35f, STOP) == STOP;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 75, 80, 35f, STOP) == IDLE;
+            // Keputusan: jeda panas 45°C, lanjut 42°C di bawah batas.
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 50, 80, 45f, IDLE) == HEAT;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 50, 80, 43f, HEAT) == HEAT;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 50, 80, 42f, HEAT) == IDLE;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 85, 80, 42f, HEAT) == STOP;
+            assert BypassCharging.Spec.desiredState(true, true, true, true, 85, 80, 46f, STOP) == HEAT;
+            // Di luar syarat: selalu kembali jalan.
+            assert BypassCharging.Spec.desiredState(false, true, true, true, 90, 80, 35f, STOP) == IDLE;
+            assert BypassCharging.Spec.desiredState(true, false, true, true, 90, 80, 35f, STOP) == IDLE;
+            assert BypassCharging.Spec.desiredState(true, true, false, true, 90, 80, 35f, STOP) == IDLE;
+            assert BypassCharging.Spec.desiredState(true, true, true, false, 90, 80, 35f, STOP) == IDLE;
+            // Teks jujur + UI terhubung + panduan tetap 77 entri.
+            assert BypassCharging.Spec.HONEST_NOTE.contains("bukan bypass hardware")
+                && BypassCharging.Spec.HONEST_NOTE.contains("best-effort");
+            assert BypassCharging.Spec.formatSupportLine(
+                    BypassCharging.Spec.SUPPORT_NO, "").contains("tidak didukung di HP ini");
+            assert BypassCharging.Spec.formatStateLine(
+                    BypassCharging.Spec.STATE_PENDING_RESTORE, true, 1, 80)
+                .contains("menunggu pemulihan");
+            assert mSrc.contains("Uji Dukungan HP Ini")
+                && mSrc.contains("Hentikan Ngecas di Batas (Bila Didukung)")
+                && mSrc.contains("BypassCharging.testSupportSync")
+                && mSrc.contains("BypassCharging.evaluateSync")
+                && mSrc.contains("BypassCharging.restoreSync")
+                : "MainActivity must wire v2.19 bypass test/auto/restore UI";
+            String ovSrc219 = new String(Files.readAllBytes(Paths.get(
+                "app/src/main/java/com/tiiezhu/gamebooster/OverlayService.java")),
+                StandardCharsets.UTF_8);
+            assert ovSrc219.contains("BypassCharging.evaluateSync")
+                && ovSrc219.contains("BypassCharging.restoreSync")
+                : "OverlayService must evaluate and restore bypass charging";
+            assert FeatureGuide.ALL.size() == 77
+                : "FeatureGuide must stay 77 entries in v2.19, got " + FeatureGuide.ALL.size();
+            assert Strings.translate("Uji Dukungan HP Ini", "en")
+                    .equals("Test This Phone's Support")
+                && Strings.translate("Hentikan Ngecas di Batas (Bila Didukung)", "en")
+                    .equals("Stop Charging at Limit (If Supported)");
+            assert Games.clampFpsForGame(Games.LIST[1], 120) == 60
+                : "Flash must remain clamped to 60 in v2.19";
+            assert AppGuard.Spec.PINNED_CERT_SHA256.equals(
+                "5b3dc23bb883c2356d3679c9fbac6a74a1cfddc30386a3a39524c9f1543e3245")
+                : "AppGuard pin must be unchanged in v2.19";
         } catch (Exception e) {
             throw new AssertionError("Failed v1.6/v1.7/v1.8/v1.9/v2.0/v2.1 assertions: " + e.getMessage(), e);
         }

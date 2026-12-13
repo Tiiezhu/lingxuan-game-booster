@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.18.0.
+ * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.19.0.
  * Pure Java (tanpa import android.*) agar dapat diuji langsung oleh SelfCheck.
  */
 public final class FeatureGuide {
@@ -701,10 +701,10 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_KEAMANAN,
             "Bypass Charging",
-            "Mode pengingat batas baterai (70%, 80%, atau 90%) dan pantau suhu saat Game Mode aktif sambil mengisi daya, ditambah cek read-only jalur sysfs.",
-            "Buka Settings > Bypass Charging, pilih batas baterai (default 80%), lalu nyalakan toggle. Saat batas tercapai di Game Mode, muncul notifikasi pengingat untuk mencabut charger.",
-            "",
-            "Hanya pengingat dan pantau panas, tidak mengontrol sirkuit pengisian daya perangkat (menulis sysfs charging memerlukan root)."
+            "Pengingat batas baterai (70%, 80%, atau 90%) dan pantau suhu saat Game Mode, ditambah kontrol pengisian best-effort lewat Shizuku: uji dukungan HP, hentikan ngecas di batas, jeda saat suhu 45°C, dan pulihkan otomatis.",
+            "Buka Settings > Bypass Charging, pilih batas baterai (default 80%), colokkan charger, ketuk Uji Dukungan HP Ini, lalu nyalakan Hentikan Ngecas di Batas bila hasil uji didukung.",
+            "Shizuku aktif dan charger tercolok untuk uji dan kontrol otomatis.",
+            "Bukan bypass perangkat keras: bypass sejati adalah fitur perangkat keras HP dan aplikasi tidak bisa menciptakannya. Kontrol hanya bekerja bila HP mengizinkan jalur kontrol pengisian ditulis lewat Shizuku dan terbukti lewat baca-balik; bila ditolak, fitur kembali ke pengingat dan Pendingin Otomatis."
         ));
         e.add(new Entry(
             GROUP_KEAMANAN,

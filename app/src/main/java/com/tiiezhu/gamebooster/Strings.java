@@ -120,6 +120,8 @@ public final class Strings {
         m.put("Izin Pengaturan", "Settings Perm");
         m.put("Izin Overlay", "Overlay Perm");
         m.put("Bypass Charging", "Bypass Charging");
+        m.put("Uji Dukungan HP Ini", "Test This Phone's Support");
+        m.put("Hentikan Ngecas di Batas (Bila Didukung)", "Stop Charging at Limit (If Supported)");
         m.put("Hemat Baterai Otomatis", "Auto Battery Saver");
         m.put("Auto-Boost Saat Game Dibuka", "Auto-Boost on Game Launch");
         m.put("Buka Pengaturan Akses Penggunaan", "Open Usage Access Settings");
