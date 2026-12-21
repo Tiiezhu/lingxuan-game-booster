@@ -106,6 +106,7 @@ public class OverlayService extends Service {
     public static final String ACTION_HUD_OFF = "com.tiiezhu.gamebooster.HUD_OFF";
     public static final String ACTION_ASSISTANT_ON = "com.tiiezhu.gamebooster.ASSISTANT_ON";
     public static final String ACTION_ASSISTANT_OFF = "com.tiiezhu.gamebooster.ASSISTANT_OFF";
+    public static final String ACTION_HUD_ASSISTANT_ON = "com.tiiezhu.gamebooster.HUD_ASSISTANT_ON";
     public static final String ACTION_CROSSHAIR_ON = "com.tiiezhu.gamebooster.CROSSHAIR_ON";
     public static final String ACTION_CROSSHAIR_OFF = "com.tiiezhu.gamebooster.CROSSHAIR_OFF";
     public static final String ACTION_CROSSHAIR_UPDATE = "com.tiiezhu.gamebooster.CROSSHAIR_UPDATE";
@@ -625,7 +626,7 @@ public class OverlayService extends Service {
     public static List<String> enableGameModeAutoSync(Context ctx) {
         List<String> lines = new ArrayList<String>();
         SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-        int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 180), MIN_BRIGHT, MAX_BRIGHT);
+        int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
         lines.add(applyBrightnessManualSync(ctx, targetBright, true));
         if (prefs.getBoolean(Automation.DataSaver.PREF_ENABLED, true)) {
             setBackgroundDataBlockedSync(ctx, true, lines);
@@ -2104,7 +2105,7 @@ public class OverlayService extends Service {
                 hudRunning ? ThemeSpec.ACCENT_GLOW : ThemeSpec.TEXT);
         }
         if (panelBrightLabel != null && panelBrightSeek != null) {
-            int val = CrosshairView.clamp(prefs.getInt("gm_target_bright", 180), MIN_BRIGHT, MAX_BRIGHT);
+            int val = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
             panelBrightLabel.setText("Brightness: " + val + "/255");
             updatingPanelSeek = true;
             panelBrightSeek.setProgress(val - MIN_BRIGHT);
@@ -3268,7 +3269,7 @@ public class OverlayService extends Service {
         body.addView(brightBox);
 
         panelBrightLabel = new TextView(this);
-        panelBrightLabel.setText("Brightness: 180/255");
+        panelBrightLabel.setText("Brightness: 255/255");
         panelBrightLabel.setTextColor(ThemeSpec.TEXT);
         panelBrightLabel.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         brightBox.addView(panelBrightLabel);
@@ -3567,8 +3568,20 @@ public class OverlayService extends Service {
     // ==================== 3. BUBBLE HUD FPS (RINGAN, KETUK BUKA PANEL SAMPING) ====================
 
     private void showHudBubble() {
-        if (wm == null) return;
+        if (wm == null) {
+            hudRunning = false;
+            recordLog("[GAGAL] HUD FPS: WindowManager tidak tersedia.");
+            return;
+        }
         if (hudView != null) {
+            hudView.setVisibility(View.VISIBLE);
+            if (hudLp != null) {
+                try {
+                    wm.updateViewLayout(hudView, hudLp);
+                } catch (Exception e) {
+                    recordLog("[GAGAL] Perbarui layout HUD FPS: " + e.getMessage());
+                }
+            }
             hudRunning = true;
             refreshPanelControls();
             ensureLiveSampling();
@@ -3656,6 +3669,7 @@ public class OverlayService extends Service {
             hudView = null;
             hudLp = null;
             hudRunning = false;
+            recordLog("[GAGAL] Tampilkan HUD FPS: " + e.getMessage());
         }
     }
 
@@ -4190,6 +4204,11 @@ public class OverlayService extends Service {
             refreshPanelControls();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_ASSISTANT_ON.equals(action)) {
+            showEdgeTab();
+            refreshPanelControls();
+            BoostTileService.requestListeningState(this);
+        } else if (ACTION_HUD_ASSISTANT_ON.equals(action)) {
+            showHudBubble();
             showEdgeTab();
             refreshPanelControls();
             BoostTileService.requestListeningState(this);

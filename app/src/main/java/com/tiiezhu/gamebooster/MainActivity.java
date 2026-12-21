@@ -348,6 +348,7 @@ public class MainActivity extends Activity {
     private boolean ramCleanerActive = false;
     private boolean netOptActive = false;
     private boolean fpsBoostActive = false;
+    private boolean fpsHudRequested = false;
     private boolean boostDoneOnce = false;
     private String lastJunkStatus = "";
     private String lastRamCleanerSummary = "";
@@ -1245,7 +1246,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.19.0");
+        footVer.setText("LingXuan v2.20.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -2295,6 +2296,33 @@ public class MainActivity extends Activity {
                 ? ("Menerapkan " + targetHz + "Hz untuk " + g.name + "...")
                 : "Mengembalikan 60Hz...");
         }
+        if (on) {
+            if (ensureOverlayPermission("FPS Boost")) {
+                try {
+                    sendOverlayService(OverlayService.ACTION_HUD_ON, true, null);
+                    fpsHudRequested = true;
+                    log("[Home FPS Boost] Overlay FPS HUD dinyalakan.");
+                } catch (Exception e) {
+                    log("[GAGAL] Nyalakan Overlay FPS: " + e.getMessage());
+                }
+            } else {
+                log("[Home FPS Boost] Overlay FPS HUD belum aktif sampai izin overlay diberikan.");
+            }
+            uiHandler.postDelayed(new Runnable() {
+                @Override public void run() { refreshOverlayUi(); }
+            }, 200L);
+        } else if (OverlayService.hudRunning || fpsHudRequested) {
+            fpsHudRequested = false;
+            try {
+                sendOverlayService(OverlayService.ACTION_HUD_OFF, false, null);
+                log("[Home FPS Boost] Overlay FPS HUD dimatikan.");
+            } catch (Exception e) {
+                log("[GAGAL] Matikan Overlay FPS: " + e.getMessage());
+            }
+            uiHandler.postDelayed(new Runnable() {
+                @Override public void run() { refreshOverlayUi(); }
+            }, 200L);
+        }
         new Thread(new Runnable() {
             @Override public void run() {
                 final List<String> lines = new ArrayList<String>();
@@ -2328,17 +2356,6 @@ public class MainActivity extends Activity {
                 uiHandler.post(new Runnable() {
                     @Override public void run() {
                         for (String l : lines) log("[Home FPS Boost] " + l);
-                        if (on && (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this))) {
-                            try {
-                                sendOverlayService(OverlayService.ACTION_HUD_ON, true, null);
-                                log("[Home FPS Boost] Overlay FPS HUD dinyalakan.");
-                            } catch (Exception e) {
-                                log("[GAGAL] Nyalakan Overlay FPS: " + e.getMessage());
-                            }
-                        } else if (!on && OverlayService.hudRunning) {
-                            try { sendOverlayService(OverlayService.ACTION_HUD_OFF, false, null); }
-                            catch (Exception ignored) {}
-                        }
                         uiHandler.postDelayed(new Runnable() {
                             @Override public void run() {
                                 refreshOverlayUi();
@@ -4114,7 +4131,7 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.19.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.20.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
     }
 
@@ -4122,7 +4139,7 @@ public class MainActivity extends Activity {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.19.0 (versionCode 34)\n" +
+            "Versi: 2.20.0 (versionCode 35)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -6558,7 +6575,7 @@ public class MainActivity extends Activity {
             syncStr = "-";
         }
         boolean vendingBlocked = prefs.getBoolean("gm_saved_vending_op", false);
-        int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 180), MIN_BRIGHT, MAX_BRIGHT);
+        int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
 
         if (gameModeStatus != null) {
             gameModeStatus.setText(
@@ -6657,7 +6674,7 @@ public class MainActivity extends Activity {
     }
 
     private void enableGameMode() {
-        final int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 180), MIN_BRIGHT, MAX_BRIGHT);
+        final int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
         String bRes = applyBrightnessManual(targetBright, true);
         log(bRes);
         if (!Settings.System.canWrite(this)) openWriteSettings();
@@ -6684,8 +6701,8 @@ public class MainActivity extends Activity {
     }
 
     private void enableGameModeForBoost(final Games.Profile prof, final Runnable onDone) {
-        log("Langkah 3/5 (Game Mode): brightness " + prof.brightness + "/255 + auto-rotate OFF + keep screen on...");
-        log(applyBrightnessManual(prof.brightness, true));
+        log("Langkah 3/5 (Game Mode): brightness 255/255 + auto-rotate OFF + keep screen on...");
+        log(applyBrightnessManual(255, true));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         log("[OK] Game Mode: FLAG_KEEP_SCREEN_ON aktif.");
         prefs.edit().putBoolean("gm_active", true).apply();
@@ -7232,6 +7249,8 @@ public class MainActivity extends Activity {
         }
         if (!ensureOverlayPermission("Asisten Game")) return;
         try {
+            log(applyBrightnessManual(255, false));
+            refreshGameModeUi();
             sendOverlayService(OverlayService.ACTION_ASSISTANT_ON, true, null);
             log("[OK] Asisten Game diaktifkan — tab tepi 'GB' muncul di tepi kanan layar (ketuk/geser kiri untuk buka panel).");
             toast("Tab tepi Asisten Game aktif di tepi kanan");
@@ -8744,8 +8763,7 @@ public class MainActivity extends Activity {
                                 // Langkah 4/5: Nyalakan overlay FPS + tab tepi panel asisten in-game
                                 if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this)) {
                                     try {
-                                        sendOverlayService(OverlayService.ACTION_HUD_ON, true, null);
-                                        sendOverlayService(OverlayService.ACTION_ASSISTANT_ON, true, null);
+                                        sendOverlayService(OverlayService.ACTION_HUD_ASSISTANT_ON, true, null);
                                         log("[OK] Langkah 4/5: Overlay FPS + tab tepi Asisten Game dinyalakan (ketuk/geser tab 'GB' di tepi kanan saat main).");
                                     } catch (Exception e) {
                                         log("[GAGAL] Langkah 4/5: Overlay FPS/Asisten gagal dinyalakan: " + e.getMessage());

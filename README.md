@@ -8,7 +8,7 @@ LingXuan bekerja murni sebagai overlay dan layanan sistem di luar game. Aplikasi
 
 - Nama aplikasi: `LingXuan (凌玄)`
 - Paket: `com.tiiezhu.gamebooster`
-- Versi: `2.19.0` (`versionCode 34`)
+- Versi: `2.20.0` (`versionCode 35`)
 - Ukuran APK: sekitar 1 MB, ringan tanpa library berat
 - APK siap pasang tersedia di halaman **Releases**
 
