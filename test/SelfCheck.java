@@ -301,14 +301,14 @@ public class SelfCheck {
                 String rSrc = new String(Files.readAllBytes(readme), StandardCharsets.UTF_8);
                 // README publik universal: versi terkini, kompatibilitas semua smartphone,
                 // tanpa penyebutan layanan lain / orang lain / merek / spesifikasi perangkat.
-                assert rSrc.contains("2.20.0") && rSrc.contains("versionCode 35")
+                assert rSrc.contains("2.21.0") && rSrc.contains("versionCode 36")
                     && rSrc.contains("universal") && rSrc.contains("semua model smartphone Android")
                     && rSrc.contains("created by Tiiezhu")
                     && rSrc.contains("Android 7.0") && rSrc.contains("Android 10")
                     && rSrc.contains("Sound Radar") && rSrc.contains("Mode View")
                     && rSrc.contains("Panel asisten in-game") && rSrc.contains("Panduan Fitur")
                     && rSrc.contains("77 entri")
-                    : "README must document universal compatibility and v2.20.0";
+                    : "README must document universal compatibility and v2.21.0";
                 assert !rSrc.contains("XArena") && !rSrc.contains("Infinix")
                     && !rSrc.contains("Dimensity") && !rSrc.contains("Note 50")
                     && !rSrc.contains("Magic Voice Changer")
@@ -339,8 +339,8 @@ public class SelfCheck {
 
             String mSrc = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
             assert mSrc.contains("SCREEN_ORIENTATION_SENSOR_LANDSCAPE") : "MainActivity must request SENSOR_LANDSCAPE";
-            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.20.0\"")
-                : "MainActivity must build sidebar with v2.20.0 footer";
+            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.21.0\"")
+                : "MainActivity must build sidebar with v2.21.0 footer";
             String[] sidebarMenus = { "\"Home\"", "\"Boost\"", "\"Tools\"", "\"Settings\"", "\"About\"" };
             for (String menu : sidebarMenus) {
                 assert mSrc.contains(menu) : "Missing sidebar menu: " + menu;
@@ -369,10 +369,10 @@ public class SelfCheck {
                 : "MainActivity must NOT hardcode fake metrics (144 FPS / 98%)";
 
             String shSrc = new String(Files.readAllBytes(Paths.get("build.sh")), StandardCharsets.UTF_8);
-            assert shSrc.contains("--version-code 35") && shSrc.contains("--version-name \"2.20.0\"")
-                && shSrc.contains("game-booster-v2.20.apk") && shSrc.contains("game-booster-debug.keystore")
+            assert shSrc.contains("--version-code 36") && shSrc.contains("--version-name \"2.21.0\"")
+                && shSrc.contains("game-booster-v2.21.apk") && shSrc.contains("game-booster-debug.keystore")
                 && shSrc.contains("aapt2\" compile --dir app/src/main/res")
-                : "build.sh must compile res and target versionCode 35 / 2.20.0 with same keystore";
+                : "build.sh must compile res and target versionCode 36 / 2.21.0 with same keystore";
 
             // 14. v1.7 in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
             assert OverlayService.PanelSpec.EDGE_TAB_WIDTH_DP == 28 : "Edge tab width must be ~28dp";
@@ -562,7 +562,7 @@ public class SelfCheck {
             assert !Files.isRegularFile(oldIcon192)
                 || !Arrays.equals(Files.readAllBytes(oldIcon192), xxxBytes)
                 : "mipmap-xxxhdpi/ic_launcher.png must NOT be the old opaque icon/lingxuan_icon_192.png";
-            Path apkPath = Paths.get("game-booster-v2.20.apk");
+            Path apkPath = Paths.get("game-booster-v2.21.apk");
             assert Files.isRegularFile(apkPath) : "Built APK missing: " + apkPath;
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 for (String mm : mipmaps) {
@@ -589,8 +589,8 @@ public class SelfCheck {
             int badgingExit = badgingProc.waitFor();
             assert badgingExit == 0 : "aapt2 dump badging failed (exit " + badgingExit + "): " + badging;
             assert badging.contains("package: name='com.tiiezhu.gamebooster'")
-                && badging.contains("versionCode='35'")
-                && badging.contains("versionName='2.20.0'")
+                && badging.contains("versionCode='36'")
+                && badging.contains("versionName='2.21.0'")
                 : "APK badging package/version mismatch: " + badging;
             assert badging.contains("application-label:'LingXuan (凌玄)'")
                 : "APK badging must report application-label:'LingXuan (凌玄)'";
@@ -1522,8 +1522,8 @@ public class SelfCheck {
                 && ovSrc.contains("NetworkTools.ChatShortcuts.DISCORD_PKG");
 
             // No. 78: Pengingat update LingXuan
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.20.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 35;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
             assert NetworkTools.UpdateCheck.STATUS_UNAVAILABLE.equals("belum dapat memeriksa");
             NetworkTools.UpdateCheck.Result unconfUpd = NetworkTools.UpdateCheck.checkSync("", "2.12.0", 1000);
             assert !unconfUpd.ok && !unconfUpd.updateAvailable
@@ -2024,7 +2024,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.FullChargeReminder.PREF_ENABLED")
                 && mSrc.contains("Automation.WeeklyCacheClean.PREF_ENABLED")
                 && mSrc.contains("SysStats.AppSelfInfo.CARD_TITLE") && mSrc.contains("frozenTempC")
-                && mSrc.contains("LingXuan v2.20.0")
+                && mSrc.contains("LingXuan v2.21.0")
                 : "MainActivity must wire Live Test, 100% reminder, weekly cache, temp gate, and About self-info";
             assert ovSrc.contains("SysStats.Thermal.formatHudSegment")
                 && ovSrc.contains("SysStats.Thermal.formatPanelSegment")
@@ -2042,8 +2042,8 @@ public class SelfCheck {
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
             assert Strings.translate("Tes Live Terpadu", "en").equals("Integrated Live Test");
             assert Strings.translate("Aplikasi LingXuan", "en").equals("LingXuan App");
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.20.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 35;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
 
             // 34. v2.15.0 Launcher, Profil & Statistik (No. 105, 107, 108, 111, 115, 118, 124)
             // (A) Pemakaian data per game (No. 105): format + label jujur
@@ -2169,7 +2169,7 @@ public class SelfCheck {
                 && mSrc.contains("Games.fpsSupportLabel") && mSrc.contains("SysStats.GameSize.queryGameSize")
                 && mSrc.contains("SysStats.GameDataUsage.readGameDataBytes")
                 && mSrc.contains("Automation.StatsPrune.PREF_ENABLED")
-                && mSrc.contains("LingXuan v2.20.0")
+                && mSrc.contains("LingXuan v2.21.0")
                 : "MainActivity must wire launcher sort, stale games, milestones, stats prune, and profile share/import";
             assert ovSrc.contains("PREF_BEST_AVG_FPS") && ovSrc.contains("PREF_LONGEST_SESSION_MS")
                 && ovSrc.contains("PREF_LAST_SESSION_MS")
@@ -2341,7 +2341,7 @@ public class SelfCheck {
                 && mSrc.contains("Automation.SystemDataSaver.onManualToggleSync")
                 && mSrc.contains("Automation.AutoUpdateCheck.PREF_LATEST_KNOWN")
                 && mSrc.contains("GameNotificationListener.NotifFilter.PREF_ALLOWED_PKGS")
-                && mSrc.contains("LingXuan v2.20.0")
+                && mSrc.contains("LingXuan v2.21.0")
                 : "MainActivity must wire system data saver, weekly update check, notif filter, prune, and update banner";
             assert ovSrc.contains("PREF_MINIMAL_MODE") && ovSrc.contains("BTN_MINIMAL")
                 && ovSrc.contains("GameStats.FpsColor.colorForFps") && ovSrc.contains("minimalToggleBtn")
@@ -2366,8 +2366,8 @@ public class SelfCheck {
             assert Strings.translate("Hapus Riwayat Notifikasi Lama Otomatis", "en").equals("Auto-Clear Old Notification History");
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.20.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 35;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
 
             // 36. v2.16.0: DND terhapus, Sound Radar DSP, Thermal Override, Bekukan Bawaan,
             // Pendingin Otomatis, MotionGate, urutan Main+Boost, AppGuard utuh
@@ -2632,9 +2632,9 @@ public class SelfCheck {
             // 39. v2.20.0: FPS Boost HUD segera, aksi gabungan Play+Boost, brightness 255 Asisten + Play+Boost, fallback default 255
             assert OverlayService.ACTION_HUD_ASSISTANT_ON.equals("com.tiiezhu.gamebooster.HUD_ASSISTANT_ON")
                 : "v2.20 OverlayService must expose ACTION_HUD_ASSISTANT_ON constant";
-            assert mSrc.contains("Versi: 2.20.0 (versionCode 35)")
-                && mSrc.contains("LingXuan (凌玄) v2.20.0 siap.")
-                : "v2.20 MainActivity About and log header must report 2.20.0 (versionCode 35)";
+            assert mSrc.contains("Versi: 2.21.0 (versionCode 36)")
+                && mSrc.contains("LingXuan (凌玄) v2.21.0 siap.")
+                : "v2.21 MainActivity About and log header must report 2.21.0 (versionCode 36)";
             int fpsIdx220 = mSrc.indexOf("private void onToggleFpsBoost(");
             String fpsBody220 = mSrc.substring(fpsIdx220, mSrc.indexOf("private void refreshHomeStateUi(", fpsIdx220));
             int fpsThreadIdx = fpsBody220.indexOf("new Thread(");
@@ -2661,7 +2661,7 @@ public class SelfCheck {
             assert combBranch.contains("showHudBubble()") && combBranch.contains("showEdgeTab()")
                 : "v2.20 ACTION_HUD_ASSISTANT_ON must call both showHudBubble() and showEdgeTab()";
 
-            int showHudIdx = ovSrc219.indexOf("private void showHudBubble()");
+            int showHudIdx = ovSrc219.indexOf("private boolean showHudBubble()");
             String showHudBody = ovSrc219.substring(showHudIdx, ovSrc219.indexOf("private void hideHudBubble()", showHudIdx));
             assert showHudBody.contains("hudView.setVisibility(View.VISIBLE)")
                 && showHudBody.contains("wm.updateViewLayout(hudView, hudLp)")
@@ -2692,6 +2692,134 @@ public class SelfCheck {
             assert ovSrc219.contains("gm_saved_sys") && ovSrc219.contains("gm_prev_bval")
                 && ovSrc219.contains("gm_prev_bmode") && ovSrc219.contains("gm_prev_rot")
                 : "v2.20 brightness restore keys must remain intact";
+
+            // 40. v2.21.0: brightness 255 terpusat + bright_full_lock + commit/read-back + HUD attached/clamp/retry
+            int asstBranchIdx221 = startCmdBody.indexOf("ACTION_ASSISTANT_ON");
+            int asstBranchEnd221 = startCmdBody.indexOf("} else if (", asstBranchIdx221);
+            String asstBranch221 = startCmdBody.substring(asstBranchIdx221, asstBranchEnd221);
+            assert asstBranch221.contains("applyBrightnessManualSync(this, 255, false)")
+                && asstBranch221.contains("recordLog(")
+                && asstBranch221.contains("setBrightFullLock(this, true)")
+                && asstBranch221.indexOf("applyBrightnessManualSync(this, 255, false)") < asstBranch221.indexOf("showEdgeTab()")
+                : "v2.21 ACTION_ASSISTANT_ON must lock and force brightness 255/255 with log before showEdgeTab()";
+            assert combBranch.contains("applyBrightnessManualSync(this, 255, false)")
+                && combBranch.contains("recordLog(")
+                && combBranch.contains("setBrightFullLock(this, true)")
+                && combBranch.contains("scheduleHudVerify()")
+                && combBranch.indexOf("applyBrightnessManualSync(this, 255, false)") < combBranch.indexOf("showEdgeTab()")
+                : "v2.21 ACTION_HUD_ASSISTANT_ON must lock/force brightness 255/255 before showEdgeTab() and schedule HUD verify";
+            int hudOnBranchIdx221 = startCmdBody.indexOf("ACTION_HUD_ON");
+            int hudOnBranchEnd221 = startCmdBody.indexOf("} else if (", hudOnBranchIdx221);
+            String hudOnBranch221 = startCmdBody.substring(hudOnBranchIdx221, hudOnBranchEnd221);
+            assert hudOnBranch221.contains("showHudBubble()") && hudOnBranch221.contains("scheduleHudVerify()")
+                : "v2.21 ACTION_HUD_ON must call showHudBubble() and scheduleHudVerify()";
+            int asstOffBranchIdx221 = startCmdBody.indexOf("ACTION_ASSISTANT_OFF");
+            int asstOffBranchEnd221 = startCmdBody.indexOf("} else if (", asstOffBranchIdx221);
+            String asstOffBranch221 = startCmdBody.substring(asstOffBranchIdx221, asstOffBranchEnd221);
+            assert asstOffBranch221.contains("setBrightFullLock(this, false)")
+                : "v2.21 ACTION_ASSISTANT_OFF must clear bright_full_lock";
+
+            assert ovSrc219.contains("\"bright_full_lock\"")
+                : "v2.21 OverlayService must define bright_full_lock pref key";
+            int coreIdx221 = ovSrc219.indexOf("public static List<String> applyProfileCoreSync(");
+            String coreBody221 = ovSrc219.substring(coreIdx221, ovSrc219.indexOf("public static List<String> applyProfileSync(", coreIdx221));
+            assert coreBody221.contains("isBrightFullLocked(")
+                && coreBody221.contains("resolveEffectiveBrightness(")
+                && !coreBody221.contains("applyBrightnessManualSync(ctx, p.brightness, false)")
+                : "v2.21 applyProfileCoreSync must guard brightness with bright_full_lock";
+
+            int autoProfIdx221 = ovSrc219.indexOf("public static AutoProfileEval evaluateAutoProfilesSync(");
+            String autoProfBody221 = ovSrc219.substring(autoProfIdx221, ovSrc219.indexOf("public static String applyBrightnessManualSync(", autoProfIdx221));
+            assert autoProfBody221.contains("isBrightFullLocked(")
+                && autoProfBody221.contains("resolveEffectiveBrightness(")
+                && !autoProfBody221.contains(".putInt(\"gm_target_bright\", target.brightness)")
+                && !autoProfBody221.contains(".putInt(\"gm_target_bright\", baseProf.brightness)")
+                : "v2.21 evaluateAutoProfilesSync must guard gm_target_bright with bright_full_lock";
+
+            int restoreIdx221 = ovSrc219.indexOf("public static List<String> restoreGameModeSync(");
+            String restoreBody221 = ovSrc219.substring(restoreIdx221, ovSrc219.indexOf("private static final Object AUTO_PROFILE_LOCK", restoreIdx221));
+            assert restoreBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
+                : "v2.21 restoreGameModeSync must clear bright_full_lock";
+
+            int brightSyncIdx221 = ovSrc219.indexOf("public static String applyBrightnessManualSync(");
+            String brightSyncBody221 = ovSrc219.substring(brightSyncIdx221, ovSrc219.indexOf("private WindowManager wm;", brightSyncIdx221));
+            assert brightSyncBody221.contains(".putInt(\"gm_target_bright\", val).commit()")
+                && brightSyncBody221.contains("Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS,")
+                && brightSyncBody221.contains("Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,")
+                && brightSyncBody221.contains("terbaca ")
+                && brightSyncBody221.contains("[GAGAL] Brightness (")
+                : "v2.21 applyBrightnessManualSync must commit gm_target_bright, read back brightness/mode, retry once, and log read-back value";
+
+            int autoBoostIdx221 = ovSrc219.indexOf("private void runAutoBoostChainSync(");
+            String autoBoostBody221 = ovSrc219.substring(autoBoostIdx221, ovSrc219.indexOf("private void checkGameModeSchedule()", autoBoostIdx221));
+            assert autoBoostBody221.contains("setBrightFullLock(this, true)")
+                && autoBoostBody221.contains("applyBrightnessManualSync(this, 255, true)")
+                && autoBoostBody221.contains("scheduleHudVerify()")
+                && !autoBoostBody221.contains("applyBrightnessManualSync(this, prof.brightness, true)")
+                : "v2.21 Auto-Boost must set bright_full_lock, force 255, and schedule HUD verify";
+
+            String tileSrc221 = new String(Files.readAllBytes(Paths.get(
+                "app/src/main/java/com/tiiezhu/gamebooster/BoostTileService.java")), StandardCharsets.UTF_8);
+            assert tileSrc221.contains("ACTION_HUD_ASSISTANT_ON")
+                && tileSrc221.contains("setBrightFullLock(ctx, true)")
+                : "v2.21 BoostTileService must set bright_full_lock and use ACTION_HUD_ASSISTANT_ON";
+
+            int panelSeekIdx221 = ovSrc219.indexOf("panelBrightSeek.setOnSeekBarChangeListener(");
+            String panelSeekBody221 = ovSrc219.substring(panelSeekIdx221, ovSrc219.indexOf("brightBox.addView(panelBrightSeek);", panelSeekIdx221));
+            assert panelSeekBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
+                && panelSeekBody221.contains("setBrightFullLock(OverlayService.this, false)")
+                : "v2.21 panel manual brightness slider must clear bright_full_lock";
+
+            int mainSeekIdx221 = mSrc.indexOf("gmBrightSeek.setOnSeekBarChangeListener(");
+            String mainSeekBody221 = mSrc.substring(mainSeekIdx221, mSrc.indexOf("gm.addView(gmBrightSeek);", mainSeekIdx221));
+            assert mainSeekBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
+                && mainSeekBody221.contains("setBrightFullLock(MainActivity.this, false)")
+                : "v2.21 MainActivity manual brightness slider must clear bright_full_lock";
+
+            assert asstBody220.contains("openWriteSettings()")
+                && asstBody220.contains("setBrightFullLock(this, true)")
+                && asstBody220.indexOf("openWriteSettings()") < asstBody220.indexOf("ACTION_ASSISTANT_ON")
+                : "v2.21 toggleAssistant ON must set bright_full_lock and open WRITE_SETTINGS if missing without cancelling tab";
+
+            int disGmIdx221 = mSrc.indexOf("private void disableGameMode()");
+            String disGmBody221 = mSrc.substring(disGmIdx221, mSrc.indexOf("private boolean ensureOverlayPermission(", disGmIdx221));
+            assert disGmBody221.contains("setBrightFullLock(this, false)")
+                : "v2.21 disableGameMode must clear bright_full_lock";
+
+            assert ovSrc219.contains("private boolean showHudBubble()")
+                && ovSrc219.contains("isAttachedToWindow()")
+                && ovSrc219.contains("getWindowToken()")
+                && ovSrc219.contains("hudView.setAlpha(1f)")
+                && ovSrc219.contains("clampHudPosition(")
+                && ovSrc219.contains("600L")
+                : "v2.21 showHudBubble must return boolean, verify attached/token, set alpha 1f, clamp position, and schedule 600ms verify";
+
+            assert fpsBody220.contains("700L")
+                && fpsBody220.indexOf("ACTION_HUD_ON", fpsHudOnIdx + 1) > fpsHudOnIdx
+                : "v2.21 onToggleFpsBoost ON must schedule ~700ms check and retry ACTION_HUD_ON once if hudRunning is false";
+
+            assert OverlayService.PREF_BRIGHT_FULL_LOCK.equals("bright_full_lock")
+                : "v2.21 PREF_BRIGHT_FULL_LOCK constant mismatch";
+            assert OverlayService.PanelSpec.resolveEffectiveBrightness(true, 70) == 255
+                && OverlayService.PanelSpec.resolveEffectiveBrightness(true, 100) == 255
+                && OverlayService.PanelSpec.resolveEffectiveBrightness(true, 180) == 255
+                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 70) == 70
+                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 5) == 10
+                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 300) == 255
+                : "v2.21 resolveEffectiveBrightness must enforce 255 when locked and respect manual/profile when unlocked";
+
+            int[] hudOk = OverlayService.PanelSpec.clampHudPosition(200, 300, 2400, 1080, 300, 140);
+            assert hudOk[0] == 200 && hudOk[1] == 300 : "In-bounds HUD position must stay unchanged";
+            int[] hudNegX = OverlayService.PanelSpec.clampHudPosition(-10, 200, 2400, 1080, 300, 140);
+            assert hudNegX[0] == 24 && hudNegX[1] == 140 : "Negative X HUD must reset to (24,140)";
+            int[] hudNegY = OverlayService.PanelSpec.clampHudPosition(100, -5, 2400, 1080, 300, 140);
+            assert hudNegY[0] == 24 && hudNegY[1] == 140 : "Negative Y HUD must reset to (24,140)";
+            int[] hudOffR = OverlayService.PanelSpec.clampHudPosition(2200, 200, 2400, 1080, 300, 140);
+            assert hudOffR[0] == 24 && hudOffR[1] == 140 : "Right-offscreen HUD must reset to (24,140)";
+            int[] hudOffB = OverlayService.PanelSpec.clampHudPosition(100, 1000, 2400, 1080, 300, 140);
+            assert hudOffB[0] == 24 && hudOffB[1] == 140 : "Bottom-offscreen HUD must reset to (24,140)";
+            int[] hudTiny = OverlayService.PanelSpec.clampHudPosition(50, 50, 100, 100, 80, 80);
+            assert hudTiny[0] == 20 && hudTiny[1] == 20 : "Tiny screen reset must clamp within maxX/maxY";
         } catch (Exception e) {
             throw new AssertionError("Failed v1.6/v1.7/v1.8/v1.9/v2.0/v2.1 assertions: " + e.getMessage(), e);
         }

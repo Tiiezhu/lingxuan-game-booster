@@ -192,8 +192,8 @@ public final class NetworkTools {
     public static final class UpdateCheck {
         public static final String TITLE = "Pembaruan LingXuan";
         public static final String BTN_CHECK = "Periksa Update";
-        public static final String INSTALLED_VERSION = "2.20.0";
-        public static final int INSTALLED_VERSION_CODE = 35;
+        public static final String INSTALLED_VERSION = "2.21.0";
+        public static final int INSTALLED_VERSION_CODE = 36;
         public static final String STATUS_UNAVAILABLE = "belum dapat memeriksa";
         public static final int TIMEOUT_MS = 6000;
 

@@ -101,6 +101,7 @@ public class OverlayService extends Service {
     private static final String PLAY_STORE_PKG = "com.android.vending";
     public static final int MIN_BRIGHT = 10;
     public static final int MAX_BRIGHT = 255;
+    public static final String PREF_BRIGHT_FULL_LOCK = "bright_full_lock";
 
     public static final String ACTION_HUD_ON = "com.tiiezhu.gamebooster.HUD_ON";
     public static final String ACTION_HUD_OFF = "com.tiiezhu.gamebooster.HUD_OFF";
@@ -188,6 +189,8 @@ public class OverlayService extends Service {
         public static final int EDGE_TAB_WIDTH_DP = 28;
         public static final int EDGE_TAB_HEIGHT_DP = 90;
         public static final int SIDE_PANEL_WIDTH_DP = 280;
+        public static final int DEFAULT_HUD_X = 24;
+        public static final int DEFAULT_HUD_Y = 140;
         public static final int FPS_SPARKLINE_MAX = 120;
         public static final String EDGE_TAB_LABEL = "G\nB";
 
@@ -237,6 +240,23 @@ public class OverlayService extends Service {
             int max = Math.max(0, screenHeight - tabHeight);
             if (y < 0) return 0;
             return Math.min(y, max);
+        }
+
+        public static int resolveEffectiveBrightness(boolean brightFullLocked, int requestedBright) {
+            int clamped = Math.max(MIN_BRIGHT, Math.min(MAX_BRIGHT, requestedBright));
+            return brightFullLocked ? MAX_BRIGHT : clamped;
+        }
+
+        public static int[] clampHudPosition(int x, int y, int screenW, int screenH, int bubbleW, int bubbleH) {
+            if (screenW <= 0 || screenH <= 0) {
+                return new int[] { x < 0 ? DEFAULT_HUD_X : x, y < 0 ? DEFAULT_HUD_Y : y };
+            }
+            int maxX = Math.max(0, screenW - Math.max(1, bubbleW));
+            int maxY = Math.max(0, screenH - Math.max(1, bubbleH));
+            if (x < 0 || y < 0 || x > maxX || y > maxY) {
+                return new int[] { Math.min(DEFAULT_HUD_X, maxX), Math.min(DEFAULT_HUD_Y, maxY) };
+            }
+            return new int[] { x, y };
         }
 
         public static String formatLastPlayed(String gameName, String profileLabel) {
@@ -542,7 +562,8 @@ public class OverlayService extends Service {
             }
         }
 
-        lines.add(applyBrightnessManualSync(ctx, p.brightness, false));
+        int effBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(ctx), p.brightness);
+        lines.add(applyBrightnessManualSync(ctx, effBright, false));
         return lines;
     }
 
@@ -626,7 +647,8 @@ public class OverlayService extends Service {
     public static List<String> enableGameModeAutoSync(Context ctx) {
         List<String> lines = new ArrayList<String>();
         SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-        int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
+        int targetBright = PanelSpec.resolveEffectiveBrightness(
+            isBrightFullLocked(prefs), prefs.getInt("gm_target_bright", 255));
         lines.add(applyBrightnessManualSync(ctx, targetBright, true));
         if (prefs.getBoolean(Automation.DataSaver.PREF_ENABLED, true)) {
             setBackgroundDataBlockedSync(ctx, true, lines);
@@ -724,12 +746,13 @@ public class OverlayService extends Service {
 
         prefs.edit()
             .putBoolean("gm_active", false)
+            .putBoolean(PREF_BRIGHT_FULL_LOCK, false)
             .putBoolean("gm_saved_sys", false)
             .putBoolean("gm_saved_sync", false)
             .putBoolean(Automation.DataSaver.PREF_APPLIED, false)
             .putBoolean(Automation.Schedule.PREF_TRIGGERED, false)
             .putString(PanelSpec.PREF_ACTIVE_GAME, "")
-            .apply();
+            .commit();
         AutoProfileEval evalAfterGm = evaluateAutoProfilesSync(ctx, SysStats.readBattery(ctx), SysStats.isPowerSaveMode(ctx));
         if (evalAfterGm.changed && evalAfterGm.lines != null) {
             lines.addAll(evalAfterGm.lines);
@@ -806,6 +829,7 @@ public class OverlayService extends Service {
                 String targetId = Automation.ProfilePriority.targetProfileId(nextReason);
                 Games.Profile target = CustomProfiles.profileById(prefs, targetId);
 
+                int targetBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), target.brightness);
                 prefs.edit()
                     .putString(Automation.ProfilePriority.PREF_BASE_PROFILE, baseProf.id)
                     .putInt(Automation.ProfilePriority.PREF_ACTIVE_REASON, nextReason)
@@ -818,7 +842,7 @@ public class OverlayService extends Service {
                         nextReason == Automation.ProfilePriority.REASON_SYS_POWER_SAVE)
                     .putString(Automation.SystemPowerSave.PREF_PREV_PROFILE, baseProf.id)
                     .putString("active_profile", target.id)
-                    .putInt("gm_target_bright", target.brightness)
+                    .putInt("gm_target_bright", targetBright)
                     .apply();
 
                 lines.addAll(applyProfileCoreSync(ctx, target, lastPkg));
@@ -838,13 +862,14 @@ public class OverlayService extends Service {
             } else {
                 String baseId = prefs.getString(Automation.ProfilePriority.PREF_BASE_PROFILE, "seimbang");
                 Games.Profile baseProf = CustomProfiles.profileById(prefs, baseId);
+                int baseBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), baseProf.brightness);
                 prefs.edit()
                     .putInt(Automation.ProfilePriority.PREF_ACTIVE_REASON, Automation.ProfilePriority.REASON_NONE)
                     .putBoolean(Automation.BatteryAuto.PREF_TRIGGERED, false)
                     .putBoolean(Automation.ChargingPerf.PREF_TRIGGERED, false)
                     .putBoolean(Automation.SystemPowerSave.PREF_TRIGGERED, false)
                     .putString("active_profile", baseProf.id)
-                    .putInt("gm_target_bright", baseProf.brightness)
+                    .putInt("gm_target_bright", baseBright)
                     .apply();
 
                 lines.addAll(applyProfileCoreSync(ctx, baseProf, lastPkg));
@@ -862,11 +887,28 @@ public class OverlayService extends Service {
         }
     }
 
+    public static boolean isBrightFullLocked(Context ctx) {
+        if (ctx == null) return false;
+        return isBrightFullLocked(ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE));
+    }
+
+    public static boolean isBrightFullLocked(SharedPreferences prefs) {
+        return prefs != null && prefs.getBoolean(PREF_BRIGHT_FULL_LOCK, false);
+    }
+
+    public static void setBrightFullLock(Context ctx, boolean locked) {
+        if (ctx == null) return;
+        ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREF_BRIGHT_FULL_LOCK, locked)
+            .commit();
+    }
+
     /** Reuse simpan/kembalikan brightness Game Mode (dipakai MainActivity & slider panel samping). */
     public static String applyBrightnessManualSync(Context ctx, int targetBright, boolean alsoDisableRotate) {
         int val = CrosshairView.clamp(targetBright, MIN_BRIGHT, MAX_BRIGHT);
         SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-        prefs.edit().putInt("gm_target_bright", val).apply();
+        prefs.edit().putInt("gm_target_bright", val).commit();
         if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(ctx)) {
             return "[GAGAL] Brightness (" + val + "/255): butuh izin WRITE_SETTINGS";
         }
@@ -881,16 +923,34 @@ public class OverlayService extends Service {
                     .putInt("gm_prev_bval", prevBright)
                     .putInt("gm_prev_rot", prevRot)
                     .putBoolean("gm_saved_sys", true)
-                    .apply();
+                    .commit();
             }
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, val);
+            int readBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);
+            int readMode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, -1);
+            if (readBright != val || readMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, val);
+                readBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);
+                readMode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, -1);
+            }
+            boolean exactOk = (readBright == val && readMode == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+            String readInfo = (readBright >= 0 ? (readBright + "/255") : "tidak terbaca")
+                + (readMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL ? (", mode=" + readMode) : "");
             if (alsoDisableRotate) {
                 Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
-                return "[OK] Brightness dikunci manual " + val + "/255 + auto-rotate mati.";
+                if (exactOk) {
+                    return "[OK] Brightness dikunci manual " + val + "/255 (terbaca " + readInfo + ") + auto-rotate mati.";
+                }
+                return "[INFO] Brightness diminta " + val + "/255 (terbaca " + readInfo + ") + auto-rotate mati.";
             }
-            return "[OK] Brightness dikunci manual " + val + "/255.";
+            if (exactOk) {
+                return "[OK] Brightness dikunci manual " + val + "/255 (terbaca " + readInfo + ").";
+            }
+            return "[INFO] Brightness diminta " + val + "/255 (terbaca " + readInfo + ").";
         } catch (Exception e) {
             return "[GAGAL] Atur brightness: " + e.getMessage();
         }
@@ -1700,13 +1760,14 @@ public class OverlayService extends Service {
         Games.Profile prof = CustomProfiles.profileById(prefs, profId);
 
         recordLog("[AUTO-BOOST] Game terdeteksi di foreground: " + g.name + " (" + g.pkg + "), profil " + prof.label);
+        setBrightFullLock(this, true);
         List<String> profLines = applyProfileSync(this, prof, g.pkg);
         for (String l : profLines) recordLog(l);
 
         String boostRes = runQuickBoostSync(this, g.pkg);
         recordLog("[AUTO-BOOST] " + boostRes);
 
-        recordLog(applyBrightnessManualSync(this, prof.brightness, true));
+        recordLog(applyBrightnessManualSync(this, 255, true));
         if (prefs.getBoolean(Automation.DataSaver.PREF_ENABLED, true)) {
             List<String> dataLines = new ArrayList<String>();
             setBackgroundDataBlockedSync(this, true, dataLines);
@@ -1737,6 +1798,7 @@ public class OverlayService extends Service {
                     if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(OverlayService.this)) {
                         showHudBubble();
                         showEdgeTab();
+                        scheduleHudVerify();
                     }
                     refreshPanelControls();
                     updateNotification();
@@ -2607,9 +2669,10 @@ public class OverlayService extends Service {
             return;
         }
         profileApplyBusy = true;
+        int panelBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), target.brightness);
         prefs.edit()
             .putString("active_profile", target.id)
-            .putInt("gm_target_bright", target.brightness)
+            .putInt("gm_target_bright", panelBright)
             .apply();
         refreshPanelControls();
         setPanelFeedback("Menerapkan profil " + target.label + "...");
@@ -2827,6 +2890,7 @@ public class OverlayService extends Service {
 
     private void hideAssistant() {
         assistantRunning = false;
+        setBrightFullLock(this, false);
         if (handler != null) handler.removeCallbacks(assistantAutoBoostTask);
         closeSidePanelImmediate();
         if (wm != null && edgeTabView != null) {
@@ -3159,8 +3223,11 @@ public class OverlayService extends Service {
                     hideHudBubble();
                     recordLog("[OK] Panel in-game: HUD FPS dimatikan.");
                 } else {
-                    showHudBubble();
-                    recordLog("[OK] Panel in-game: HUD FPS dinyalakan.");
+                    boolean ok = showHudBubble();
+                    if (ok) scheduleHudVerify();
+                    recordLog(ok
+                        ? "[OK] Panel in-game: HUD FPS dinyalakan."
+                        : "[GAGAL] Panel in-game: HUD FPS gagal dinyalakan.");
                 }
                 refreshPanelControls();
                 updateNotification();
@@ -3288,11 +3355,15 @@ public class OverlayService extends Service {
                 if (!fromUser || updatingPanelSeek) return;
                 int val = progress + MIN_BRIGHT;
                 panelBrightLabel.setText("Brightness: " + val + "/255");
-                getSharedPreferences("gamebooster", MODE_PRIVATE).edit().putInt("gm_target_bright", val).apply();
+                getSharedPreferences("gamebooster", MODE_PRIVATE).edit()
+                    .putBoolean(PREF_BRIGHT_FULL_LOCK, false)
+                    .putInt("gm_target_bright", val)
+                    .apply();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {
                 int val = seekBar.getProgress() + MIN_BRIGHT;
+                setBrightFullLock(OverlayService.this, false);
                 String res = applyBrightnessManualSync(OverlayService.this, val, false);
                 recordLog("Panel in-game: " + res);
                 setPanelFeedback(res);
@@ -3567,25 +3638,96 @@ public class OverlayService extends Service {
 
     // ==================== 3. BUBBLE HUD FPS (RINGAN, KETUK BUKA PANEL SAMPING) ====================
 
-    private void showHudBubble() {
+    private boolean hudWanted = false;
+    private boolean hudVerifyPending = false;
+
+    private final Runnable hudVerifyTask = new Runnable() {
+        @Override public void run() {
+            hudVerifyPending = false;
+            if (!hudWanted) {
+                stopSelfIfIdle();
+                return;
+            }
+            if (!hudRunning || !isHudViewAttached()) {
+                boolean ok = showHudBubble();
+                recordLog(ok
+                    ? "[OK] Verifikasi HUD FPS (retry): HUD berhasil ditampilkan ulang."
+                    : "[GAGAL] Verifikasi HUD FPS (retry): HUD belum terpasang di layar.");
+            }
+            stopSelfIfIdle();
+        }
+    };
+
+    private boolean isHudViewAttached() {
+        if (hudView == null) return false;
+        if (Build.VERSION.SDK_INT >= 19 && !hudView.isAttachedToWindow()) return false;
+        return hudView.getWindowToken() != null;
+    }
+
+    private void clampHudLayoutParams(WindowManager.LayoutParams lp, View v) {
+        if (lp == null) return;
+        DisplayMetrics dm = readRealDisplayMetrics();
+        int estW = (v != null && v.getWidth() > 0) ? v.getWidth() : dp(150);
+        int estH = (v != null && v.getHeight() > 0) ? v.getHeight() : dp(72);
+        int[] pos = PanelSpec.clampHudPosition(lp.x, lp.y, dm.widthPixels, dm.heightPixels, estW, estH);
+        lp.x = pos[0];
+        lp.y = pos[1];
+    }
+
+    private void scheduleHudVerify() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            hudWanted = false;
+            hudVerifyPending = false;
+            return;
+        }
+        hudWanted = true;
+        if (handler == null) return;
+        hudVerifyPending = true;
+        handler.removeCallbacks(hudVerifyTask);
+        handler.postDelayed(hudVerifyTask, 600L);
+    }
+
+    private void cancelHudVerify() {
+        hudWanted = false;
+        hudVerifyPending = false;
+        if (handler != null) handler.removeCallbacks(hudVerifyTask);
+    }
+
+    private boolean showHudBubble() {
         if (wm == null) {
             hudRunning = false;
             recordLog("[GAGAL] HUD FPS: WindowManager tidak tersedia.");
-            return;
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            hudRunning = false;
+            recordLog("[GAGAL] HUD FPS: butuh izin tampil di atas aplikasi lain.");
+            return false;
         }
         if (hudView != null) {
-            hudView.setVisibility(View.VISIBLE);
-            if (hudLp != null) {
+            if (!isHudViewAttached() || hudLp == null) {
+                TextView stale = hudView;
+                hudView = null;
+                hudLp = null;
+                try { wm.removeView(stale); } catch (Exception ignored) {}
+            } else {
+                hudView.setAlpha(1f);
+                hudView.setVisibility(View.VISIBLE);
+                clampHudLayoutParams(hudLp, hudView);
                 try {
                     wm.updateViewLayout(hudView, hudLp);
+                    hudRunning = true;
+                    refreshPanelControls();
+                    ensureLiveSampling();
+                    return true;
                 } catch (Exception e) {
-                    recordLog("[GAGAL] Perbarui layout HUD FPS: " + e.getMessage());
+                    recordLog("[GAGAL] Perbarui layout HUD FPS, membuat ulang: " + e.getMessage());
+                    TextView stale = hudView;
+                    hudView = null;
+                    hudLp = null;
+                    try { wm.removeView(stale); } catch (Exception ignored) {}
                 }
             }
-            hudRunning = true;
-            refreshPanelControls();
-            ensureLiveSampling();
-            return;
         }
 
         hudView = new TextView(this);
@@ -3595,6 +3737,8 @@ public class OverlayService extends Service {
         hudView.setTypeface(Typeface.MONOSPACE);
         if (Build.VERSION.SDK_INT >= 21) hudView.setFontFeatureSettings("tnum");
         hudView.setPadding(dp(12), dp(8), dp(12), dp(8));
+        hudView.setAlpha(1f);
+        hudView.setVisibility(View.VISIBLE);
 
         GradientDrawable bubbleBg = new GradientDrawable();
         bubbleBg.setColor(0xEB111111);
@@ -3620,8 +3764,13 @@ public class OverlayService extends Service {
                         int dy = (int) (e.getRawY() - touchY);
                         if (Math.abs(dx) > slop || Math.abs(dy) > slop) dragged = true;
                         if (dragged) {
-                            hudLp.x = startX + dx;
-                            hudLp.y = startY + dy;
+                            DisplayMetrics dm = readRealDisplayMetrics();
+                            int estW = hudView.getWidth() > 0 ? hudView.getWidth() : dp(150);
+                            int estH = hudView.getHeight() > 0 ? hudView.getHeight() : dp(72);
+                            int maxX = Math.max(0, dm.widthPixels - Math.max(1, estW));
+                            int maxY = Math.max(0, dm.heightPixels - Math.max(1, estH));
+                            hudLp.x = Math.max(0, Math.min(maxX, startX + dx));
+                            hudLp.y = Math.max(0, Math.min(maxY, startY + dy));
                             try { wm.updateViewLayout(hudView, hudLp); } catch (Exception ignored) {}
                         }
                         return true;
@@ -3654,8 +3803,9 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON),
             PixelFormat.TRANSLUCENT);
         hudLp.gravity = Gravity.TOP | Gravity.START;
-        hudLp.x = 24;
-        hudLp.y = 140;
+        hudLp.x = PanelSpec.DEFAULT_HUD_X;
+        hudLp.y = PanelSpec.DEFAULT_HUD_Y;
+        clampHudLayoutParams(hudLp, hudView);
 
         try {
             wm.addView(hudView, hudLp);
@@ -3665,15 +3815,18 @@ public class OverlayService extends Service {
             fpsDropHudUntilMs = 0L;
             refreshPanelControls();
             ensureLiveSampling();
+            return true;
         } catch (Exception e) {
             hudView = null;
             hudLp = null;
             hudRunning = false;
             recordLog("[GAGAL] Tampilkan HUD FPS: " + e.getMessage());
+            return false;
         }
     }
 
     private void hideHudBubble() {
+        cancelHudVerify();
         hudRunning = false;
         lastMeasuredFps = -1;
         fpsDropMonitor.reset();
@@ -3841,7 +3994,7 @@ public class OverlayService extends Service {
     }
 
     private void stopSelfIfIdle() {
-        if (!hudRunning && !assistantRunning && !crosshairRunning && !panelExpanded
+        if (!hudRunning && !hudVerifyPending && !assistantRunning && !crosshairRunning && !panelExpanded
                 && !viewModeRunning && !soundRadarRunning && !ipadWatchRunning
                 && !screenRecordingRunning && !radarCalibRunning) {
             stopSelf();
@@ -4198,21 +4351,28 @@ public class OverlayService extends Service {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_HUD_ON.equals(action) || (intent != null && action == null)) {
             showHudBubble();
+            scheduleHudVerify();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_HUD_OFF.equals(action)) {
             hideHudBubble();
             refreshPanelControls();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_ASSISTANT_ON.equals(action)) {
+            setBrightFullLock(this, true);
+            recordLog(applyBrightnessManualSync(this, 255, false));
             showEdgeTab();
             refreshPanelControls();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_HUD_ASSISTANT_ON.equals(action)) {
+            setBrightFullLock(this, true);
+            recordLog(applyBrightnessManualSync(this, 255, false));
             showHudBubble();
             showEdgeTab();
+            scheduleHudVerify();
             refreshPanelControls();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_ASSISTANT_OFF.equals(action)) {
+            setBrightFullLock(this, false);
             hideAssistant();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_CROSSHAIR_ON.equals(action)) {

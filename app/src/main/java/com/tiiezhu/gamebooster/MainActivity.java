@@ -349,6 +349,7 @@ public class MainActivity extends Activity {
     private boolean netOptActive = false;
     private boolean fpsBoostActive = false;
     private boolean fpsHudRequested = false;
+    private Runnable fpsHudCheckTask = null;
     private boolean boostDoneOnce = false;
     private String lastJunkStatus = "";
     private String lastRamCleanerSummary = "";
@@ -1246,7 +1247,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.20.0");
+        footVer.setText("LingXuan v2.21.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -2096,9 +2097,11 @@ public class MainActivity extends Activity {
                     Games.Profile target = "hemat".equals(cur)
                         ? Games.profileById("seimbang")
                         : Games.profileById("hemat");
+                    int effBright = OverlayService.PanelSpec.resolveEffectiveBrightness(
+                        OverlayService.isBrightFullLocked(MainActivity.this), target.brightness);
                     prefs.edit()
                         .putString("active_profile", target.id)
-                        .putInt("gm_target_bright", target.brightness)
+                        .putInt("gm_target_bright", effBright)
                         .apply();
                     refreshProfileUi();
                     syncMotionGate();
@@ -2224,9 +2227,11 @@ public class MainActivity extends Activity {
 
     private void onToggleTurboMode(boolean on) {
         Games.Profile target = on ? Games.profileById("kompetisi") : Games.profileById("seimbang");
+        int effBright = OverlayService.PanelSpec.resolveEffectiveBrightness(
+            OverlayService.isBrightFullLocked(this), target.brightness);
         prefs.edit()
             .putString("active_profile", target.id)
-            .putInt("gm_target_bright", target.brightness)
+            .putInt("gm_target_bright", effBright)
             .apply();
         refreshProfileUi();
         refreshGameModeUi();
@@ -2289,6 +2294,10 @@ public class MainActivity extends Activity {
 
     private void onToggleFpsBoost(final boolean on) {
         fpsBoostActive = on;
+        if (fpsHudCheckTask != null) {
+            uiHandler.removeCallbacks(fpsHudCheckTask);
+            fpsHudCheckTask = null;
+        }
         final Games.Game g = Games.LIST[selectedFpsGameIdx];
         final int targetHz = on ? Games.clampFpsForGame(g, 120) : 60;
         if (homeFpsSub != null) {
@@ -2302,6 +2311,29 @@ public class MainActivity extends Activity {
                     sendOverlayService(OverlayService.ACTION_HUD_ON, true, null);
                     fpsHudRequested = true;
                     log("[Home FPS Boost] Overlay FPS HUD dinyalakan.");
+                    fpsHudCheckTask = new Runnable() {
+                        @Override public void run() {
+                            fpsHudCheckTask = null;
+                            if (!fpsBoostActive || !fpsHudRequested) return;
+                            if (!OverlayService.hudRunning) {
+                                log("[Home FPS Boost] HUD FPS belum aktif setelah 700ms, mengirim ulang ACTION_HUD_ON sekali...");
+                                try {
+                                    sendOverlayService(OverlayService.ACTION_HUD_ON, true, null);
+                                } catch (Exception e) {
+                                    log("[GAGAL] Kirim ulang Overlay FPS: " + e.getMessage());
+                                }
+                                uiHandler.postDelayed(new Runnable() {
+                                    @Override public void run() {
+                                        refreshOverlayUi();
+                                        if (!OverlayService.hudRunning && fpsBoostActive) {
+                                            log("[GAGAL] Home FPS Boost: HUD FPS masih belum aktif setelah percobaan ulang.");
+                                        }
+                                    }
+                                }, 400L);
+                            }
+                        }
+                    };
+                    uiHandler.postDelayed(fpsHudCheckTask, 700L);
                 } catch (Exception e) {
                     log("[GAGAL] Nyalakan Overlay FPS: " + e.getMessage());
                 }
@@ -2556,9 +2588,11 @@ public class MainActivity extends Activity {
                         return;
                     }
                     animateToggleTransition(v);
+                    int effBright = OverlayService.PanelSpec.resolveEffectiveBrightness(
+                        OverlayService.isBrightFullLocked(MainActivity.this), p.brightness);
                     prefs.edit()
                         .putString("active_profile", p.id)
-                        .putInt("gm_target_bright", p.brightness)
+                        .putInt("gm_target_bright", effBright)
                         .apply();
                     refreshProfileUi();
                     syncMotionGate();
@@ -2616,12 +2650,16 @@ public class MainActivity extends Activity {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (!fromUser) return;
                 int val = progress + MIN_BRIGHT;
-                prefs.edit().putInt("gm_target_bright", val).apply();
+                prefs.edit()
+                    .putBoolean(OverlayService.PREF_BRIGHT_FULL_LOCK, false)
+                    .putInt("gm_target_bright", val)
+                    .apply();
                 gmBrightLabel.setText("Kecerahan Layar: " + val + "/255");
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {
                 int val = seekBar.getProgress() + MIN_BRIGHT;
+                OverlayService.setBrightFullLock(MainActivity.this, false);
                 log(applyBrightnessManual(val, false));
             }
         });
@@ -4131,7 +4169,7 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.20.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.21.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
     }
 
@@ -4139,7 +4177,7 @@ public class MainActivity extends Activity {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.20.0 (versionCode 35)\n" +
+            "Versi: 2.21.0 (versionCode 36)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -4941,9 +4979,11 @@ public class MainActivity extends Activity {
                             return;
                         }
                         animateToggleTransition(v);
+                        int effBright = OverlayService.PanelSpec.resolveEffectiveBrightness(
+                            OverlayService.isBrightFullLocked(MainActivity.this), cp.brightness);
                         prefs.edit()
                             .putString("active_profile", cp.id)
-                            .putInt("gm_target_bright", cp.brightness)
+                            .putInt("gm_target_bright", effBright)
                             .apply();
                         refreshProfileUi();
                         refreshGameModeUi();
@@ -6674,7 +6714,8 @@ public class MainActivity extends Activity {
     }
 
     private void enableGameMode() {
-        final int targetBright = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
+        final int targetBright = OverlayService.PanelSpec.resolveEffectiveBrightness(
+            OverlayService.isBrightFullLocked(this), prefs.getInt("gm_target_bright", 255));
         String bRes = applyBrightnessManual(targetBright, true);
         log(bRes);
         if (!Settings.System.canWrite(this)) openWriteSettings();
@@ -6702,6 +6743,7 @@ public class MainActivity extends Activity {
 
     private void enableGameModeForBoost(final Games.Profile prof, final Runnable onDone) {
         log("Langkah 3/5 (Game Mode): brightness 255/255 + auto-rotate OFF + keep screen on...");
+        OverlayService.setBrightFullLock(this, true);
         log(applyBrightnessManual(255, true));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         log("[OK] Game Mode: FLAG_KEEP_SCREEN_ON aktif.");
@@ -6725,6 +6767,7 @@ public class MainActivity extends Activity {
     }
 
     private void disableGameMode() {
+        OverlayService.setBrightFullLock(this, false);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         new Thread(new Runnable() {
             @Override public void run() {
@@ -7249,7 +7292,11 @@ public class MainActivity extends Activity {
         }
         if (!ensureOverlayPermission("Asisten Game")) return;
         try {
+            OverlayService.setBrightFullLock(this, true);
             log(applyBrightnessManual(255, false));
+            if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(this)) {
+                openWriteSettings();
+            }
             refreshGameModeUi();
             sendOverlayService(OverlayService.ACTION_ASSISTANT_ON, true, null);
             log("[OK] Asisten Game diaktifkan — tab tepi 'GB' muncul di tepi kanan layar (ketuk/geser kiri untuk buka panel).");
@@ -8743,6 +8790,7 @@ public class MainActivity extends Activity {
 
     private void runBoostChain(final Games.Game g, final Intent launchIntent) {
         final Games.Profile prof = resolveProfileForGame(g);
+        OverlayService.setBrightFullLock(this, true);
         log("=== Main + Boost: " + g.name + " (Profil: " + prof.label + ") ===");
         log("Langkah 1/5: Menerapkan profil " + prof.label + "...");
         applyProfile(prof, g.pkg, false, new Runnable() {
@@ -8764,7 +8812,7 @@ public class MainActivity extends Activity {
                                 if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this)) {
                                     try {
                                         sendOverlayService(OverlayService.ACTION_HUD_ASSISTANT_ON, true, null);
-                                        log("[OK] Langkah 4/5: Overlay FPS + tab tepi Asisten Game dinyalakan (ketuk/geser tab 'GB' di tepi kanan saat main).");
+                                        log("[OK] Langkah 4/5: Overlay FPS (dengan verifikasi HUD) + tab tepi Asisten Game + kecerahan 255/255 dinyalakan (ketuk/geser tab 'GB' di tepi kanan saat main).");
                                     } catch (Exception e) {
                                         log("[GAGAL] Langkah 4/5: Overlay FPS/Asisten gagal dinyalakan: " + e.getMessage());
                                     }

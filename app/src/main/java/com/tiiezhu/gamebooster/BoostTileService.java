@@ -107,6 +107,9 @@ public class BoostTileService extends TileService {
         String boostRes = OverlayService.runQuickBoostSync(ctx, hasLastGame ? lastPkg : "");
         OverlayService.recordLog("[TILE] " + boostRes);
 
+        if (hasLastGame) {
+            OverlayService.setBrightFullLock(ctx, true);
+        }
         List<String> profLines = OverlayService.applyProfileSync(ctx, prof, hasLastGame ? lastPkg : "");
         for (String l : profLines) OverlayService.recordLog(l);
 
@@ -125,8 +128,7 @@ public class BoostTileService extends TileService {
                 .putString(GameStats.PREF_SESSION_PROFILE, prof.label)
                 .apply();
             if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)) {
-                startOverlayAction(ctx, OverlayService.ACTION_HUD_ON);
-                startOverlayAction(ctx, OverlayService.ACTION_ASSISTANT_ON);
+                startOverlayAction(ctx, OverlayService.ACTION_HUD_ASSISTANT_ON);
                 OverlayService.recordLog("[TILE] Boost cepat + Game Mode + overlay aktif untuk " + displayName + ".");
             } else {
                 OverlayService.recordLog("[TILE] Boost cepat + Game Mode aktif untuk " + displayName
