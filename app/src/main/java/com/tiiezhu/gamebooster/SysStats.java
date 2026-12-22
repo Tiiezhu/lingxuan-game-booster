@@ -387,16 +387,6 @@ public final class SysStats {
         }
     }
 
-    public static boolean isPowerSaveMode(Context ctx) {
-        if (ctx == null) return false;
-        try {
-            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-            return pm != null && pm.isPowerSaveMode();
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     @SuppressWarnings("deprecation")
     public static boolean hasUsageStatsPermission(Context ctx) {
         if (ctx == null) return false;
@@ -409,35 +399,6 @@ public final class SysStats {
             return mode == AppOpsManager.MODE_ALLOWED;
         } catch (Exception e) {
             return false;
-        }
-    }
-
-    // Harus dipanggil di thread latar (bukan main thread) untuk deteksi game foreground (No. 43).
-    public static String queryForegroundPackage(Context ctx, long windowMs) {
-        if (ctx == null || windowMs <= 0L || !hasUsageStatsPermission(ctx)) return null;
-        try {
-            UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
-            if (usm == null) return null;
-            long end = System.currentTimeMillis();
-            long start = Math.max(0L, end - windowMs);
-            UsageEvents events = usm.queryEvents(start, end);
-            if (events == null) return null;
-            UsageEvents.Event ev = new UsageEvents.Event();
-            String latestPkg = null;
-            long latestTs = -1L;
-            while (events.hasNextEvent()) {
-                events.getNextEvent(ev);
-                int type = ev.getEventType();
-                boolean resumed = (type == UsageEvents.Event.MOVE_TO_FOREGROUND)
-                    || (Build.VERSION.SDK_INT >= 29 && type == UsageEvents.Event.ACTIVITY_RESUMED);
-                if (resumed && ev.getPackageName() != null && ev.getTimeStamp() >= latestTs) {
-                    latestTs = ev.getTimeStamp();
-                    latestPkg = ev.getPackageName();
-                }
-            }
-            return latestPkg;
-        } catch (Exception e) {
-            return null;
         }
     }
 
@@ -858,10 +819,8 @@ public final class SysStats {
         }
     }
 
-    // Status koneksi di panel & HUD (No. 119): tanpa izin baru (tanpa ACCESS_NETWORK_STATE /
-    // ACCESS_WIFI_STATE) — transport dibaca dari NetworkInterface yang aktif, level sinyal
-    // WiFi dibaca dari /proc/net/wireless (link quality 0-70). Bila level tidak terbaca,
-    // hanya jenis koneksi yang tampil. SSID tidak pernah dibaca (butuh izin lokasi).
+    // Status koneksi di panel samping: tanpa izin jaringan tambahan; transport dibaca dari NetworkInterface,
+    // level sinyal WiFi dari /proc/net/wireless (link quality 0-70). SSID tidak pernah dibaca.
     public static final class ConnStatus {
         public static final int TYPE_UNKNOWN = -1;
         public static final int TYPE_OFFLINE = 0;

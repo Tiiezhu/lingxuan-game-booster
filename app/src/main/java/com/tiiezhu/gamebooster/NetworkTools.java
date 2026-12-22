@@ -17,9 +17,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pure-Java specs, formatters, and network helpers for v2.9.0 ("Jaringan & Alat"):
- * No. 56 (Game Server Ping), No. 64 (Download Speed Test), No. 68 (Chat Shortcuts),
- * No. 78 (LingXuan Update Check), and No. 89 (Top Foreground Usage Apps).
+ * Pure-Java specs, formatters, and network helpers:
+ * Game Server Ping, Download Speed Test, LingXuan Update Check, and Top Foreground Usage Apps.
  */
 public final class NetworkTools {
 
@@ -169,31 +168,13 @@ public final class NetworkTools {
         }
     }
 
-    // 68. Pintasan chat dari panel in-game
-
-    public static final class ChatShortcuts {
-        public static final String GROUP_LABEL = "Pintasan Chat";
-        public static final String WHATSAPP_PKG = "com.whatsapp";
-        public static final String WHATSAPP_LABEL = "WhatsApp";
-        public static final String WHATSAPP_NOT_INSTALLED = "WhatsApp tidak terpasang";
-        public static final String DISCORD_PKG = "com.discord";
-        public static final String DISCORD_LABEL = "Discord";
-        public static final String DISCORD_NOT_INSTALLED = "Discord tidak terpasang";
-
-        public static String notInstalledMessage(String appLabel) {
-            if (WHATSAPP_LABEL.equals(appLabel)) return WHATSAPP_NOT_INSTALLED;
-            if (DISCORD_LABEL.equals(appLabel)) return DISCORD_NOT_INSTALLED;
-            return (appLabel != null ? appLabel : "Aplikasi") + " tidak terpasang";
-        }
-    }
-
-    // 78. Pengingat update LingXuan
+    // Pengingat update LingXuan
 
     public static final class UpdateCheck {
         public static final String TITLE = "Pembaruan LingXuan";
         public static final String BTN_CHECK = "Periksa Update";
-        public static final String INSTALLED_VERSION = "2.21.0";
-        public static final int INSTALLED_VERSION_CODE = 36;
+        public static final String INSTALLED_VERSION = "2.22.0";
+        public static final int INSTALLED_VERSION_CODE = 37;
         public static final String STATUS_UNAVAILABLE = "belum dapat memeriksa";
         public static final int TIMEOUT_MS = 6000;
 

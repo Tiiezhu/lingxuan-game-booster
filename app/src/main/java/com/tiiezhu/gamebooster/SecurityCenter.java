@@ -21,9 +21,9 @@ public final class SecurityCenter {
         /** Daftar izin utama yang ditampilkan beserta fungsinya: { nama, konstanta, fungsi }. */
         public static final String[][] DISPLAY_PERMISSIONS = {
             { "Overlay", "android.permission.SYSTEM_ALERT_WINDOW",
-              "Menampilkan tab tepi GB, panel asisten in-game, HUD FPS, Mode View, dan crosshair" },
+              "Menampilkan tab tepi GB, panel asisten in-game, Mode View, Sound Radar, dan crosshair" },
             { "Tulis Pengaturan", "android.permission.WRITE_SETTINGS",
-              "Mengatur kecerahan layar, rotasi otomatis, dan refresh rate" },
+              "Mengatur rotasi otomatis dan refresh rate layar" },
             { "Rekam Audio", "android.permission.RECORD_AUDIO",
               "Merekam suara di Voice Changer offline atau tangkap audio internal Sound Radar" },
             { "Shizuku", "moe.shizuku.manager.permission.API_V23",
@@ -113,7 +113,6 @@ public final class SecurityCenter {
         public static final String FIX_SHIZUKU_GUIDE = "shizuku_guide";
         public static final String FIX_OVERLAY = "overlay";
         public static final String FIX_USAGE = "usage";
-        public static final String FIX_NOTIF = "notif";
         public static final String FIX_TOOLS = "tools";
         public static final String FIX_AUDIO_PERM = "audio_perm";
         public static final String FIX_CALIBRATE = "calibrate";
@@ -123,7 +122,6 @@ public final class SecurityCenter {
             "Shizuku",
             "Overlay",
             "Akses Penggunaan (UsageStats)",
-            "Akses Notifikasi",
             "MediaProjection",
             "Tangkap Audio",
             "Tulis Penyimpanan"

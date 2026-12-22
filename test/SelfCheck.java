@@ -2,7 +2,6 @@ import com.tiiezhu.gamebooster.AppGuard;
 import com.tiiezhu.gamebooster.Automation;
 import com.tiiezhu.gamebooster.BoostTileService;
 import com.tiiezhu.gamebooster.CustomProfiles;
-import com.tiiezhu.gamebooster.GameNotificationListener;
 import com.tiiezhu.gamebooster.GameplayRecorder;
 import com.tiiezhu.gamebooster.GameStats;
 import com.tiiezhu.gamebooster.BypassCharging;
@@ -84,14 +83,14 @@ public class SelfCheck {
         Games.Profile pHemat = Games.profileById("hemat");
         Games.Profile pSeimbang = Games.profileById("seimbang");
         Games.Profile pKompetisi = Games.profileById("kompetisi");
-        assert pHemat.id.equals("hemat") && pHemat.peakHz == 60 && pHemat.brightness == 100
+        assert pHemat.id.equals("hemat") && pHemat.peakHz == 60
             && pHemat.animScale.equals("1.0") && !pHemat.gameDriver
             && !pHemat.disableAutoSync && !pHemat.blockUpdate;
-        assert pSeimbang.id.equals("seimbang") && pSeimbang.peakHz == 90 && pSeimbang.brightness == 180
+        assert pSeimbang.id.equals("seimbang") && pSeimbang.peakHz == 90
             && pSeimbang.animScale.equals("0.5") && pSeimbang.gameDriver
             && !pSeimbang.disableAutoSync && !pSeimbang.blockUpdate;
         assert pKompetisi.id.equals("kompetisi") && pKompetisi.peakHz == 120 && pKompetisi.minHz == 120
-            && pKompetisi.brightness == 255 && pKompetisi.animScale.equals("0.0")
+            && pKompetisi.animScale.equals("0.0")
             && pKompetisi.gameDriver && pKompetisi.disableAutoSync
             && pKompetisi.blockUpdate;
         assert Games.profileById("performa").id.equals("kompetisi") : "performa must migrate to kompetisi";
@@ -186,11 +185,11 @@ public class SelfCheck {
                 int idxProf = pbBody.indexOf("applyProfile(");
                 int idxBoost = pbBody.indexOf("runBoost(");
                 int idxGm = pbBody.indexOf("enableGameModeForBoost(");
-                int idxHud = pbBody.indexOf("ACTION_HUD_ASSISTANT_ON");
+                int idxAsst = pbBody.indexOf("ACTION_ASSISTANT_ON");
                 int idxOpen = pbBody.indexOf("startActivity(launchIntent)");
                 assert idxInst >= 0 && idxProf > idxInst && idxBoost > idxProf
-                    && idxGm > idxBoost && idxHud > idxGm && idxOpen > idxHud
-                    : "Main+Boost order must be: installed-check -> Profil -> BOOST -> GameMode -> Overlay -> BukaGame";
+                    && idxGm > idxBoost && idxAsst > idxGm && idxOpen > idxAsst
+                    : "Main+Boost order must be: installed-check -> Profil -> BOOST -> GameMode -> Asisten -> BukaGame";
             } catch (Exception e) {
                 throw new AssertionError("Failed reading MainActivity.java: " + e.getMessage(), e);
             }
@@ -200,7 +199,6 @@ public class SelfCheck {
         assert OverlayService.PanelSpec.MAIN_BOOST_STEPS.length == 5 : "Expected 5 Main+Boost steps";
         assert OverlayService.PanelSpec.BTN_QUICK_BOOST.equals("Boost Cepat");
         assert OverlayService.PanelSpec.BTN_CROSSHAIR.equals("Crosshair");
-        assert OverlayService.PanelSpec.BTN_HUD_FPS.equals("HUD FPS");
         assert OverlayService.PanelSpec.BTN_STOP_BOOSTER.equals("Stop Booster");
         assert OverlayService.PanelSpec.BTN_COLLAPSE.equals("Ciutkan");
         assert OverlayService.PanelSpec.HONEST_OVERLAY_NOTE.contains("TIDAK menyuntik/mengubah APK game")
@@ -227,7 +225,6 @@ public class SelfCheck {
                     : "OverlayService must toggle focusability between bubble and panel";
                 assert ovSrc.contains("PanelSpec.BTN_QUICK_BOOST") : "Panel must wire Boost Cepat";
                 assert ovSrc.contains("PanelSpec.BTN_CROSSHAIR") : "Panel must wire Crosshair toggle";
-                assert ovSrc.contains("PanelSpec.BTN_HUD_FPS") : "Panel must wire HUD FPS toggle";
                 assert ovSrc.contains("PanelSpec.BTN_STOP_BOOSTER") : "Panel must wire Stop Booster";
                 assert ovSrc.contains("PanelSpec.BTN_COLLAPSE") : "Panel must wire Ciutkan button";
                 assert ovSrc.contains("runQuickBoostSync") && ovSrc.contains("restoreGameModeSync")
@@ -277,7 +274,7 @@ public class SelfCheck {
             assert !mSrc.contains("#0F1115") && !mSrc.contains("#FFD54F") : "Old theme colors must be removed from MainActivity";
             String[] requiredSections = {
                 "1. Dashboard Live", "2. One-Tap BOOST", "2b. Optimasi RAM",
-                "3. Profil Performa", "4. Game Mode", "5. Floating Overlay",
+                "3. Profil Performa", "4. Game Mode", "5. Asisten Game",
                 "6. Crosshair Overlay", "7. Voice Changer", "8. Shizuku",
                 "9. Game Launcher", "10. FPS Unlock", "11. Log Aktivitas"
             };
@@ -301,14 +298,14 @@ public class SelfCheck {
                 String rSrc = new String(Files.readAllBytes(readme), StandardCharsets.UTF_8);
                 // README publik universal: versi terkini, kompatibilitas semua smartphone,
                 // tanpa penyebutan layanan lain / orang lain / merek / spesifikasi perangkat.
-                assert rSrc.contains("2.21.0") && rSrc.contains("versionCode 36")
+                assert rSrc.contains("2.22.0") && rSrc.contains("versionCode 37")
                     && rSrc.contains("universal") && rSrc.contains("semua model smartphone Android")
                     && rSrc.contains("created by Tiiezhu")
                     && rSrc.contains("Android 7.0") && rSrc.contains("Android 10")
                     && rSrc.contains("Sound Radar") && rSrc.contains("Mode View")
                     && rSrc.contains("Panel asisten in-game") && rSrc.contains("Panduan Fitur")
-                    && rSrc.contains("77 entri")
-                    : "README must document universal compatibility and v2.21.0";
+                    && rSrc.contains("58 entri")
+                    : "README must document universal compatibility and v2.22.0";
                 assert !rSrc.contains("XArena") && !rSrc.contains("Infinix")
                     && !rSrc.contains("Dimensity") && !rSrc.contains("Note 50")
                     && !rSrc.contains("Magic Voice Changer")
@@ -339,8 +336,8 @@ public class SelfCheck {
 
             String mSrc = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
             assert mSrc.contains("SCREEN_ORIENTATION_SENSOR_LANDSCAPE") : "MainActivity must request SENSOR_LANDSCAPE";
-            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.21.0\"")
-                : "MainActivity must build sidebar with v2.21.0 footer";
+            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.22.0\"")
+                : "MainActivity must build sidebar with v2.22.0 footer";
             String[] sidebarMenus = { "\"Home\"", "\"Boost\"", "\"Tools\"", "\"Settings\"", "\"About\"" };
             for (String menu : sidebarMenus) {
                 assert mSrc.contains(menu) : "Missing sidebar menu: " + menu;
@@ -369,10 +366,10 @@ public class SelfCheck {
                 : "MainActivity must NOT hardcode fake metrics (144 FPS / 98%)";
 
             String shSrc = new String(Files.readAllBytes(Paths.get("build.sh")), StandardCharsets.UTF_8);
-            assert shSrc.contains("--version-code 36") && shSrc.contains("--version-name \"2.21.0\"")
-                && shSrc.contains("game-booster-v2.21.apk") && shSrc.contains("game-booster-debug.keystore")
+            assert shSrc.contains("--version-code 37") && shSrc.contains("--version-name \"2.22.0\"")
+                && shSrc.contains("game-booster-v2.22.apk") && shSrc.contains("game-booster-debug.keystore")
                 && shSrc.contains("aapt2\" compile --dir app/src/main/res")
-                : "build.sh must compile res and target versionCode 36 / 2.21.0 with same keystore";
+                : "build.sh must compile res and target versionCode 37 / 2.22.0 with same keystore";
 
             // 14. v1.7 in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
             assert OverlayService.PanelSpec.EDGE_TAB_WIDTH_DP == 28 : "Edge tab width must be ~28dp";
@@ -398,8 +395,6 @@ public class SelfCheck {
                 : "OverlayService must implement edge tab and slide-in side panel";
             assert ovSrc.contains("FLAG_WATCH_OUTSIDE_TOUCH") && ovSrc.contains("ACTION_OUTSIDE")
                 : "Side panel must close on outside tap without blocking center";
-            assert ovSrc.contains("panelBrightSeek") && ovSrc.contains("applyBrightnessManualSync")
-                : "Side panel must wire live Brightness SeekBar reusing Game Mode logic";
             assert ovSrc.contains("PanelSpec.BTN_VIEW_MODE") && !ovSrc.contains("setDndSync")
                 : "Side panel must wire Mode View toggle and no DND toggle";
             assert ovSrc.contains("PanelSpec.BTN_OPEN_APP") && ovSrc.contains("PanelSpec.BTN_CLOSE")
@@ -410,8 +405,8 @@ public class SelfCheck {
             // Auto-activation in Main+Boost + manual button on Home
             int pbStart2 = mSrc.indexOf("private void playAndBoostGame(");
             String pbBody2 = mSrc.substring(pbStart2, mSrc.indexOf("private void launchGamePlain(", pbStart2));
-            assert pbBody2.contains("ACTION_HUD_ASSISTANT_ON")
-                : "Main+Boost must auto-activate both HUD FPS and Assistant edge tab via combined action";
+            assert pbBody2.contains("ACTION_ASSISTANT_ON")
+                : "Main+Boost must auto-activate Assistant edge tab via ACTION_ASSISTANT_ON";
             assert mSrc.contains("PanelSpec.BTN_HOME_ASSISTANT_ON") && mSrc.contains("toggleAssistant()")
                 : "Home dashboard must wire 'Aktifkan Asisten Game' button";
 
@@ -562,7 +557,7 @@ public class SelfCheck {
             assert !Files.isRegularFile(oldIcon192)
                 || !Arrays.equals(Files.readAllBytes(oldIcon192), xxxBytes)
                 : "mipmap-xxxhdpi/ic_launcher.png must NOT be the old opaque icon/lingxuan_icon_192.png";
-            Path apkPath = Paths.get("game-booster-v2.21.apk");
+            Path apkPath = Paths.get("game-booster-v2.22.apk");
             assert Files.isRegularFile(apkPath) : "Built APK missing: " + apkPath;
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 for (String mm : mipmaps) {
@@ -589,8 +584,8 @@ public class SelfCheck {
             int badgingExit = badgingProc.waitFor();
             assert badgingExit == 0 : "aapt2 dump badging failed (exit " + badgingExit + "): " + badging;
             assert badging.contains("package: name='com.tiiezhu.gamebooster'")
-                && badging.contains("versionCode='36'")
-                && badging.contains("versionName='2.21.0'")
+                && badging.contains("versionCode='37'")
+                && badging.contains("versionName='2.22.0'")
                 : "APK badging package/version mismatch: " + badging;
             assert badging.contains("application-label:'LingXuan (凌玄)'")
                 : "APK badging must report application-label:'LingXuan (凌玄)'";
@@ -1138,45 +1133,7 @@ public class SelfCheck {
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.3.0";
             assert Games.clampFpsForGame(Games.LIST[1], 90) == 60 : "PUBG Flash 90 must clamp to 60 in v2.3.0";
 
-            // 25. v2.4.0 Batch Otomatisasi: Hemat Baterai Otomatis, Jadwal Game Mode, Penghemat Data, Peringatan FPS Turun, App Tutup & Lindungi
-            assert Automation.BatteryAuto.LOW_THRESHOLD_PCT == 20 && Automation.BatteryAuto.RECOVER_THRESHOLD_PCT == 25
-                : "BatteryAuto thresholds must be 20% low / 25% recover";
-            assert Automation.BatteryAuto.evaluate(true, true, false, 19, false) == Automation.BatteryAuto.ACTION_SWITCH_HEMAT
-                : "BatteryAuto must switch to Hemat below 20% during Game Mode";
-            assert Automation.BatteryAuto.evaluate(true, true, false, 20, false) == Automation.BatteryAuto.ACTION_NONE
-                : "BatteryAuto must not trigger at exactly 20%";
-            assert Automation.BatteryAuto.evaluate(true, true, true, 26, true) == Automation.BatteryAuto.ACTION_RESTORE_PREV
-                : "BatteryAuto must restore previous profile above 25% while charging";
-            assert Automation.BatteryAuto.evaluate(true, true, true, 26, false) == Automation.BatteryAuto.ACTION_NONE
-                : "BatteryAuto must not restore while not charging";
-            assert Automation.BatteryAuto.evaluate(false, true, false, 10, false) == Automation.BatteryAuto.ACTION_NONE
-                : "BatteryAuto must do nothing when disabled";
-            assert Automation.Schedule.formatTime(19 * 60).equals("19:00") && Automation.Schedule.formatTime(23 * 60 + 5).equals("23:05")
-                : "Schedule.formatTime must render HH:mm";
-            assert Automation.Schedule.isWithinSchedule(true, 19 * 60, 23 * 60, 0x7F, 1, 20 * 60)
-                : "Schedule must be inside 19:00-23:00 on an enabled day";
-            assert !Automation.Schedule.isWithinSchedule(true, 19 * 60, 23 * 60, 0x7F, 1, 18 * 60 + 59)
-                : "Schedule must be outside before 19:00";
-            assert Automation.Schedule.isWithinSchedule(true, 22 * 60, 2 * 60, 0x7F, 1, 23 * 60)
-                : "Overnight schedule must be inside after start";
-            assert Automation.Schedule.isWithinSchedule(true, 22 * 60, 2 * 60, 0x7F, 2, 60)
-                : "Overnight schedule must be inside early morning of the next day";
-            assert Automation.Schedule.evaluate(true, true, false, false) == Automation.Schedule.ACTION_AUTO_ENABLE
-                : "Schedule must auto-enable Game Mode inside window";
-            assert Automation.Schedule.evaluate(true, false, true, true) == Automation.Schedule.ACTION_AUTO_DISABLE
-                : "Schedule must auto-disable Game Mode outside window";
-            assert Automation.FpsDropMonitor.clampThreshold(50) == Automation.FpsDropMonitor.DEFAULT_THRESHOLD
-                : "Unknown FPS threshold must clamp to default 45";
-            Automation.FpsDropMonitor mon = new Automation.FpsDropMonitor();
-            assert mon.onSample(20, true, 45, 1000L) == null;
-            assert mon.onSample(20, true, 45, 2000L) == null;
-            assert mon.onSample(20, true, 45, 3000L) == null;
-            assert mon.onSample(20, true, 45, 4000L) == null;
-            String dropAlert = mon.onSample(20, true, 45, 5000L);
-            assert dropAlert != null && dropAlert.contains("di bawah 45")
-                : "FpsDropMonitor must alert after 5s below threshold, got: " + dropAlert;
-            assert mon.onSample(20, true, 45, 6000L) == null
-                : "FpsDropMonitor must respect 30s cooldown";
+            // 25. v2.4.0 Penghemat Data + App Tutup & Lindungi (fitur otomatis latar dihapus di v2.22)
             assert Automation.DataSaver.formatStatus(false, false, false, false).contains("Nonaktif")
                 : "DataSaver status must say Nonaktif when disabled";
             assert Automation.DataSaver.formatStatus(true, true, true, true).contains("Aktif")
@@ -1192,11 +1149,9 @@ public class SelfCheck {
                 : "AppPolicy must never stop a protected app";
             assert !Automation.AppPolicy.canStopApp("com.tiiezhu.gamebooster", "com.tiiezhu.gamebooster", null, prot)
                 : "AppPolicy must never stop the app itself";
-            assert mSrc.contains("refreshAutoBatteryUi()") && mSrc.contains("refreshScheduleUi()")
-                && mSrc.contains("refreshDataSaverUi()") && mSrc.contains("refreshFpsDropUi()")
+            assert mSrc.contains("refreshDataSaverUi()")
                 && mSrc.contains("refreshBoostAppPolicySummary()") && mSrc.contains("loadInstalledAppsForPolicy()")
-                && mSrc.contains("updateAutoBatterySaverLive(") && mSrc.contains("evaluateGameModeScheduleLive()")
-                : "MainActivity must wire all v2.4.0 automation UI + live methods";
+                : "MainActivity must wire DataSaver and AppPolicy UI";
             assert !ovSrc.contains(".putBoolean(Automation.DataSaver.PREF_ENABLED, false)")
                 : "restoreGameModeSync must not clear the user's DataSaver toggle";
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.4.0";
@@ -1274,17 +1229,13 @@ public class SelfCheck {
                 && CustomProfiles.Spec.clampHz(80) == 90 && CustomProfiles.Spec.clampHz(90) == 90
                 && CustomProfiles.Spec.clampHz(110) == 120 && CustomProfiles.Spec.clampHz(144) == 120
                 : "CustomProfiles.clampHz must snap to nearest {60, 90, 120}";
-            assert CustomProfiles.Spec.clampBrightness(-10) == 0
-                && CustomProfiles.Spec.clampBrightness(180) == 180
-                && CustomProfiles.Spec.clampBrightness(300) == 255
-                : "CustomProfiles.clampBrightness must clamp into 0..255";
-            assert CustomProfiles.Spec.buildProfile(1, "   ", 90, 180) == null
+            assert CustomProfiles.Spec.buildProfile(1, "   ", 90) == null
                 : "CustomProfiles must reject blank names";
-            Games.Profile cp = CustomProfiles.Spec.buildProfile(1, "  Scrim Malam 1234567890123  ", 120, 210);
+            Games.Profile cp = CustomProfiles.Spec.buildProfile(1, "  Scrim Malam 1234567890123  ", 120);
             assert cp != null && cp.id.equals("custom_1") && cp.label.length() <= CustomProfiles.Spec.MAX_NAME_LEN
-                && cp.peakHz == 120 && cp.brightness == 210 && cp.animScale.equals("0.5")
+                && cp.peakHz == 120 && cp.animScale.equals("0.5")
                 && cp.gameDriver && !cp.disableAutoSync && !cp.blockUpdate
-                : "CustomProfiles.buildProfile must sanitize name, clamp fields, and keep non-custom flags fixed";
+                : "CustomProfiles.buildProfile must sanitize name, clamp Hz, and keep non-custom flags fixed";
 
             assert GameStats.MediaVolume.clampPct(-5) == 0 && GameStats.MediaVolume.clampPct(120) == 100
                 : "MediaVolume.clampPct must clamp 0..100";
@@ -1311,14 +1262,6 @@ public class SelfCheck {
                 && AppGuard.Spec.isDebuggerAttached(false, 99)
                 : "AppGuard.Spec.isDebuggerAttached failed";
 
-            assert !GameStats.LowRamAuto.shouldTrigger(false, 300, 0L, 1_000_000L)
-                && !GameStats.LowRamAuto.shouldTrigger(true, -1, 0L, 1_000_000L)
-                && !GameStats.LowRamAuto.shouldTrigger(true, 500, 0L, 1_000_000L)
-                && GameStats.LowRamAuto.shouldTrigger(true, 499, 0L, 1_000_000L)
-                && !GameStats.LowRamAuto.shouldTrigger(true, 300, 900_000L, 1_000_000L)
-                && GameStats.LowRamAuto.shouldTrigger(true, 300, 600_000L, 1_000_000L)
-                : "LowRamAuto threshold/cooldown logic failed";
-
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.7.0";
 
             int guardIdx = mSrc.indexOf("AppGuard.checkOnLaunch(");
@@ -1335,57 +1278,10 @@ public class SelfCheck {
             assert ovSrc.contains("applyProfileSync(") && ovSrc.contains("rebuildPanelProfileButtons()")
                 && ovSrc.contains("runPanelRestoreAll()") && ovSrc.contains("restoreMediaVolumeSync(")
                 && ovSrc.contains("GameStats.PingColor.colorFor(")
-                && ovSrc.contains("GameStats.LowRamAuto.shouldTrigger(")
                 && ovSrc.contains("AppGuard.isLockedFeatureBlocked()")
-                : "OverlayService must wire v2.7.0 panel profiles, restore all, ping color, volume restore, low-RAM auto-boost, and AppGuard";
+                : "OverlayService must wire v2.7.0 panel profiles, restore all, ping color, volume restore, and AppGuard";
 
-            // 28. v2.8.0 Otomatisasi & Launcher (No. 43, 49, 50, 88, 82, 85, 87)
-            // Prioritas profil otomatis: Hemat sistem (No. 88) > Hemat Baterai <20% (No. 13) > Performa Charging (No. 50)
-            assert Automation.ProfilePriority.resolveReason(true, true, true, true, true, true, true, 15)
-                == Automation.ProfilePriority.REASON_SYS_POWER_SAVE
-                : "System power save must outrank low battery and charging perf";
-            assert Automation.ProfilePriority.resolveReason(true, true, false, false, true, true, true, 80)
-                == Automation.ProfilePriority.REASON_SYS_POWER_SAVE
-                : "System power save must beat charging perf";
-            assert "hemat".equals(Automation.ProfilePriority.targetProfileId(Automation.ProfilePriority.REASON_SYS_POWER_SAVE));
-            assert Automation.ProfilePriority.resolveReason(true, false, true, false, true, true, true, 18)
-                == Automation.ProfilePriority.REASON_LOW_BATTERY
-                : "Low battery <20% must beat charging perf";
-            assert Automation.ProfilePriority.resolveReason(true, false, true, true, true, true, true, 22)
-                == Automation.ProfilePriority.REASON_LOW_BATTERY
-                : "Active low battery hysteresis (22%) must still beat charging perf";
-            assert "hemat".equals(Automation.ProfilePriority.targetProfileId(Automation.ProfilePriority.REASON_LOW_BATTERY));
-            assert Automation.ProfilePriority.resolveReason(true, false, true, true, true, true, true, 26)
-                == Automation.ProfilePriority.REASON_CHARGING_PERF
-                : "Once battery recovers >25% while charging in Game Mode, charging perf should activate";
-            assert Automation.ProfilePriority.resolveReason(false, false, false, false, true, true, true, 50)
-                == Automation.ProfilePriority.REASON_CHARGING_PERF
-                : "Charging perf must activate when charging in Game Mode";
-            assert "kompetisi".equals(Automation.ProfilePriority.targetProfileId(Automation.ProfilePriority.REASON_CHARGING_PERF));
-            assert Automation.ProfilePriority.resolveReason(false, false, false, false, true, true, false, 50)
-                == Automation.ProfilePriority.REASON_NONE
-                : "Unplugging charger must return REASON_NONE";
-            assert Automation.ProfilePriority.resolveReason(false, false, false, false, true, false, true, 50)
-                == Automation.ProfilePriority.REASON_NONE
-                : "Charging outside Game Mode must not trigger charging perf";
-            assert Automation.ProfilePriority.targetProfileId(Automation.ProfilePriority.REASON_NONE) == null;
-
-            // Auto-Boost cooldown (>= 30s) & foreground transition guard (No. 43)
-            assert Automation.AutoBoost.COOLDOWN_MS == 30_000L;
-            assert Automation.AutoBoost.shouldTrigger(true, true, false, "com.tencent.ig", "com.android.launcher", true, 0L, 100_000L)
-                : "Auto-Boost should trigger on foreground transition to tracked game";
-            assert !Automation.AutoBoost.shouldTrigger(true, true, false, "com.tencent.ig", "com.tencent.ig", true, 0L, 100_000L)
-                : "Auto-Boost must not re-trigger when foreground has not changed";
-            assert !Automation.AutoBoost.shouldTrigger(true, true, true, "com.tencent.ig", "com.android.launcher", true, 0L, 100_000L)
-                : "Auto-Boost must not trigger when Game Mode is already active";
-            assert !Automation.AutoBoost.shouldTrigger(true, false, false, "com.tencent.ig", "com.android.launcher", true, 0L, 100_000L)
-                : "Auto-Boost must not trigger without UsageStats permission";
-            assert !Automation.AutoBoost.shouldTrigger(true, true, false, "com.tencent.ig", "com.android.launcher", true, 80_000L, 100_000L)
-                : "Auto-Boost must respect 30s cooldown";
-            assert Automation.AutoBoost.shouldTrigger(true, true, false, "com.tencent.ig", "com.android.launcher", true, 70_000L, 100_000L)
-                : "Auto-Boost should allow trigger once 30s cooldown has elapsed";
-            assert Automation.AutoBoost.formatStatus(true, false, true).contains("belum diberikan");
-
+            // 28. v2.8.0 Launcher & deteksi game baru (profil otomatis latar & Auto-Boost dihapus di v2.22)
             // Format tanggal Indonesia singkat (No. 82 & No. 87)
             java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
             java.util.Calendar dec10 = java.util.Calendar.getInstance(utc);
@@ -1434,21 +1330,17 @@ public class SelfCheck {
 
             // Wiring checks for v2.8.0 + PUBG Flash clamp 60 + AppGuard intact
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.8.0";
-            assert mSrc.contains("ACTION_POWER_SAVE_MODE_CHANGED") && mSrc.contains("powerSaveReceiverRegistered")
-                && mSrc.contains("ACTION_USAGE_ACCESS_SETTINGS") && mSrc.contains("scanForNewInstalledGames()")
+            assert mSrc.contains("ACTION_USAGE_ACCESS_SETTINGS") && mSrc.contains("scanForNewInstalledGames()")
                 && mSrc.contains("showDetectedGameOfferDialog(") && mSrc.contains("GameStats.formatLastPlayedDate(")
                 && mSrc.contains("SysStats.queryGamesRamPssKb(") && mSrc.contains("GameStats.formatGameVersionLine(")
-                && mSrc.contains("OverlayService.evaluateAutoProfilesSync(")
-                : "MainActivity must wire all v2.8.0 automation and launcher features";
-            assert ovSrc.contains("ACTION_POWER_SAVE_MODE_CHANGED") && ovSrc.contains("powerSaveReceiverRegistered")
-                && ovSrc.contains("evaluateAutoProfilesSync(") && ovSrc.contains("checkAutoBoostExternal()")
-                && ovSrc.contains("SysStats.queryForegroundPackage(") && ovSrc.contains("GameStats.lastPlayedKey(")
-                : "OverlayService must wire v2.8.0 Auto-Boost, power save receiver, unified priority, and last_played";
+                : "MainActivity must wire launcher and UsageStats features";
+            assert ovSrc.contains("GameStats.lastPlayedKey(")
+                : "OverlayService must record last_played";
             String sysSrc = new String(Files.readAllBytes(Paths.get("app/src/main/java/com/tiiezhu/gamebooster/SysStats.java")), StandardCharsets.UTF_8);
-            assert sysSrc.contains("hasUsageStatsPermission(") && sysSrc.contains("queryForegroundPackage(")
-                && sysSrc.contains("isPowerSaveMode(") && sysSrc.contains("scanInstalledGameApps(")
+            assert sysSrc.contains("hasUsageStatsPermission(")
+                && sysSrc.contains("scanInstalledGameApps(")
                 && sysSrc.contains("queryGamesRamPssKb(") && sysSrc.contains("readGamePkgInfo(")
-                : "SysStats must expose all v2.8.0 helpers";
+                : "SysStats must expose launcher/UsageStats helpers";
 
             // 29. v2.9.0 Jaringan & Alat (No. 56, 63, 64, 67, 68, 78, 89)
             // No. 56: Tes ping ke server game
@@ -1467,24 +1359,6 @@ public class SelfCheck {
             assert NetworkTools.GamePing.formatLatency(42).equals("42 ms");
             assert NetworkTools.GamePing.HONEST_NOTE.contains("bukan server pertandingan resmi");
             assert sysSrc.contains("pingHostMs(") && mSrc.contains("runGamePingTest()");
-
-            // No. 63: Jadwal bersihkan sampah otomatis
-            assert Automation.AutoJunkSchedule.DEFAULT_TIME_MIN == 4 * 60
-                && Automation.AutoJunkSchedule.DEFAULT_DAYS_MASK == 1
-                : "AutoJunkSchedule default must be Sunday (bit 0) at 04:00";
-            assert Automation.AutoJunkSchedule.shouldRun(true, 1, 240, 0, 240, "", "2026-12-13")
-                : "AutoJunkSchedule must trigger on Sunday 04:00 when not yet run today";
-            assert !Automation.AutoJunkSchedule.shouldRun(true, 1, 240, 0, 242, "2026-12-13", "2026-12-13")
-                : "AutoJunkSchedule must NOT run twice on the same date";
-            assert !Automation.AutoJunkSchedule.shouldRun(true, 1, 240, 1, 240, "", "2026-12-14")
-                : "AutoJunkSchedule must not run on non-scheduled day";
-            assert !Automation.AutoJunkSchedule.shouldRun(true, 1, 240, 0, 300, "", "2026-12-13")
-                : "AutoJunkSchedule must not run outside trigger window";
-            assert !Automation.AutoJunkSchedule.shouldRun(false, 1, 240, 0, 240, "", "2026-12-13")
-                : "AutoJunkSchedule must not run when disabled";
-            assert Automation.AutoJunkSchedule.HONEST_NOTE.contains("dimatikan sistem");
-            assert ovSrc.contains("evaluateAutoJunkScheduleSync(") && ovSrc.contains("checkAutoJunkSchedule()")
-                && mSrc.contains("evaluateAutoJunkScheduleLive()") && mSrc.contains("refreshAutoJunkScheduleUi()");
 
             // No. 64: Tes kecepatan internet (Unduh saja)
             assert NetworkTools.SpeedTest.TIMEOUT_MS == 15_000;
@@ -1512,18 +1386,9 @@ public class SelfCheck {
             assert Strings.translationCount() >= 40 : "Expected centralized Strings translations >= 40";
             assert mSrc.contains("Strings.loadLang(") && mSrc.contains("setAppLanguage(");
 
-            // No. 68: Pintasan chat dari panel
-            assert NetworkTools.ChatShortcuts.WHATSAPP_PKG.equals("com.whatsapp")
-                && NetworkTools.ChatShortcuts.DISCORD_PKG.equals("com.discord");
-            assert NetworkTools.ChatShortcuts.notInstalledMessage("WhatsApp").equals("WhatsApp tidak terpasang")
-                && NetworkTools.ChatShortcuts.notInstalledMessage("Discord").equals("Discord tidak terpasang");
-            assert ovSrc.contains("launchChatShortcut(")
-                && ovSrc.contains("NetworkTools.ChatShortcuts.WHATSAPP_PKG")
-                && ovSrc.contains("NetworkTools.ChatShortcuts.DISCORD_PKG");
-
             // No. 78: Pengingat update LingXuan
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
             assert NetworkTools.UpdateCheck.STATUS_UNAVAILABLE.equals("belum dapat memeriksa");
             NetworkTools.UpdateCheck.Result unconfUpd = NetworkTools.UpdateCheck.checkSync("", "2.12.0", 1000);
             assert !unconfUpd.ok && !unconfUpd.updateAvailable
@@ -1574,9 +1439,9 @@ public class SelfCheck {
             assert mSrc.contains("requestScreenRecordingFromPanel()") && mSrc.contains("startScreenRecordingService(");
 
             // No. 7: Quick Settings Tile (BoostTileService)
-            assert BoostTileService.Spec.isBoosterActive(true, false, false);
-            assert BoostTileService.Spec.isBoosterActive(false, true, false);
-            assert !BoostTileService.Spec.isBoosterActive(false, false, false);
+            assert BoostTileService.Spec.isBoosterActive(true, false);
+            assert BoostTileService.Spec.isBoosterActive(false, true);
+            assert !BoostTileService.Spec.isBoosterActive(false, false);
             assert BoostTileService.Spec.formatSubtitle(true, "PUBG Mobile", "").contains("PUBG Mobile");
             assert BoostTileService.Spec.formatSubtitle(false, "", "").equals("Ketuk untuk Boost");
             assert BoostTileService.Spec.HONEST_NOTE.contains("manual");
@@ -1606,32 +1471,6 @@ public class SelfCheck {
             assert mSrc.contains("startSoundRadarCalibrationFlow()") && mSrc.contains("refreshRadarCalibrationUi()")
                 && mSrc.contains("applyCalibratedSensitivity()");
 
-            // No. 37: Riwayat Notifikasi Diblokir (maks 50, tanpa isi pesan/body)
-            assert GameNotificationListener.Spec.MAX_ENTRIES == 50;
-            java.util.List<GameNotificationListener.Spec.Entry> nh = new java.util.ArrayList<GameNotificationListener.Spec.Entry>();
-            for (int i = 0; i < 60; i++) {
-                nh = GameNotificationListener.Spec.addEntry(nh, "App " + i, 1700000000000L + i * 1000L);
-            }
-            assert nh.size() == 50 && nh.get(0).appName.equals("App 59") && nh.get(49).appName.equals("App 10")
-                : "Notification history must cap at 50 newest entries";
-            String nhSer = GameNotificationListener.Spec.serialize(nh);
-            java.util.List<GameNotificationListener.Spec.Entry> nhBack = GameNotificationListener.Spec.parse(nhSer);
-            assert nhBack.size() == 50 && nhBack.get(0).appName.equals("App 59");
-            assert GameNotificationListener.Spec.HONEST_NOTE.contains("DND")
-                && GameNotificationListener.Spec.HONEST_NOTE.contains("Isi pesan tidak dibaca atau disimpan");
-            String gnlSrc = new String(Files.readAllBytes(
-                Paths.get("app/src/main/java/com/tiiezhu/gamebooster/GameNotificationListener.java")), StandardCharsets.UTF_8);
-            String gnlCode = stripComments(gnlSrc);
-            assert !gnlCode.contains("EXTRA_TEXT") && !gnlCode.contains("EXTRA_TITLE")
-                && !gnlCode.contains("EXTRA_BIG_TEXT") && !gnlCode.contains("tickerText")
-                && !gnlCode.contains(".extras")
-                : "Privacy violation: GameNotificationListener must NEVER read notification text/title/extras";
-            assert mfSrc.contains("android:name=\".GameNotificationListener\"")
-                && mfSrc.contains("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
-                && mfSrc.contains("android.service.notification.NotificationListenerService");
-            assert mSrc.contains("ACTION_NOTIFICATION_LISTENER_SETTINGS")
-                && mSrc.contains("clearBlockedNotifHistory()") && mSrc.contains("refreshNotifHistoryUi()");
-
             // Re-verify PUBG Flash clamp 60 + card padding 12dp + AppGuard intact in v2.11.0
             assert Games.clampFpsForGame(Games.LIST[1], 120) == 60 : "PUBG Flash must remain clamped to 60 in v2.11.0";
             assert ThemeSpec.SPACE_CARD_PAD_DP == 12 : "Card padding must be 12dp";
@@ -1640,7 +1479,7 @@ public class SelfCheck {
 
             // 31. v2.11.0 Panduan Fitur (FeatureGuide pure-Java catalog, permission guides, forbidden claims, MainActivity & Strings wiring)
             assert FeatureGuide.GROUPS.size() == 6 : "Expected 6 guide groups, got " + FeatureGuide.GROUPS.size();
-            assert FeatureGuide.ALL.size() == 77 : "Expected 77 feature guide entries in v2.18 (XArena entry removed), got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 58 : "Expected 58 feature guide entries in v2.22, got " + FeatureGuide.ALL.size();
             Set<String> validGroupIds = new HashSet<String>();
             for (FeatureGuide.Group grp : FeatureGuide.GROUPS) {
                 assert grp.id != null && !grp.id.trim().isEmpty() && grp.title != null && !grp.title.trim().isEmpty();
@@ -1650,7 +1489,7 @@ public class SelfCheck {
             }
             Set<String> seenGuideTitles = new HashSet<String>();
             boolean hasAi = false, hasRadar = false, hasFlash60 = false, hasBypass = false,
-                hasIpad = false, hasRestoreAll = false, hasCalib = false, hasNotifHist = false, hasRamGame = false,
+                hasIpad = false, hasRestoreAll = false, hasCalib = false, hasRamGame = false,
                 hasThermalOff = false, hasFreeze = false, hasCooler = false;
             for (FeatureGuide.Entry ge : FeatureGuide.ALL) {
                 assert validGroupIds.contains(ge.group) : "Unknown group id: " + ge.group;
@@ -1705,10 +1544,6 @@ public class SelfCheck {
                 }
                 if (tl.contains("pulihkan semua")) hasRestoreAll = true;
                 if (tl.contains("kalibrasi sound radar")) hasCalib = true;
-                if (tl.contains("riwayat notifikasi diblokir")) {
-                    hasNotifHist = true;
-                    assert ge.limit.toLowerCase(java.util.Locale.US).contains("isi pesan");
-                }
                 if (tl.contains("ram tiap game")) {
                     hasRamGame = true;
                     assert !ge.limit.trim().isEmpty() && ge.limit.contains("Android 16")
@@ -1716,17 +1551,16 @@ public class SelfCheck {
                 }
             }
             assert hasAi && hasRadar && hasFlash60 && hasBypass && hasIpad && hasRestoreAll
-                && hasCalib && hasNotifHist && hasRamGame && hasThermalOff && hasFreeze && hasCooler
+                && hasCalib && hasRamGame && hasThermalOff && hasFreeze && hasCooler
                 : "FeatureGuide missing one or more required key entries";
 
-            // Permission guides must cover Restricted Settings (Android 13-16), Overlay, Shizuku (DND guide removed v2.16)
-            assert FeatureGuide.PERMISSION_GUIDES.size() == 3 : "Expected 3 permission guides (DND guide removed in v2.16), got " + FeatureGuide.PERMISSION_GUIDES.size();
+            // Permission guides must cover Restricted Settings (Android 13-16), Overlay, Shizuku
+            assert FeatureGuide.PERMISSION_GUIDES.size() == 3 : "Expected 3 permission guides, got " + FeatureGuide.PERMISSION_GUIDES.size();
             String guideAllText = FeatureGuide.allTextCombined();
             String guideAllLower = guideAllText.toLowerCase(java.util.Locale.US);
             assert guideAllLower.contains("izinkan setelan terbatas")
                 && guideAllLower.contains("titik tiga")
                 && guideAllLower.contains("akses penggunaan")
-                && guideAllLower.contains("akses notifikasi")
                 && guideAllLower.contains("uid=2000")
                 : "Permission guides must document Restricted Settings steps and Shizuku uid=2000";
 
@@ -1902,30 +1736,6 @@ public class SelfCheck {
             assert SysStats.TempGate.formatDisplayTemp(true, -1f, 30.0f).equals("—")
                 : "Live temp unreadable during Game Mode must show dash, not a stale frozen value";
 
-            // (C) Pengingat cabut charger 100% (No. 99): sekali per sesi pengisian
-            assert Automation.FullChargeReminder.evaluate(true, true, true, 100, false)
-                == Automation.FullChargeReminder.ACTION_ALERT;
-            assert Automation.FullChargeReminder.evaluate(true, true, true, 100, true)
-                == Automation.FullChargeReminder.ACTION_NOOP
-                : "Already alerted in this charge session must not alert again";
-            assert Automation.FullChargeReminder.evaluate(true, true, false, 100, false)
-                == Automation.FullChargeReminder.ACTION_RESET;
-            assert Automation.FullChargeReminder.evaluate(true, true, true, 99, false)
-                == Automation.FullChargeReminder.ACTION_RESET;
-            assert Automation.FullChargeReminder.evaluate(false, true, true, 100, false)
-                == Automation.FullChargeReminder.ACTION_NOOP;
-            assert Automation.FullChargeReminder.evaluate(true, false, true, 100, false)
-                == Automation.FullChargeReminder.ACTION_NOOP
-                : "Reminder must only fire while Game Mode is active";
-            assert Automation.FullChargeReminder.formatStatus(false, true, true, 100).equals("Nonaktif");
-            Automation.FullChargeReminder.resetSession();
-            assert Automation.FullChargeReminder.checkAndMarkOnce(true, true, true, 100);
-            assert !Automation.FullChargeReminder.checkAndMarkOnce(true, true, true, 100)
-                : "Shared once-per-session state must fire exactly once";
-            assert !Automation.FullChargeReminder.checkAndMarkOnce(true, true, false, 100);
-            assert Automation.FullChargeReminder.checkAndMarkOnce(true, true, true, 100)
-                : "Unplugging must reset the once-per-session state";
-
             // (D) Guard pemulihan-ganda crash (No. 103)
             Automation.CrashRecovery.Guard crashGuardTest = new Automation.CrashRecovery.Guard();
             assert !crashGuardTest.isRestored();
@@ -1934,45 +1744,6 @@ public class SelfCheck {
             assert !crashGuardTest.tryAcquire() : "Crash recovery must not run twice in one game session";
             crashGuardTest.arm();
             assert !crashGuardTest.isRestored() && crashGuardTest.tryAcquire() : "Arming must allow exactly one recovery again";
-
-            // (E) Hapus cache internal mingguan (No. 137): kunci tanggal + format + pembersihan aman
-            assert Automation.WeeklyCacheClean.parseDateKeyToEpochDay("2026-12-10") > 0L;
-            assert Automation.WeeklyCacheClean.parseDateKeyToEpochDay("bad") == -1L;
-            assert Automation.WeeklyCacheClean.parseDateKeyToEpochDay("2026-13-40") == -1L;
-            assert Automation.WeeklyCacheClean.parseDateKeyToEpochDay(null) == -1L;
-            assert !Automation.WeeklyCacheClean.shouldRunWeekly(false, "", "2026-12-10");
-            assert Automation.WeeklyCacheClean.shouldRunWeekly(true, "", "2026-12-10");
-            assert Automation.WeeklyCacheClean.shouldRunWeekly(true, "2026-12-03", "2026-12-10")
-                : "7 days after last run must run again";
-            assert !Automation.WeeklyCacheClean.shouldRunWeekly(true, "2026-12-04", "2026-12-10")
-                : "6 days after last run must not run yet";
-            assert Automation.WeeklyCacheClean.shouldRunWeekly(true, "bad-date", "2026-12-10");
-            assert Automation.WeeklyCacheClean.formatBytesFreed(500L).equals("500 B");
-            assert Automation.WeeklyCacheClean.formatBytesFreed(2048L).equals("2.0 KB");
-            assert Automation.WeeklyCacheClean.formatBytesFreed(3L * 1024L * 1024L).equals("3.00 MB");
-            java.nio.file.Path tmpCache = java.nio.file.Files.createTempDirectory("lx-cache-test");
-            java.io.File oldFile = new java.io.File(tmpCache.toFile(), "old.tmp");
-            java.io.File newFile = new java.io.File(tmpCache.toFile(), "new.tmp");
-            java.nio.file.Files.write(oldFile.toPath(), "old-data".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            java.nio.file.Files.write(newFile.toPath(), "new-data".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            long nowMs = System.currentTimeMillis();
-            oldFile.setLastModified(nowMs - 8L * 24L * 60L * 60L * 1000L);
-            newFile.setLastModified(nowMs);
-            java.io.File dbDir = new java.io.File(tmpCache.toFile(), "databases");
-            dbDir.mkdir();
-            java.io.File dbFile = new java.io.File(dbDir, "keep.db");
-            java.nio.file.Files.write(dbFile.toPath(), "db".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            dbFile.setLastModified(nowMs - 30L * 24L * 60L * 60L * 1000L);
-            Automation.WeeklyCacheClean.CleanStats cs = Automation.WeeklyCacheClean.cleanOldFilesInDir(
-                tmpCache.toFile(), nowMs, Automation.WeeklyCacheClean.MAX_AGE_MS);
-            assert cs.deletedFiles == 1 && cs.freedBytes == 8L
-                : "Only the >7d file must be deleted, got deleted=" + cs.deletedFiles + " freed=" + cs.freedBytes;
-            assert !oldFile.exists() && newFile.exists() && dbFile.exists()
-                : "Weekly cache clean must never touch fresh files, databases/ or shared_prefs/";
-            newFile.delete();
-            dbFile.delete();
-            dbDir.delete();
-            tmpCache.toFile().delete();
 
             // (F) Info APK & RAM sendiri (No. 139): formatter jujur
             assert SysStats.AppSelfInfo.formatApkSizeBytes(0L).equals("—");
@@ -1985,7 +1756,7 @@ public class SelfCheck {
 
             // (G) Tes Live Terpadu (No. 91): status awal + evaluator MediaProjection/Audio jujur
             java.util.List<SecurityCenter.LiveCheck.Item> untested = SecurityCenter.LiveCheck.initialUntestedItems();
-            assert untested.size() == 7 : "Live test must cover exactly 7 checks (DND check removed in v2.16), got " + untested.size();
+            assert untested.size() == 6 : "Live test must cover exactly 6 checks in v2.22, got " + untested.size();
             for (SecurityCenter.LiveCheck.Item it : untested) {
                 assert SecurityCenter.LiveCheck.STATUS_UNTESTED.equals(it.status);
             }
@@ -2018,32 +1789,28 @@ public class SelfCheck {
             assert SecurityCenter.LiveCheck.STATUS_FAIL.equals(auErr.status) && auErr.detail.contains("boom");
 
             // (H) Wiring v2.13: UI + OverlayService + FeatureGuide + Strings + versi
-            assert mSrc.contains("runLiveTestAll()") && mSrc.contains("refreshFullChargeUi()")
-                && mSrc.contains("refreshWeeklyCacheUi()") && mSrc.contains("evaluateWeeklyCacheLive()")
+            assert mSrc.contains("runLiveTestAll()")
                 && mSrc.contains("SysStats.TempGate.formatDisplayTemp")
-                && mSrc.contains("Automation.FullChargeReminder.PREF_ENABLED")
-                && mSrc.contains("Automation.WeeklyCacheClean.PREF_ENABLED")
                 && mSrc.contains("SysStats.AppSelfInfo.CARD_TITLE") && mSrc.contains("frozenTempC")
-                && mSrc.contains("LingXuan v2.21.0")
-                : "MainActivity must wire Live Test, 100% reminder, weekly cache, temp gate, and About self-info";
-            assert ovSrc.contains("SysStats.Thermal.formatHudSegment")
-                && ovSrc.contains("SysStats.Thermal.formatPanelSegment")
-                && ovSrc.contains("checkFullChargeReminder(")
+                && mSrc.contains("LingXuan v2.22.0")
+                : "MainActivity must wire Live Test, temp gate, About self-info, and v2.22.0 footer";
+            assert ovSrc.contains("SysStats.Thermal.formatPanelSegment")
                 && ovSrc.contains("Automation.CrashRecovery.Guard")
                 && ovSrc.contains("crashGuard.tryAcquire()")
                 && ovSrc.contains("Automation.CrashRecovery.LOG_MESSAGE")
                 && ovSrc.contains("SysStats.TempGate.formatDisplayTemp")
-                : "OverlayService must show thermal in HUD/panel, check 100% reminder, and crash-restore";
-            assert FeatureGuide.ALL.size() == 77 : "FeatureGuide must have 77 entries in v2.18, got " + FeatureGuide.ALL.size();
+                : "OverlayService must show thermal in panel and crash-restore";
+            assert FeatureGuide.ALL.size() == 58 : "FeatureGuide must have 58 entries in v2.22, got " + FeatureGuide.ALL.size();
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_UTAMA) == 20;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 21;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 10;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 12;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 6;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 9;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_JARINGAN) == 6;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
             assert Strings.translate("Tes Live Terpadu", "en").equals("Integrated Live Test");
             assert Strings.translate("Aplikasi LingXuan", "en").equals("LingXuan App");
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
 
             // 34. v2.15.0 Launcher, Profil & Statistik (No. 105, 107, 108, 111, 115, 118, 124)
             // (A) Pemakaian data per game (No. 105): format + label jujur
@@ -2081,34 +1848,37 @@ public class SelfCheck {
             assert Games.fpsSupportLabel("com.example.customgame").equals("");
             assert Games.fpsSupportLabel(null).equals("");
 
-            // (D) Bagikan / impor profil kustom (No. 107): format + parse ketat + clamp
+            // (D) Bagikan / impor profil kustom (No. 107): format 2 kolom (nama, Hz) + legacy 3 kolom + clamp
             java.util.List<Games.Profile> exportProfiles = new java.util.ArrayList<Games.Profile>();
-            exportProfiles.add(CustomProfiles.Spec.buildProfile(1, "HematKu", 60, 100));
-            exportProfiles.add(CustomProfiles.Spec.buildProfile(2, "Balap", 120, 255));
+            exportProfiles.add(CustomProfiles.Spec.buildProfile(1, "HematKu", 60));
+            exportProfiles.add(CustomProfiles.Spec.buildProfile(2, "Balap", 120));
             String exported = CustomProfiles.Share.formatExport(exportProfiles);
             assert exported.startsWith(CustomProfiles.Share.FILE_HEADER + "\n");
-            assert exported.contains("HematKu\t60\t100") : "Export must write name, Hz, brightness per profile, got: " + exported;
-            assert exported.contains("Balap\t120\t255");
+            assert exported.contains("HematKu\t60\n") : "Export must write name and Hz per profile, got: " + exported;
+            assert exported.contains("Balap\t120\n");
             CustomProfiles.Share.ImportResult impOk = CustomProfiles.Share.parseImport(exported);
             assert impOk.errors.isEmpty() : "Round-trip export must parse cleanly, got: " + impOk.errors;
             assert impOk.profiles.size() == 2;
-            assert impOk.profiles.get(0).name.equals("HematKu") && impOk.profiles.get(0).hz == 60
-                && impOk.profiles.get(0).brightness == 100;
-            CustomProfiles.Share.ImportResult impBadHeader = CustomProfiles.Share.parseImport("bukan header\nA\t90\t180\n");
+            assert impOk.profiles.get(0).name.equals("HematKu") && impOk.profiles.get(0).hz == 60;
+            CustomProfiles.Share.ImportResult impLegacy3 = CustomProfiles.Share.parseImport(
+                CustomProfiles.Share.FILE_HEADER + "\nLegacy\t90\t180\n");
+            assert impLegacy3.errors.isEmpty() && impLegacy3.profiles.size() == 1
+                && impLegacy3.profiles.get(0).name.equals("Legacy") && impLegacy3.profiles.get(0).hz == 90
+                : "Legacy 3-column profile export must still import name and Hz cleanly";
+            CustomProfiles.Share.ImportResult impBadHeader = CustomProfiles.Share.parseImport("bukan header\nA\t90\n");
             assert impBadHeader.profiles.isEmpty() && !impBadHeader.errors.isEmpty()
                 : "Wrong header must reject the whole file";
             CustomProfiles.Share.ImportResult impEmpty = CustomProfiles.Share.parseImport("");
             assert impEmpty.profiles.isEmpty() && !impEmpty.errors.isEmpty();
             CustomProfiles.Share.ImportResult impMixed = CustomProfiles.Share.parseImport(
-                CustomProfiles.Share.FILE_HEADER + "\nBagus\t90\t180\nRusak\tbukanangka\t180\n\t90\t180\nNamaProfilKustomYangTerlaluPanjangSekali\t120\t255\n");
+                CustomProfiles.Share.FILE_HEADER + "\nBagus\t90\nRusak\tbukanangka\n\t90\nNamaProfilKustomYangTerlaluPanjangSekali\t120\n");
             assert impMixed.profiles.size() == 1 : "Only the valid line must import, got " + impMixed.profiles.size();
             assert impMixed.profiles.get(0).name.equals("Bagus");
             assert impMixed.errors.size() == 3 : "Three bad lines must each report an error, got " + impMixed.errors.size();
             CustomProfiles.Share.ImportResult impClamp = CustomProfiles.Share.parseImport(
-                CustomProfiles.Share.FILE_HEADER + "\nClamp\t77\t999\n");
+                CustomProfiles.Share.FILE_HEADER + "\nClamp\t77\n");
             assert impClamp.profiles.size() == 1;
             assert impClamp.profiles.get(0).hz == 90 : "Hz 77 must clamp to nearest 90, got " + impClamp.profiles.get(0).hz;
-            assert impClamp.profiles.get(0).brightness == 255 : "Brightness 999 must clamp to 255";
 
             // (E) Game lama tidak dimainkan (No. 108): ambang 30 hari
             long dayMs = 24L * 60L * 60L * 1000L;
@@ -2147,30 +1917,15 @@ public class SelfCheck {
             assert GameStats.Milestones.formatProgress("games_5", 0L, 0, -1, 0L, 3).equals("3 / 5 game");
             assert GameStats.Milestones.unlockKey("hours_10").equals("milestone_unlocked_hours_10");
 
-            // (G) Hapus statistik lama (No. 124): ambang 90 hari + kunci tanggal mingguan
-            assert GameStats.StatsPrune.PRUNE_AGE_DAYS == 90;
-            assert !GameStats.StatsPrune.isGameStatsStale(0L, tNow)
-                : "Never-played game has no stats to prune";
-            assert !GameStats.StatsPrune.isGameStatsStale(tNow - 89L * dayMs, tNow);
-            assert GameStats.StatsPrune.isGameStatsStale(tNow - 91L * dayMs, tNow);
-            assert !GameStats.StatsPrune.isSummaryStale(0L, tNow)
-                : "Summary without a recorded date must be kept, not guessed stale";
-            assert GameStats.StatsPrune.isSummaryStale(tNow - 91L * dayMs, tNow);
-            assert !GameStats.StatsPrune.isSummaryStale(tNow - 10L * dayMs, tNow);
-            assert Automation.StatsPrune.INTERVAL_DAYS == 7;
-            assert !Automation.WeeklyCacheClean.shouldRunWeekly(false, "", "2026-12-10");
-
             // (H) Wiring v2.14: UI + OverlayService + FeatureGuide + Strings + versi
             assert mSrc.contains("launcherSortSpinner") && mSrc.contains("launcherSortMode")
                 && mSrc.contains("refreshStaleGamesUi()") && mSrc.contains("refreshMilestonesUi()")
-                && mSrc.contains("refreshStatsPruneUi()") && mSrc.contains("evaluateStatsPruneLive()")
                 && mSrc.contains("exportCustomProfiles()") && mSrc.contains("importCustomProfiles()")
                 && mSrc.contains("REQ_IMPORT_PROFILE") && mSrc.contains("importProfilesFromUri(")
                 && mSrc.contains("Games.fpsSupportLabel") && mSrc.contains("SysStats.GameSize.queryGameSize")
                 && mSrc.contains("SysStats.GameDataUsage.readGameDataBytes")
-                && mSrc.contains("Automation.StatsPrune.PREF_ENABLED")
-                && mSrc.contains("LingXuan v2.21.0")
-                : "MainActivity must wire launcher sort, stale games, milestones, stats prune, and profile share/import";
+                && mSrc.contains("LingXuan v2.22.0")
+                : "MainActivity must wire launcher sort, stale games, milestones, and profile share/import";
             assert ovSrc.contains("PREF_BEST_AVG_FPS") && ovSrc.contains("PREF_LONGEST_SESSION_MS")
                 && ovSrc.contains("PREF_LAST_SESSION_MS")
                 : "OverlayService must record best FPS, longest session, and summary date at session finalize";
@@ -2181,7 +1936,6 @@ public class SelfCheck {
             assert Strings.translate("Ukuran Game di Launcher", "en").equals("Game Size in Launcher");
             assert Strings.translate("Pemakaian Data per Game", "en").equals("Data Usage per Game");
             assert Strings.translate("Label Dukungan 120fps per Game", "en").equals("120fps Support Label per Game");
-            assert Strings.translate("Hapus Statistik Lama Otomatis", "en").equals("Auto-Clear Old Statistics");
             String guideText = FeatureGuide.allTextCombined();
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
@@ -2249,125 +2003,24 @@ public class SelfCheck {
             assert SysStats.ConnStatus.formatStatus(new SysStats.ConnStatus.Status(SysStats.ConnStatus.TYPE_ETHERNET, SysStats.ConnStatus.SIGNAL_UNKNOWN)).equals("Ethernet");
             assert SysStats.ConnStatus.formatStatus(new SysStats.ConnStatus.Status(SysStats.ConnStatus.TYPE_OFFLINE, SysStats.ConnStatus.SIGNAL_UNKNOWN)).equals("Offline");
             assert SysStats.ConnStatus.formatStatus(null).equals("—");
-            assert SysStats.ConnStatus.formatShortHud(new SysStats.ConnStatus.Status(SysStats.ConnStatus.TYPE_WIFI, SysStats.ConnStatus.SIGNAL_WEAK)).equals("WiFi Lemah");
-            assert SysStats.ConnStatus.formatShortHud(new SysStats.ConnStatus.Status(SysStats.ConnStatus.TYPE_CELLULAR, SysStats.ConnStatus.SIGNAL_UNKNOWN)).equals("Data");
-            assert SysStats.ConnStatus.formatShortHud(null).equals("—");
 
-            // (C) Ikuti Penghemat Data sistem (No. 106): matriks evaluasi murni
-            assert Automation.SystemDataSaver.evaluate(true, true, true, true, false, false) == Automation.SystemDataSaver.ACTION_APPLY;
-            assert Automation.SystemDataSaver.evaluate(true, false, true, false, true, false) == Automation.SystemDataSaver.ACTION_RESTORE;
-            assert Automation.SystemDataSaver.evaluate(true, false, true, true, true, false) == Automation.SystemDataSaver.ACTION_RELEASE
-                : "Applied + system off + manual on + GM active must release to manual ownership, not restore";
-            assert Automation.SystemDataSaver.evaluate(true, true, false, true, true, false) == Automation.SystemDataSaver.ACTION_RELEASE
-                : "Applied + Game Mode inactive must release, restore is Stop Booster's job";
-            assert Automation.SystemDataSaver.evaluate(true, true, true, true, false, true) == Automation.SystemDataSaver.ACTION_NONE
-                : "Manual hold must freeze the follower";
-            assert Automation.SystemDataSaver.evaluate(false, true, true, true, false, false) == Automation.SystemDataSaver.ACTION_NONE;
-            assert Automation.SystemDataSaver.evaluate(true, false, true, true, false, false) == Automation.SystemDataSaver.ACTION_NONE;
-            assert Automation.SystemDataSaver.evaluate(true, true, false, true, false, false) == Automation.SystemDataSaver.ACTION_NONE;
-            assert Automation.SystemDataSaver.evaluateAndApplySync(null) == null;
-            assert Automation.SystemDataSaver.onManualToggleSync(null, true) == null;
-            assert Automation.SystemDataSaver.formatStatus(false, true, false, false).startsWith("Nonaktif");
-            assert Automation.SystemDataSaver.formatStatus(true, true, true, false).contains("blokir sistem aktif");
-            assert Automation.SystemDataSaver.formatStatus(true, false, false, true).contains("pilihan manual dihormati");
-
-            // (D) Filter + prune riwayat notifikasi (No. 101, 125): izinkan, saring, hapus lama, format v1
-            java.util.Set<String> allowedPkgs = new java.util.HashSet<String>();
-            allowedPkgs.add("com.whatsapp");
-            assert GameNotificationListener.NotifFilter.isAllowed("com.whatsapp", allowedPkgs);
-            assert !GameNotificationListener.NotifFilter.isAllowed("com.discord", allowedPkgs);
-            assert !GameNotificationListener.NotifFilter.isAllowed("com.whatsapp", null);
-            assert !GameNotificationListener.NotifFilter.isAllowed("", allowedPkgs);
-            assert !GameNotificationListener.NotifFilter.isAllowed(null, allowedPkgs);
-            assert GameNotificationListener.NotifFilter.formatAllowedSummary(0).equals("Diizinkan: belum ada aplikasi");
-            assert GameNotificationListener.NotifFilter.formatAllowedSummary(1).equals("Diizinkan: 1 aplikasi");
-            assert GameNotificationListener.NotifFilter.formatAllowedSummary(3).equals("Diizinkan: 3 aplikasi");
-            java.util.List<GameNotificationListener.Spec.Entry> notifEntries =
-                new java.util.ArrayList<GameNotificationListener.Spec.Entry>();
-            notifEntries = GameNotificationListener.Spec.addEntry(notifEntries, "WhatsApp", tNow, "com.whatsapp");
-            notifEntries = GameNotificationListener.Spec.addEntry(notifEntries, "Discord", tNow - 1000L, "com.discord");
-            notifEntries = GameNotificationListener.Spec.addEntry(notifEntries, "Lama", tNow - 10L * dayMs, "com.whatsapp");
-            java.util.List<GameNotificationListener.Spec.Entry> filtered =
-                GameNotificationListener.NotifFilter.filterEntries(notifEntries, allowedPkgs);
-            assert filtered.size() == 2 : "Only allowed packages must pass the filter, got " + filtered.size();
-            boolean sawWa = false;
-            boolean sawLama = false;
-            for (GameNotificationListener.Spec.Entry fe : filtered) {
-                if ("WhatsApp".equals(fe.appName)) sawWa = true;
-                if ("Lama".equals(fe.appName)) sawLama = true;
-            }
-            assert sawWa && sawLama;
-            assert GameNotificationListener.NotifFilter.filterEntries(notifEntries, null).isEmpty();
-            assert GameNotificationListener.NotifFilter.filterEntries(notifEntries, new java.util.HashSet<String>()).isEmpty();
-            long pruneCutoff = tNow - Automation.NotifHistoryPrune.PRUNE_AGE_MS;
-            assert GameNotificationListener.NotifFilter.countOlderThan(notifEntries, pruneCutoff) == 1;
-            java.util.List<GameNotificationListener.Spec.Entry> kept =
-                GameNotificationListener.NotifFilter.pruneOlderThan(notifEntries, pruneCutoff);
-            assert kept.size() == 2;
-            assert GameNotificationListener.NotifFilter.countOlderThan(kept, pruneCutoff) == 0;
-            assert Automation.NotifHistoryPrune.INTERVAL_DAYS == 7;
-            assert Automation.NotifHistoryPrune.PRUNE_AGE_DAYS == 7;
-            assert Automation.NotifHistoryPrune.evaluateSync(null) == null;
-            // Kompatibilitas format v1 (tanpa paket) tetap terbaca, paket kosong
-            java.util.List<GameNotificationListener.Spec.Entry> v1Entries =
-                GameNotificationListener.Spec.parse("1000|AppLama\n2000|AppLama2\n");
-            assert v1Entries.size() == 2;
-            assert v1Entries.get(0).pkg.equals("") : "v1 entries must parse with empty pkg";
-            assert v1Entries.get(0).timeMs == 1000L && v1Entries.get(0).appName.equals("AppLama");
-            assert GameNotificationListener.NotifFilter.filterEntries(v1Entries, allowedPkgs).isEmpty()
-                : "v1 entries without a known package must never pass the filter";
-            java.util.List<GameNotificationListener.Spec.Entry> v2Entries =
-                GameNotificationListener.Spec.parse("1000|WhatsApp|com.whatsapp\n");
-            assert v2Entries.size() == 1 && v2Entries.get(0).pkg.equals("com.whatsapp");
-            assert GameNotificationListener.Spec.serialize(v2Entries).equals("1000|WhatsApp|com.whatsapp");
-            assert GameNotificationListener.Spec.serialize(v1Entries).equals("1000|AppLama\n2000|AppLama2");
-
-            // (E) Cek update otomatis mingguan (No. 114): URL kosong tetap diam
-            assert Automation.AutoUpdateCheck.INTERVAL_DAYS == 7;
-            assert NetworkTools.UpdateCheck.VERSION_CHECK_URL == null
-                || NetworkTools.UpdateCheck.VERSION_CHECK_URL.trim().isEmpty()
-                : "No update URL published yet, the weekly check must stay silent";
-            assert Automation.AutoUpdateCheck.evaluateSync(null) == null;
-            assert Automation.WeeklyCacheClean.shouldRunWeekly(true, "", "2026-12-10");
-            assert !Automation.WeeklyCacheClean.shouldRunWeekly(true, "2026-12-10", "2026-12-10");
-            assert Automation.WeeklyCacheClean.shouldRunWeekly(true, "2026-12-03", "2026-12-10");
-
-            // (F) Wiring v2.15: UI + OverlayService + FeatureGuide + Strings + versi
-            assert mSrc.contains("refreshSysDataSaverUi()") && mSrc.contains("evaluateSystemDataSaverLive()")
-                && mSrc.contains("refreshAutoUpdateCheckUi()") && mSrc.contains("evaluateAutoUpdateCheckLive()")
-                && mSrc.contains("refreshNotifPruneUi()") && mSrc.contains("evaluateNotifPruneLive()")
-                && mSrc.contains("refreshNotifFilterUi()") && mSrc.contains("rebuildNotifFilterList()")
-                && mSrc.contains("refreshUpdateBanner()") && mSrc.contains("restrictReceiver")
-                && mSrc.contains("Automation.SystemDataSaver.onManualToggleSync")
-                && mSrc.contains("Automation.AutoUpdateCheck.PREF_LATEST_KNOWN")
-                && mSrc.contains("GameNotificationListener.NotifFilter.PREF_ALLOWED_PKGS")
-                && mSrc.contains("LingXuan v2.21.0")
-                : "MainActivity must wire system data saver, weekly update check, notif filter, prune, and update banner";
-            assert ovSrc.contains("PREF_MINIMAL_MODE") && ovSrc.contains("BTN_MINIMAL")
-                && ovSrc.contains("GameStats.FpsColor.colorForFps") && ovSrc.contains("minimalToggleBtn")
-                && ovSrc.contains("panelNotifFilterView") && ovSrc.contains("refreshPanelNotifFilterUi()")
-                && ovSrc.contains("SysStats.ConnStatus.formatShortHud") && ovSrc.contains("SysStats.ConnStatus.formatStatus")
-                && ovSrc.contains("checkSystemDataSaver()") && ovSrc.contains("Automation.SystemDataSaver.evaluateAndApplySync")
-                && ovSrc.contains("notifFilterHudLine")
-                : "OverlayService must wire minimal mode, FPS color, connection status, notif filter panel, and data saver follower";
-            assert FeatureGuide.ALL.size() == 77 : "FeatureGuide must have 77 entries in v2.18, got " + FeatureGuide.ALL.size();
+            // (F) Wiring v2.15 yang dipertahankan: warna FPS panel + status koneksi + FeatureGuide + versi
+            assert ovSrc.contains("GameStats.FpsColor.colorForFps")
+                && ovSrc.contains("SysStats.ConnStatus.formatStatus")
+                : "OverlayService must wire FPS color and connection status in side panel";
+            assert FeatureGuide.ALL.size() == 58 : "FeatureGuide must have 58 entries in v2.22, got " + FeatureGuide.ALL.size();
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_UTAMA) == 20;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 21;
-            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 10;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 12;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_OTOMATISASI) == 6;
+            assert FeatureGuide.countInGroup(FeatureGuide.GROUP_STATISTIK) == 9;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_JARINGAN) == 6;
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
-            assert Strings.translate("Filter Notifikasi", "en").equals("Notification Filter");
-            assert Strings.translate("Ikuti Penghemat Data Sistem", "en").equals("Follow System Data Saver");
-            assert Strings.translate("Cek Update Otomatis Mingguan", "en").equals("Weekly Auto Update Check");
-            assert Strings.translate("Warna FPS di HUD & Panel", "en").equals("FPS Color in HUD & Panel");
+            assert Strings.translate("Warna FPS di Panel", "en").equals("FPS Color in Panel");
             assert Strings.translate("Status Koneksi di Panel", "en").equals("Connection Status in Panel");
-            assert Strings.translate("Mode Minimalis", "en").equals("Minimal Mode");
-            assert Strings.translate("Hapus Riwayat Notifikasi Lama Otomatis", "en").equals("Auto-Clear Old Notification History");
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.21.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 36;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
 
             // 36. v2.16.0: DND terhapus, Sound Radar DSP, Thermal Override, Bekukan Bawaan,
             // Pendingin Otomatis, MotionGate, urutan Main+Boost, AppGuard utuh
@@ -2476,9 +2129,7 @@ public class SelfCheck {
                 && Automation.AutoCooler.evaluateStage(true, true, 40, 1, 38.5f) == 1
                 && Automation.AutoCooler.evaluateStage(true, true, 40, 1, 37.9f) == 0
                 : "Auto Cooler downward hysteresis must be 2C per stage";
-            assert Automation.AutoCooler.computeCappedBrightness(200, 1) == 120
-                && Automation.AutoCooler.computeCappedBrightness(200, 2) == 80
-                && Automation.AutoCooler.computeCappedHz(120, 1, false) == 90
+            assert Automation.AutoCooler.computeCappedHz(120, 1, false) == 90
                 && Automation.AutoCooler.computeCappedHz(120, 2, false) == 60
                 && Automation.AutoCooler.computeCappedHz(60, 1, false) == 60
                 && Automation.AutoCooler.computeCappedHz(90, 1, false) == 90
@@ -2527,9 +2178,9 @@ public class SelfCheck {
                         : "v2.18 must have zero brand/device-spec mentions in " + jf.getFileName();
                 }
             }
-            assert FeatureGuide.ALL.size() == 77
-                && FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 15
-                : "FeatureGuide must have 77 entries (Alat 15) in v2.18, got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 58
+                && FeatureGuide.countInGroup(FeatureGuide.GROUP_ALAT) == 12
+                : "FeatureGuide must have 58 entries (Alat 12) in v2.22, got " + FeatureGuide.ALL.size();
             assert VoiceChanger.Dsp.EFFECT_LABELS.length == 5
                 && mSrc.contains("7. Voice Changer (Offline)")
                 : "Offline voice changer must remain in v2.18";
@@ -2617,8 +2268,8 @@ public class SelfCheck {
             assert ovSrc219.contains("BypassCharging.evaluateSync")
                 && ovSrc219.contains("BypassCharging.restoreSync")
                 : "OverlayService must evaluate and restore bypass charging";
-            assert FeatureGuide.ALL.size() == 77
-                : "FeatureGuide must stay 77 entries in v2.19, got " + FeatureGuide.ALL.size();
+            assert FeatureGuide.ALL.size() == 58
+                : "FeatureGuide must stay 58 entries in v2.22, got " + FeatureGuide.ALL.size();
             assert Strings.translate("Uji Dukungan HP Ini", "en")
                     .equals("Test This Phone's Support")
                 && Strings.translate("Hentikan Ngecas di Batas (Bila Didukung)", "en")
@@ -2629,197 +2280,104 @@ public class SelfCheck {
                 "5b3dc23bb883c2356d3679c9fbac6a74a1cfddc30386a3a39524c9f1543e3245")
                 : "AppGuard pin must be unchanged in v2.19";
 
-            // 39. v2.20.0: FPS Boost HUD segera, aksi gabungan Play+Boost, brightness 255 Asisten + Play+Boost, fallback default 255
-            assert OverlayService.ACTION_HUD_ASSISTANT_ON.equals("com.tiiezhu.gamebooster.HUD_ASSISTANT_ON")
-                : "v2.20 OverlayService must expose ACTION_HUD_ASSISTANT_ON constant";
-            assert mSrc.contains("Versi: 2.21.0 (versionCode 36)")
-                && mSrc.contains("LingXuan (凌玄) v2.21.0 siap.")
-                : "v2.21 MainActivity About and log header must report 2.21.0 (versionCode 36)";
-            int fpsIdx220 = mSrc.indexOf("private void onToggleFpsBoost(");
-            String fpsBody220 = mSrc.substring(fpsIdx220, mSrc.indexOf("private void refreshHomeStateUi(", fpsIdx220));
-            int fpsThreadIdx = fpsBody220.indexOf("new Thread(");
-            int fpsPermIdx = fpsBody220.indexOf("ensureOverlayPermission(");
-            int fpsHudOnIdx = fpsBody220.indexOf("ACTION_HUD_ON");
-            assert fpsThreadIdx > 0 && fpsPermIdx > 0 && fpsPermIdx < fpsThreadIdx
-                && fpsHudOnIdx > 0 && fpsHudOnIdx < fpsThreadIdx
-                && fpsBody220.contains("ACTION_HUD_OFF")
-                : "v2.20 onToggleFpsBoost must check overlay permission and start HUD synchronously before background thread";
+            // 39. v2.22.0: Penghapusan total HUD FPS, kontrol kecerahan (kecuali pemulihan legacy sekali), dan fitur latar pemberat
+            assert mSrc.contains("Versi: 2.22.0 (versionCode 37)")
+                && mSrc.contains("LingXuan (凌玄) v2.22.0 siap.")
+                && mSrc.contains("\"LingXuan v2.22.0\"")
+                : "v2.22 MainActivity About, log header, and footer must report 2.22.0 (versionCode 37)";
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37
+                : "v2.22 NetworkTools.UpdateCheck must report 2.22.0 / 37";
+            assert !Files.exists(Paths.get("app/src/main/java/com/tiiezhu/gamebooster/GameNotificationListener.java"))
+                : "v2.22 GameNotificationListener.java must be deleted";
+            assert !mfSrc.contains("GameNotificationListener")
+                && !mfSrc.contains("BIND_NOTIFICATION_LISTENER_SERVICE")
+                && mfSrc.contains("android.permission.WRITE_SETTINGS")
+                : "v2.22 manifest must remove GameNotificationListener while keeping WRITE_SETTINGS for refresh rate/auto-rotate";
 
-            int pbIdx220 = mSrc.indexOf("private void runBoostChain(");
-            String pbBody220 = mSrc.substring(pbIdx220, mSrc.indexOf("private void launchGamePlain(", pbIdx220));
-            assert pbBody220.contains("ACTION_HUD_ASSISTANT_ON")
-                && !pbBody220.contains("ACTION_HUD_ON")
-                && !pbBody220.contains("ACTION_ASSISTANT_ON")
-                : "v2.20 runBoostChain must use single combined ACTION_HUD_ASSISTANT_ON";
+            // Scan semua source Java + manifest untuk simbol HUD/kecerahan/fitur latar terlarang
+            String[] forbiddenV222 = {
+                "ACTION_HUD", "showHudBubble", "hideHudBubble", "hudRunning",
+                "gm_target_bright", "bright_full_lock", "applyBrightness",
+                "panelBright", "gmBrightSeek", "scheduleHudVerify", "clampHudPosition",
+                "GameNotificationListener", "assistantAutoBoostTask", "evaluateAutoProfilesSync",
+                "PREF_MINIMAL_MODE", "BTN_HUD_FPS", "ChatShortcuts", "AutoJunkSchedule",
+                "FullChargeReminder", "WeeklyCacheClean", "SystemDataSaver",
+                "AutoUpdateCheck", "NotifHistoryPrune", "StatsPrune",
+                "LowRamAuto", "BatteryAuto", "ProfilePriority", "FpsDropMonitor"
+            };
+            try (DirectoryStream<Path> ds222 = Files.newDirectoryStream(javaDir, "*.java")) {
+                for (Path jf : ds222) {
+                    String jsrc = new String(Files.readAllBytes(jf), StandardCharsets.UTF_8);
+                    for (String sym : forbiddenV222) {
+                        assert !jsrc.contains(sym)
+                            : "v2.22 forbidden symbol '" + sym + "' found in " + jf.getFileName();
+                    }
+                    if (!"OverlayService.java".equals(jf.getFileName().toString())) {
+                        assert !jsrc.contains("SCREEN_BRIGHTNESS")
+                            : "v2.22 SCREEN_BRIGHTNESS must not appear outside OverlayService legacy restore, found in " + jf.getFileName();
+                    }
+                }
+            }
+
+            // Pemulihan legacy kecerahan satu kali hanya di OverlayService.restoreLegacyBrightnessOnceSync
+            int legIdx = ovSrc219.indexOf("public static String restoreLegacyBrightnessOnceSync(");
+            int legEnd = ovSrc219.indexOf("public static List<String> enableGameModeAutoSync(", legIdx);
+            assert legIdx > 0 && legEnd > legIdx
+                : "v2.22 OverlayService must provide restoreLegacyBrightnessOnceSync";
+            String legBody = ovSrc219.substring(legIdx, legEnd);
+            assert legBody.contains("gm_saved_sys") && legBody.contains("gm_prev_bmode")
+                && legBody.contains("gm_prev_bval") && legBody.contains("gm_prev_rot")
+                && legBody.contains(".remove(\"gm_saved_sys\")")
+                : "v2.22 restoreLegacyBrightnessOnceSync must restore and clear legacy keys once";
+            String ovOutsideLegacy = ovSrc219.substring(0, legIdx) + ovSrc219.substring(legEnd);
+            assert !ovOutsideLegacy.contains("SCREEN_BRIGHTNESS")
+                : "v2.22 SCREEN_BRIGHTNESS must only exist inside restoreLegacyBrightnessOnceSync";
+            assert mSrc.contains("OverlayService.restoreLegacyBrightnessOnceSync(this)")
+                : "v2.22 MainActivity must run one-time legacy brightness restore on launch";
+
+            // Verifikasi perilaku inti tetap utuh tanpa HUD/kecerahan
+            int fpsIdx222 = mSrc.indexOf("private void onToggleFpsBoost(");
+            String fpsBody222 = mSrc.substring(fpsIdx222, mSrc.indexOf("private void refreshHomeStateUi(", fpsIdx222));
+            assert fpsBody222.contains("Games.clampFpsForGame(")
+                && fpsBody222.contains("peak_refresh_rate")
+                && fpsBody222.contains("game_driver_opt_in_app")
+                && !fpsBody222.contains("OverlayService")
+                : "v2.22 onToggleFpsBoost must only apply refresh rate + game driver with Flash clamp 60";
+
+            int pbIdx222 = mSrc.indexOf("private void runBoostChain(");
+            String pbBody222 = mSrc.substring(pbIdx222, mSrc.indexOf("private void launchGamePlain(", pbIdx222));
+            assert pbBody222.contains("ACTION_ASSISTANT_ON")
+                : "v2.22 runBoostChain must launch Assistant edge tab via ACTION_ASSISTANT_ON";
 
             int startCmdIdx = ovSrc219.indexOf("public int onStartCommand(");
             String startCmdBody = ovSrc219.substring(startCmdIdx, ovSrc219.indexOf("stopSelfIfIdle();", startCmdIdx));
-            int combBranchIdx = startCmdBody.indexOf("ACTION_HUD_ASSISTANT_ON");
-            assert combBranchIdx > 0 : "v2.20 OverlayService.onStartCommand must handle ACTION_HUD_ASSISTANT_ON";
-            int nextElseIdx = startCmdBody.indexOf("} else if (", combBranchIdx);
-            String combBranch = nextElseIdx > 0 ? startCmdBody.substring(combBranchIdx, nextElseIdx) : startCmdBody.substring(combBranchIdx);
-            assert combBranch.contains("showHudBubble()") && combBranch.contains("showEdgeTab()")
-                : "v2.20 ACTION_HUD_ASSISTANT_ON must call both showHudBubble() and showEdgeTab()";
+            int asstBranchIdx = startCmdBody.indexOf("ACTION_ASSISTANT_ON");
+            int asstBranchEnd = startCmdBody.indexOf("} else if (", asstBranchIdx);
+            String asstBranch = startCmdBody.substring(asstBranchIdx, asstBranchEnd);
+            assert asstBranch.contains("showEdgeTab()")
+                : "v2.22 ACTION_ASSISTANT_ON must show edge tab only";
 
-            int showHudIdx = ovSrc219.indexOf("private boolean showHudBubble()");
-            String showHudBody = ovSrc219.substring(showHudIdx, ovSrc219.indexOf("private void hideHudBubble()", showHudIdx));
-            assert showHudBody.contains("hudView.setVisibility(View.VISIBLE)")
-                && showHudBody.contains("wm.updateViewLayout(hudView, hudLp)")
-                && showHudBody.contains("recordLog(")
-                : "v2.20 showHudBubble must refresh visibility/layout when already created and log addView failures honestly";
+            // Sampling FPS di panel hanya berjalan saat panel terbuka
+            int sampIdx = ovSrc219.indexOf("private void ensureLiveSampling()");
+            String sampBody = ovSrc219.substring(sampIdx, ovSrc219.indexOf("private void setPanelFeedback(", sampIdx));
+            assert sampBody.contains("if (!panelExpanded)")
+                : "v2.22 FPS/stats sampling must only run while side panel is expanded";
 
-            int asstIdx220 = mSrc.indexOf("private void toggleAssistant()");
-            String asstBody220 = mSrc.substring(asstIdx220, mSrc.indexOf("private void toggleOverlay()", asstIdx220));
-            int asstReturnIdx = asstBody220.indexOf("return;");
-            int asstBrightIdx = asstBody220.indexOf("applyBrightnessManual(255, false)");
-            assert asstReturnIdx > 0 && asstBrightIdx > asstReturnIdx
-                : "v2.20 toggleAssistant ON must apply brightness 255/255 via applyBrightnessManual(255, false) without changing brightness on OFF";
-
-            int gmBoostIdx220 = mSrc.indexOf("private void enableGameModeForBoost(");
-            String gmBoostBody220 = mSrc.substring(gmBoostIdx220, mSrc.indexOf("private void disableGameMode()", gmBoostIdx220));
-            assert gmBoostBody220.contains("applyBrightnessManual(255, true)")
-                && gmBoostBody220.contains("255/255")
-                && !gmBoostBody220.contains("applyBrightnessManual(prof.brightness")
-                : "v2.20 enableGameModeForBoost must apply brightness 255/255 instead of prof.brightness";
-
-            assert !mSrc.contains("prefs.getInt(\"gm_target_bright\", 180)")
-                && mSrc.contains("prefs.getInt(\"gm_target_bright\", 255)")
-                && !ovSrc219.contains("prefs.getInt(\"gm_target_bright\", 180)")
-                && ovSrc219.contains("prefs.getInt(\"gm_target_bright\", 255)")
-                && !ovSrc219.contains("\"Brightness: 180/255\"")
-                && ovSrc219.contains("\"Brightness: 255/255\"")
-                : "v2.20 default gm_target_bright fallback and initial panel label must be 255";
-            assert ovSrc219.contains("gm_saved_sys") && ovSrc219.contains("gm_prev_bval")
-                && ovSrc219.contains("gm_prev_bmode") && ovSrc219.contains("gm_prev_rot")
-                : "v2.20 brightness restore keys must remain intact";
-
-            // 40. v2.21.0: brightness 255 terpusat + bright_full_lock + commit/read-back + HUD attached/clamp/retry
-            int asstBranchIdx221 = startCmdBody.indexOf("ACTION_ASSISTANT_ON");
-            int asstBranchEnd221 = startCmdBody.indexOf("} else if (", asstBranchIdx221);
-            String asstBranch221 = startCmdBody.substring(asstBranchIdx221, asstBranchEnd221);
-            assert asstBranch221.contains("applyBrightnessManualSync(this, 255, false)")
-                && asstBranch221.contains("recordLog(")
-                && asstBranch221.contains("setBrightFullLock(this, true)")
-                && asstBranch221.indexOf("applyBrightnessManualSync(this, 255, false)") < asstBranch221.indexOf("showEdgeTab()")
-                : "v2.21 ACTION_ASSISTANT_ON must lock and force brightness 255/255 with log before showEdgeTab()";
-            assert combBranch.contains("applyBrightnessManualSync(this, 255, false)")
-                && combBranch.contains("recordLog(")
-                && combBranch.contains("setBrightFullLock(this, true)")
-                && combBranch.contains("scheduleHudVerify()")
-                && combBranch.indexOf("applyBrightnessManualSync(this, 255, false)") < combBranch.indexOf("showEdgeTab()")
-                : "v2.21 ACTION_HUD_ASSISTANT_ON must lock/force brightness 255/255 before showEdgeTab() and schedule HUD verify";
-            int hudOnBranchIdx221 = startCmdBody.indexOf("ACTION_HUD_ON");
-            int hudOnBranchEnd221 = startCmdBody.indexOf("} else if (", hudOnBranchIdx221);
-            String hudOnBranch221 = startCmdBody.substring(hudOnBranchIdx221, hudOnBranchEnd221);
-            assert hudOnBranch221.contains("showHudBubble()") && hudOnBranch221.contains("scheduleHudVerify()")
-                : "v2.21 ACTION_HUD_ON must call showHudBubble() and scheduleHudVerify()";
-            int asstOffBranchIdx221 = startCmdBody.indexOf("ACTION_ASSISTANT_OFF");
-            int asstOffBranchEnd221 = startCmdBody.indexOf("} else if (", asstOffBranchIdx221);
-            String asstOffBranch221 = startCmdBody.substring(asstOffBranchIdx221, asstOffBranchEnd221);
-            assert asstOffBranch221.contains("setBrightFullLock(this, false)")
-                : "v2.21 ACTION_ASSISTANT_OFF must clear bright_full_lock";
-
-            assert ovSrc219.contains("\"bright_full_lock\"")
-                : "v2.21 OverlayService must define bright_full_lock pref key";
-            int coreIdx221 = ovSrc219.indexOf("public static List<String> applyProfileCoreSync(");
-            String coreBody221 = ovSrc219.substring(coreIdx221, ovSrc219.indexOf("public static List<String> applyProfileSync(", coreIdx221));
-            assert coreBody221.contains("isBrightFullLocked(")
-                && coreBody221.contains("resolveEffectiveBrightness(")
-                && !coreBody221.contains("applyBrightnessManualSync(ctx, p.brightness, false)")
-                : "v2.21 applyProfileCoreSync must guard brightness with bright_full_lock";
-
-            int autoProfIdx221 = ovSrc219.indexOf("public static AutoProfileEval evaluateAutoProfilesSync(");
-            String autoProfBody221 = ovSrc219.substring(autoProfIdx221, ovSrc219.indexOf("public static String applyBrightnessManualSync(", autoProfIdx221));
-            assert autoProfBody221.contains("isBrightFullLocked(")
-                && autoProfBody221.contains("resolveEffectiveBrightness(")
-                && !autoProfBody221.contains(".putInt(\"gm_target_bright\", target.brightness)")
-                && !autoProfBody221.contains(".putInt(\"gm_target_bright\", baseProf.brightness)")
-                : "v2.21 evaluateAutoProfilesSync must guard gm_target_bright with bright_full_lock";
-
-            int restoreIdx221 = ovSrc219.indexOf("public static List<String> restoreGameModeSync(");
-            String restoreBody221 = ovSrc219.substring(restoreIdx221, ovSrc219.indexOf("private static final Object AUTO_PROFILE_LOCK", restoreIdx221));
-            assert restoreBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
-                : "v2.21 restoreGameModeSync must clear bright_full_lock";
-
-            int brightSyncIdx221 = ovSrc219.indexOf("public static String applyBrightnessManualSync(");
-            String brightSyncBody221 = ovSrc219.substring(brightSyncIdx221, ovSrc219.indexOf("private WindowManager wm;", brightSyncIdx221));
-            assert brightSyncBody221.contains(".putInt(\"gm_target_bright\", val).commit()")
-                && brightSyncBody221.contains("Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS,")
-                && brightSyncBody221.contains("Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,")
-                && brightSyncBody221.contains("terbaca ")
-                && brightSyncBody221.contains("[GAGAL] Brightness (")
-                : "v2.21 applyBrightnessManualSync must commit gm_target_bright, read back brightness/mode, retry once, and log read-back value";
-
-            int autoBoostIdx221 = ovSrc219.indexOf("private void runAutoBoostChainSync(");
-            String autoBoostBody221 = ovSrc219.substring(autoBoostIdx221, ovSrc219.indexOf("private void checkGameModeSchedule()", autoBoostIdx221));
-            assert autoBoostBody221.contains("setBrightFullLock(this, true)")
-                && autoBoostBody221.contains("applyBrightnessManualSync(this, 255, true)")
-                && autoBoostBody221.contains("scheduleHudVerify()")
-                && !autoBoostBody221.contains("applyBrightnessManualSync(this, prof.brightness, true)")
-                : "v2.21 Auto-Boost must set bright_full_lock, force 255, and schedule HUD verify";
-
-            String tileSrc221 = new String(Files.readAllBytes(Paths.get(
+            // QS Tile disesuaikan tanpa HUD/kecerahan
+            String tileSrc222 = new String(Files.readAllBytes(Paths.get(
                 "app/src/main/java/com/tiiezhu/gamebooster/BoostTileService.java")), StandardCharsets.UTF_8);
-            assert tileSrc221.contains("ACTION_HUD_ASSISTANT_ON")
-                && tileSrc221.contains("setBrightFullLock(ctx, true)")
-                : "v2.21 BoostTileService must set bright_full_lock and use ACTION_HUD_ASSISTANT_ON";
+            assert tileSrc222.contains("ACTION_ASSISTANT_ON")
+                && !tileSrc222.contains("ACTION_HUD")
+                : "v2.22 BoostTileService must use ACTION_ASSISTANT_ON without HUD or brightness";
 
-            int panelSeekIdx221 = ovSrc219.indexOf("panelBrightSeek.setOnSeekBarChangeListener(");
-            String panelSeekBody221 = ovSrc219.substring(panelSeekIdx221, ovSrc219.indexOf("brightBox.addView(panelBrightSeek);", panelSeekIdx221));
-            assert panelSeekBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
-                && panelSeekBody221.contains("setBrightFullLock(OverlayService.this, false)")
-                : "v2.21 panel manual brightness slider must clear bright_full_lock";
-
-            int mainSeekIdx221 = mSrc.indexOf("gmBrightSeek.setOnSeekBarChangeListener(");
-            String mainSeekBody221 = mSrc.substring(mainSeekIdx221, mSrc.indexOf("gm.addView(gmBrightSeek);", mainSeekIdx221));
-            assert mainSeekBody221.contains("PREF_BRIGHT_FULL_LOCK, false")
-                && mainSeekBody221.contains("setBrightFullLock(MainActivity.this, false)")
-                : "v2.21 MainActivity manual brightness slider must clear bright_full_lock";
-
-            assert asstBody220.contains("openWriteSettings()")
-                && asstBody220.contains("setBrightFullLock(this, true)")
-                && asstBody220.indexOf("openWriteSettings()") < asstBody220.indexOf("ACTION_ASSISTANT_ON")
-                : "v2.21 toggleAssistant ON must set bright_full_lock and open WRITE_SETTINGS if missing without cancelling tab";
-
-            int disGmIdx221 = mSrc.indexOf("private void disableGameMode()");
-            String disGmBody221 = mSrc.substring(disGmIdx221, mSrc.indexOf("private boolean ensureOverlayPermission(", disGmIdx221));
-            assert disGmBody221.contains("setBrightFullLock(this, false)")
-                : "v2.21 disableGameMode must clear bright_full_lock";
-
-            assert ovSrc219.contains("private boolean showHudBubble()")
-                && ovSrc219.contains("isAttachedToWindow()")
-                && ovSrc219.contains("getWindowToken()")
-                && ovSrc219.contains("hudView.setAlpha(1f)")
-                && ovSrc219.contains("clampHudPosition(")
-                && ovSrc219.contains("600L")
-                : "v2.21 showHudBubble must return boolean, verify attached/token, set alpha 1f, clamp position, and schedule 600ms verify";
-
-            assert fpsBody220.contains("700L")
-                && fpsBody220.indexOf("ACTION_HUD_ON", fpsHudOnIdx + 1) > fpsHudOnIdx
-                : "v2.21 onToggleFpsBoost ON must schedule ~700ms check and retry ACTION_HUD_ON once if hudRunning is false";
-
-            assert OverlayService.PREF_BRIGHT_FULL_LOCK.equals("bright_full_lock")
-                : "v2.21 PREF_BRIGHT_FULL_LOCK constant mismatch";
-            assert OverlayService.PanelSpec.resolveEffectiveBrightness(true, 70) == 255
-                && OverlayService.PanelSpec.resolveEffectiveBrightness(true, 100) == 255
-                && OverlayService.PanelSpec.resolveEffectiveBrightness(true, 180) == 255
-                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 70) == 70
-                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 5) == 10
-                && OverlayService.PanelSpec.resolveEffectiveBrightness(false, 300) == 255
-                : "v2.21 resolveEffectiveBrightness must enforce 255 when locked and respect manual/profile when unlocked";
-
-            int[] hudOk = OverlayService.PanelSpec.clampHudPosition(200, 300, 2400, 1080, 300, 140);
-            assert hudOk[0] == 200 && hudOk[1] == 300 : "In-bounds HUD position must stay unchanged";
-            int[] hudNegX = OverlayService.PanelSpec.clampHudPosition(-10, 200, 2400, 1080, 300, 140);
-            assert hudNegX[0] == 24 && hudNegX[1] == 140 : "Negative X HUD must reset to (24,140)";
-            int[] hudNegY = OverlayService.PanelSpec.clampHudPosition(100, -5, 2400, 1080, 300, 140);
-            assert hudNegY[0] == 24 && hudNegY[1] == 140 : "Negative Y HUD must reset to (24,140)";
-            int[] hudOffR = OverlayService.PanelSpec.clampHudPosition(2200, 200, 2400, 1080, 300, 140);
-            assert hudOffR[0] == 24 && hudOffR[1] == 140 : "Right-offscreen HUD must reset to (24,140)";
-            int[] hudOffB = OverlayService.PanelSpec.clampHudPosition(100, 1000, 2400, 1080, 300, 140);
-            assert hudOffB[0] == 24 && hudOffB[1] == 140 : "Bottom-offscreen HUD must reset to (24,140)";
-            int[] hudTiny = OverlayService.PanelSpec.clampHudPosition(50, 50, 100, 100, 80, 80);
-            assert hudTiny[0] == 20 && hudTiny[1] == 20 : "Tiny screen reset must clamp within maxX/maxY";
+            // AutoCooler tanpa kecerahan, tetap pakai refresh rate
+            String autoSrc222 = new String(Files.readAllBytes(Paths.get(
+                "app/src/main/java/com/tiiezhu/gamebooster/Automation.java")), StandardCharsets.UTF_8);
+            assert !autoSrc222.contains("computeCappedBrightness")
+                && !autoSrc222.contains("SCREEN_BRIGHTNESS")
+                && autoSrc222.contains("computeCappedHz")
+                : "v2.22 AutoCooler must cool via refresh rate + force-stop only, never brightness";
         } catch (Exception e) {
             throw new AssertionError("Failed v1.6/v1.7/v1.8/v1.9/v2.0/v2.1 assertions: " + e.getMessage(), e);
         }

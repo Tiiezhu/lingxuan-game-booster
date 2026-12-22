@@ -1,5 +1,5 @@
 #!/bin/bash
-# LingXuan (凌玄) v2.21.0 (kecerahan 255 terpusat + bright_full_lock, HUD FPS attached/clamp/retry) - manual APK build (javac + d8 + aapt2, no Gradle)
+# LingXuan (凌玄) v2.22.0 (hapus HUD FPS, kontrol kecerahan, dan fitur latar pemberat) - manual APK build (javac + d8 + aapt2, no Gradle)
 # Pola terbukti dari ~/workspace/fps-unlock-120/build.sh + Shizuku API 13.1.5 AAR.
 set -e
 cd "$(dirname "$0")"
@@ -71,7 +71,7 @@ echo "== 3b. aapt2 link =="
   --manifest app/src/main/AndroidManifest.xml \
   -I "$SDK/platforms/android-34/android.jar" \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 36 --version-name "2.21.0" \
+  --version-code 37 --version-name "2.22.0" \
   --auto-add-overlay \
   "$OUT/res.zip"
 
@@ -93,7 +93,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -validity 3650 -dname "CN=GameBooster, OU=Tiiezhu, O=Tiiezhu, C=ID" >/dev/null 2>&1
 fi
 
-OUT_APK="game-booster-v2.21.apk"
+OUT_APK="game-booster-v2.22.apk"
 "$SDK/build-tools/34.0.0/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:gamebooster-debug \
   --key-pass pass:gamebooster-debug --out "$OUT_APK" "$OUT/aligned.apk"
 

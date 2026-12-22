@@ -26,13 +26,14 @@ public class BoostTileService extends TileService {
         public static final String BTN_ADD_TILE = "Tambah Tile ke Panel Cepat";
         public static final String HONEST_NOTE =
             "Tile harus ditambahkan manual oleh user ke panel cepat Android. "
-            + "Satu ketuk menjalankan Boost cepat untuk game terakhir (atau BOOST + Game Mode saja bila belum ada game terakhir), "
+            + "Satu ketuk menjalankan Boost cepat + Game Mode + Asisten Game untuk game terakhir "
+            + "(atau BOOST + Game Mode saja bila belum ada game terakhir), "
             + "atau Stop Booster bila sudah aktif.";
         public static final String MANUAL_GUIDE =
             "Tarik panel notifikasi dua kali, ketuk ikon Edit (pensil), lalu seret tile 'LingXuan Boost' ke panel cepat.";
 
-        public static boolean isBoosterActive(boolean gmActive, boolean hudRunning, boolean assistantRunning) {
-            return gmActive || hudRunning || assistantRunning;
+        public static boolean isBoosterActive(boolean gmActive, boolean assistantRunning) {
+            return gmActive || assistantRunning;
         }
 
         public static String formatSubtitle(boolean active, String activeGame, String lastGame) {
@@ -72,7 +73,6 @@ public class BoostTileService extends TileService {
         final SharedPreferences prefs = appCtx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
         final boolean currentlyActive = Spec.isBoosterActive(
             prefs.getBoolean("gm_active", false),
-            OverlayService.hudRunning,
             OverlayService.assistantRunning);
 
         new Thread(new Runnable() {
@@ -107,9 +107,6 @@ public class BoostTileService extends TileService {
         String boostRes = OverlayService.runQuickBoostSync(ctx, hasLastGame ? lastPkg : "");
         OverlayService.recordLog("[TILE] " + boostRes);
 
-        if (hasLastGame) {
-            OverlayService.setBrightFullLock(ctx, true);
-        }
         List<String> profLines = OverlayService.applyProfileSync(ctx, prof, hasLastGame ? lastPkg : "");
         for (String l : profLines) OverlayService.recordLog(l);
 
@@ -128,11 +125,11 @@ public class BoostTileService extends TileService {
                 .putString(GameStats.PREF_SESSION_PROFILE, prof.label)
                 .apply();
             if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)) {
-                startOverlayAction(ctx, OverlayService.ACTION_HUD_ASSISTANT_ON);
-                OverlayService.recordLog("[TILE] Boost cepat + Game Mode + overlay aktif untuk " + displayName + ".");
+                startOverlayAction(ctx, OverlayService.ACTION_ASSISTANT_ON);
+                OverlayService.recordLog("[TILE] Boost cepat + Game Mode + Asisten Game aktif untuk " + displayName + ".");
             } else {
                 OverlayService.recordLog("[TILE] Boost cepat + Game Mode aktif untuk " + displayName
-                    + " (overlay dilewati: izin SYSTEM_ALERT_WINDOW belum diberikan).");
+                    + " (Asisten Game dilewati: izin SYSTEM_ALERT_WINDOW belum diberikan).");
             }
         } else {
             prefs.edit().putString(OverlayService.PanelSpec.PREF_ACTIVE_GAME, "").apply();
@@ -143,7 +140,7 @@ public class BoostTileService extends TileService {
     private static void runTileStopSync(Context ctx) {
         List<String> lines = OverlayService.restoreGameModeSync(ctx);
         for (String l : lines) OverlayService.recordLog(l);
-        if (OverlayService.hudRunning || OverlayService.assistantRunning
+        if (OverlayService.assistantRunning
                 || OverlayService.crosshairRunning || OverlayService.screenRecordingRunning
                 || OverlayService.viewModeRunning || OverlayService.soundRadarRunning
                 || OverlayService.ipadWatchRunning) {
@@ -173,7 +170,6 @@ public class BoostTileService extends TileService {
         SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
         boolean active = Spec.isBoosterActive(
             prefs.getBoolean("gm_active", false),
-            OverlayService.hudRunning,
             OverlayService.assistantRunning);
         String activeGame = prefs.getString(OverlayService.PanelSpec.PREF_ACTIVE_GAME, "");
         String lastGame = prefs.getString(OverlayService.PanelSpec.PREF_LAST_GAME, "");

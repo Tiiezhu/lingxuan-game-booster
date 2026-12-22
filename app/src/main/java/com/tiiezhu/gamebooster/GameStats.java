@@ -258,7 +258,7 @@ public final class GameStats {
         public static final String PREF_ENABLED = "junk_clean_before_play";
     }
 
-    // Warna status ping di HUD dan panel samping (No. 45).
+    // Warna status ping di panel samping.
     public static final class PingColor {
         public static final int LEVEL_UNKNOWN = -1;
         public static final int LEVEL_GOOD = 0;
@@ -290,8 +290,7 @@ public final class GameStats {
         }
     }
 
-    // Warna FPS di HUD dan panel samping (No. 117): cerminan PingColor (No. 45).
-    // Ambang: >=55 FPS emas, 30-54 FPS abu terang, <30 FPS merah redup, "-" abu terang.
+    // Warna FPS di panel samping: emas >=55 FPS, abu terang 30-54 FPS, merah redup <30 FPS.
     public static final class FpsColor {
         public static final int LEVEL_UNKNOWN = -1;
         public static final int LEVEL_GOOD = 0;
@@ -361,18 +360,6 @@ public final class GameStats {
             if (prefs == null || pkg == null) return UNSET;
             int v = prefs.getInt(prefKey(pkg), UNSET);
             return v < 0 ? UNSET : clampPct(v);
-        }
-    }
-
-    // Ambang dan cooldown boost otomatis saat RAM menipis (No. 73).
-    public static final class LowRamAuto {
-        public static final long THRESHOLD_AVAIL_MB = 500L;
-        public static final long COOLDOWN_MS = 5L * 60_000L;
-
-        public static boolean shouldTrigger(boolean gmActive, long availMb, long lastBoostMs, long nowMs) {
-            if (!gmActive || availMb < 0 || availMb >= THRESHOLD_AVAIL_MB) return false;
-            if (lastBoostMs > 0L && (nowMs - lastBoostMs) < COOLDOWN_MS) return false;
-            return true;
         }
     }
 
@@ -535,24 +522,6 @@ public final class GameStats {
             if ("longest_2h".equals(id)) return formatDuration(longestSessionMs) + " / 2 jam";
             if ("games_5".equals(id)) return distinctGames + " / 5 game";
             return "";
-        }
-    }
-
-    // Hapus statistik lama otomatis (No. 124): agregat per game dianggap usang
-    // bila game tidak dimainkan lebih dari 90 hari; ringkasan sesi terakhir
-    // dianggap usang bila tanggal tercatatnya lebih dari 90 hari.
-    public static final class StatsPrune {
-        public static final int PRUNE_AGE_DAYS = 90;
-        public static final long PRUNE_AGE_MS = 90L * 24L * 60L * 60L * 1000L;
-
-        public static boolean isGameStatsStale(long lastPlayedMs, long nowMs) {
-            if (lastPlayedMs <= 0L || nowMs <= 0L) return false;
-            return (nowMs - lastPlayedMs) > PRUNE_AGE_MS;
-        }
-
-        public static boolean isSummaryStale(long summaryMs, long nowMs) {
-            if (summaryMs <= 0L || nowMs <= 0L) return false;
-            return (nowMs - summaryMs) > PRUNE_AGE_MS;
         }
     }
 

@@ -31,15 +31,15 @@ public final class Games {
 
     public static final class Profile {
         public final String id, label, desc;
-        public final int peakHz, minHz, brightness;
+        public final int peakHz, minHz;
         public final String animScale;
         public final boolean gameDriver, disableAutoSync, blockUpdate;
 
-        Profile(String id, String label, int peakHz, int minHz, int brightness,
+        Profile(String id, String label, int peakHz, int minHz,
                 String animScale, boolean gameDriver,
                 boolean disableAutoSync, boolean blockUpdate, String desc) {
             this.id = id; this.label = label;
-            this.peakHz = peakHz; this.minHz = minHz; this.brightness = brightness;
+            this.peakHz = peakHz; this.minHz = minHz;
             this.animScale = animScale; this.gameDriver = gameDriver;
             this.disableAutoSync = disableAutoSync;
             this.blockUpdate = blockUpdate;
@@ -48,12 +48,12 @@ public final class Games {
     }
 
     public static final Profile[] PROFILES = new Profile[] {
-        new Profile("hemat", "Hemat", 60, 60, 100, "1.0", false, false, false,
-            "60Hz, layar redup, hemat baterai"),
-        new Profile("seimbang", "Seimbang", 90, 60, 180, "0.5", true, false, false,
-            "90Hz, layar sedang, game driver aktif"),
-        new Profile("kompetisi", "Kompetisi", 120, 120, 255, "0.0", true, true, true,
-            "120Hz, layar terang, tahan update")
+        new Profile("hemat", "Hemat", 60, 60, "1.0", false, false, false,
+            "60Hz, hemat baterai"),
+        new Profile("seimbang", "Seimbang", 90, 60, "0.5", true, false, false,
+            "90Hz, game driver aktif"),
+        new Profile("kompetisi", "Kompetisi", 120, 120, "0.0", true, true, true,
+            "120Hz, animasi 0.0, tahan update")
     };
 
     public static Profile profileById(String id) {

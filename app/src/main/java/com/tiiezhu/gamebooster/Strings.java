@@ -39,10 +39,10 @@ public final class Strings {
         m.put("Nonaktif", "Off");
         m.put("Aktif", "On");
         m.put("Siap", "Ready");
-        m.put("Senyap, terang & tahan update", "Quiet, bright & hold updates");
+        m.put("Rotasi terkunci, layar menyala & tahan update", "Rotation locked, screen on & hold updates");
         m.put("Hapus cache via Shizuku", "Clear cache via Shizuku");
         m.put("Profil Hemat (60Hz)", "Battery Saver profile (60Hz)");
-        m.put("Mode penuh: 120Hz, terang, senyap", "Full mode: 120Hz, bright, quiet");
+        m.put("Mode penuh: 120Hz, animasi 0.0, tahan update", "Full mode: 120Hz, 0.0 anim, hold updates");
         m.put("Tutup app latar & hapus cache", "Stop background apps & trim cache");
         m.put("Hentikan sinkronisasi latar", "Pause background sync");
         m.put("Atur layar & driver (Flash clamp 60)", "Set refresh & driver (Flash clamped 60)");
@@ -77,10 +77,9 @@ public final class Strings {
         m.put("Buka Biasa", "Launch Normal");
 
         // Tools panel cards and buttons
-        m.put("5. Floating Overlay", "5. Floating Overlay");
+        m.put("5. Asisten Game", "5. Game Assistant");
         m.put("6. Crosshair Overlay", "6. Crosshair Overlay");
         m.put("7. Voice Changer (Offline)", "7. Voice Changer (Offline)");
-        m.put("Buka Floating Overlay", "Open Floating Overlay");
         m.put("Tampilkan Crosshair", "Show Crosshair");
         m.put("Atur Posisi (Geser)", "Adjust Position (Drag)");
         m.put("Rekam Suara", "Record Voice");
@@ -122,15 +121,8 @@ public final class Strings {
         m.put("Bypass Charging", "Bypass Charging");
         m.put("Uji Dukungan HP Ini", "Test This Phone's Support");
         m.put("Hentikan Ngecas di Batas (Bila Didukung)", "Stop Charging at Limit (If Supported)");
-        m.put("Hemat Baterai Otomatis", "Auto Battery Saver");
-        m.put("Auto-Boost Saat Game Dibuka", "Auto-Boost on Game Launch");
         m.put("Buka Pengaturan Akses Penggunaan", "Open Usage Access Settings");
-        m.put("Mode Performa Saat Charging", "Charging Performance Mode");
-        m.put("Ikuti Mode Hemat Sistem", "Follow System Power Saver");
-        m.put("Jadwal Game Mode", "Game Mode Schedule");
-        m.put("Jadwal Bersihkan Sampah Otomatis", "Auto Junk Clean Schedule");
         m.put("Penghemat Data Saat Main", "In-Game Data Saver");
-        m.put("Peringatan FPS Turun", "FPS Drop Alert");
         m.put("Daftar App Tutup & Lindungi", "Always-Close & Protected Apps");
         m.put("Muat Daftar App", "Load App List");
         m.put("Aplikasi Paling Boros", "Most Used Foreground Apps");
@@ -138,15 +130,10 @@ public final class Strings {
         m.put("Tutup", "Close");
         m.put("Tile Panel Cepat (Quick Settings)", "Quick Settings Tile");
         m.put("Tambah Tile ke Panel Cepat", "Add Tile to Quick Settings");
-        m.put("Riwayat Notifikasi Diblokir", "Blocked Notification History");
-        m.put("Buka Pengaturan Akses Notifikasi", "Open Notification Access Settings");
-        m.put("Hapus Riwayat", "Clear History");
         m.put("Pusat Keamanan", "Security Center");
         m.put("Periksa Keamanan", "Run Security Check");
         m.put("Tes Live Terpadu", "Integrated Live Test");
         m.put("Jalankan Semua Tes", "Run All Tests");
-        m.put("Pengingat Cabut Charger (100%)", "Unplug Charger Reminder (100%)");
-        m.put("Hapus Cache Internal Mingguan", "Weekly Internal Cache Cleanup");
         m.put("11. Log Aktivitas", "11. Activity Log");
         m.put("Bersihkan Log", "Clear Log");
 
@@ -179,9 +166,8 @@ public final class Strings {
         m.put("Buka LingXuan", "Open LingXuan");
         m.put("Stop Booster", "Stop Booster");
         m.put("Ciutkan", "Collapse");
-        m.put("Pintasan Chat", "Chat Shortcuts");
 
-        // Feature Guide (v2.11.0): chrome, permission titles, groups, and feature names
+        // Feature Guide: chrome, permission titles, groups, and feature names
         m.put("Panduan Fitur", "Feature Guide");
         m.put("Buka Panduan Fitur", "Open Feature Guide");
         m.put("Kembali", "Back");
@@ -205,35 +191,27 @@ public final class Strings {
         m.put("Game Launcher + Main + Boost", "Game Launcher + Play + Boost");
         m.put("FPS Unlock", "FPS Unlock");
         m.put("Pengingat Isi Daya", "Charging Reminder");
-        m.put("Floating Overlay (HUD FPS)", "Floating Overlay (FPS HUD)");
         m.put("Panel Asisten In-Game (tab GB)", "In-Game Assistant Panel (GB tab)");
         m.put("Crosshair Overlay", "Crosshair Overlay");
         m.put("Voice Changer Offline", "Offline Voice Changer");
         m.put("Sound Radar Langkah Kaki", "Footstep Sound Radar");
         m.put("Tangkap Layar (Panel)", "Screenshot (Panel)");
         m.put("Rekam Gameplay (Panel)", "Record Gameplay (Panel)");
-        m.put("Pintasan Chat dari Panel", "In-Game Panel Chat Shortcuts");
-        m.put("Hemat Baterai Otomatis (<20%)", "Auto Battery Saver (<20%)");
         m.put("Daftar App Selalu Ditutup & Dilindungi", "Always-Close & Protected Apps");
-        m.put("Auto-Boost Saat Game Dibuka dari Luar", "Auto-Boost on External Game Launch");
         m.put("Deteksi Game Baru Otomatis", "Auto-Detect New Games");
-        m.put("Boost Otomatis Saat RAM Menipis", "Auto-Boost on Low RAM");
         m.put("Quick Settings Tile", "Quick Settings Tile");
         m.put("Terakhir Dimainkan per Game", "Last Played per Game");
         m.put("RAM Tiap Game di Launcher", "Per-Game RAM in Launcher");
         m.put("Versi Game Terpasang", "Installed Game Version");
-        m.put("Warna Ping di HUD & Panel", "Ping Color in HUD & Panel");
+        m.put("Warna Ping di Panel", "Ping Color in Panel");
         m.put("Pusat Keamanan & Periksa Keamanan", "Security Center & Security Check");
         m.put("AppGuard (Integritas & Debugger)", "AppGuard (Integrity & Debugger)");
         m.put("Panel Shizuku & Pairing", "Shizuku Panel & Pairing");
         m.put("Tes Live Terpadu", "Integrated Live Test");
-        m.put("Status Thermal di HUD & Panel", "Thermal Status in HUD & Panel");
-        m.put("Pengingat Cabut Charger (100%)", "Unplug Charger Reminder (100%)");
+        m.put("Status Thermal di Panel", "Thermal Status in Panel");
         m.put("Pulihkan Otomatis bila Game Crash", "Auto-Restore on Game Crash");
-        m.put("Hapus Cache Internal Mingguan", "Weekly Internal Cache Cleanup");
         m.put("Suhu Hanya Saat Game Mode", "Temperature Only During Game Mode");
         m.put("Aplikasi LingXuan (Ukuran APK & RAM)", "LingXuan App (APK Size & RAM)");
-        // v2.14.0: judul/kolom baru (detail tetap Bahasa Indonesia, sama seperti cakupan v2.9/v2.11)
         m.put("Bagikan Profil Kustom", "Share Custom Profiles");
         m.put("Impor Profil Kustom", "Import Custom Profiles");
         m.put("Game Lama Tidak Dimainkan", "Games Not Played in a While");
@@ -241,16 +219,8 @@ public final class Strings {
         m.put("Ukuran Game di Launcher", "Game Size in Launcher");
         m.put("Pemakaian Data per Game", "Data Usage per Game");
         m.put("Label Dukungan 120fps per Game", "120fps Support Label per Game");
-        m.put("Hapus Statistik Lama Otomatis", "Auto-Clear Old Statistics");
-        // v2.15.0: judul fitur baru (detail tetap Bahasa Indonesia, sama seperti cakupan v2.9/v2.11)
-        m.put("Filter Notifikasi", "Notification Filter");
-        m.put("Ikuti Penghemat Data Sistem", "Follow System Data Saver");
-        m.put("Cek Update Otomatis Mingguan", "Weekly Auto Update Check");
-        m.put("Warna FPS di HUD & Panel", "FPS Color in HUD & Panel");
+        m.put("Warna FPS di Panel", "FPS Color in Panel");
         m.put("Status Koneksi di Panel", "Connection Status in Panel");
-        m.put("Mode Minimalis", "Minimal Mode");
-        m.put("Hapus Riwayat Notifikasi Lama Otomatis", "Auto-Clear Old Notification History");
-        // v2.16.0: judul fitur baru (detail tetap Bahasa Indonesia, sama seperti cakupan sebelumnya)
         m.put("Nonaktifkan Batas Thermal (Shizuku)", "Disable Thermal Limit (Shizuku)");
         m.put("Bekukan Aplikasi Bawaan (Shizuku)", "Freeze Preinstalled Apps (Shizuku)");
         m.put("Pendingin Otomatis", "Auto Cooler");

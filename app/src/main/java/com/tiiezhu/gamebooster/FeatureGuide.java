@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.19.0.
+ * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.22.0.
  * Pure Java (tanpa import android.*) agar dapat diuji langsung oleh SelfCheck.
  */
 public final class FeatureGuide {
@@ -89,20 +89,20 @@ public final class FeatureGuide {
         p.add(new PermGuide(
             "perm_restricted",
             "Izinkan Setelan Terbatas (Android 13-16)",
-            "Membuka blokir Android untuk Akses Penggunaan dan Akses Notifikasi pada aplikasi yang dipasang di luar Play Store.",
+            "Membuka blokir Android untuk Akses Penggunaan pada aplikasi yang dipasang di luar Play Store.",
             "1. Tutup dialog peringatan setelan terbatas yang muncul.\n"
             + "2. Buka Setelan HP > Aplikasi > LingXuan.\n"
             + "3. Ketuk titik tiga (⋮) di kanan atas, lalu pilih Izinkan setelan terbatas.\n"
-            + "4. Kembali ke Akses Penggunaan atau Akses Notifikasi, lalu nyalakan toggle LingXuan.",
-            "Akses Penggunaan (Auto-Boost, Aplikasi Paling Boros) dan Akses Notifikasi (Riwayat Notifikasi Diblokir)."
+            + "4. Kembali ke Akses Penggunaan, lalu nyalakan toggle LingXuan.",
+            "Akses Penggunaan (Aplikasi Paling Boros dan Ukuran Game Total di launcher)."
         ));
         p.add(new PermGuide(
             "perm_overlay",
             "Overlay (Tampilkan di atas aplikasi lain)",
-            "Mengizinkan HUD FPS, Panel Asisten In-Game, dan Crosshair tampil di atas layar game.",
-            "1. Buka Settings > Izin Sistem & Animasi > ketuk Izin Overlay (atau ikuti dialog saat menyalakan HUD).\n"
+            "Mengizinkan Panel Asisten In-Game, Crosshair, Mode View, dan Sound Radar tampil di atas layar game.",
+            "1. Buka Settings > Izin Sistem & Animasi > ketuk Izin Overlay.\n"
             + "2. Pilih LingXuan lalu aktifkan Izinkan tampilan di atas aplikasi lain.",
-            "Floating Overlay (HUD FPS), Panel Asisten In-Game, Crosshair Overlay, Mode View, dan Sound Radar."
+            "Panel Asisten In-Game (tab GB), Crosshair Overlay, Mode View, dan Sound Radar."
         ));
         p.add(new PermGuide(
             "perm_shizuku",
@@ -113,7 +113,7 @@ public final class FeatureGuide {
             + "3. Buka Shizuku > Start via Wireless debugging > Pairing, lalu di Debugging Nirkabel pilih Pasangkan dengan kode dan masukkan kode 6 digit di notifikasi Shizuku.\n"
             + "4. Kembali ke Shizuku > ketuk Start sampai status berjalan.\n"
             + "5. Buka LingXuan > Settings > 8. Shizuku > Minta Izin Shizuku > Tes Shizuku (pastikan output uid=2000).",
-            "Boost Sistem (Shizuku), Optimasi RAM lanjutan, Trim Cache, Mode iPad View, DPI per Game, Nonaktifkan Batas Thermal, Bekukan Aplikasi Bawaan, dan Jadwal Bersihkan Sampah."
+            "Boost Sistem (Shizuku), Optimasi RAM lanjutan, Trim Cache, Mode iPad View, DPI per Game, Nonaktifkan Batas Thermal, dan Bekukan Aplikasi Bawaan."
         ));
         PERMISSION_GUIDES = Collections.unmodifiableList(p);
 
@@ -147,23 +147,23 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_UTAMA,
             "Profil Performa (Hemat/Seimbang/Kompetisi)",
-            "Tiga preset pengaturan layar dan sistem: Hemat (60Hz, terang 100), Seimbang (90Hz, terang 180), dan Kompetisi (120Hz, terang 255, animasi 0.0, blokir update).",
+            "Tiga preset pengaturan layar dan sistem: Hemat (60Hz, hemat baterai), Seimbang (90Hz, game driver aktif), dan Kompetisi (120Hz, animasi 0.0, blokir update).",
             "Buka Boost > 3. Profil Performa lalu ketuk Hemat, Seimbang, atau Kompetisi. Profil juga bisa diganti langsung dari Panel Asisten In-Game.",
-            "Izin Ubah Pengaturan Sistem untuk brightness/refresh rate; Shizuku untuk animasi dan game driver.",
+            "Izin Ubah Pengaturan Sistem untuk refresh rate; Shizuku untuk animasi dan game driver.",
             "Terkunci sementara saat Mode Turnamen aktif. PUBG Mobile Flash tetap dibatasi 60Hz."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
             "Profil Kustom (maks 2)",
-            "Membuat hingga 2 profil sendiri dengan nama bebas (maks 20 karakter), refresh rate 60/90/120Hz, dan tingkat kecerahan 0-255.",
+            "Membuat hingga 2 profil sendiri dengan nama bebas (maks 20 karakter) dan refresh rate 60/90/120Hz.",
             "Buka Boost > 3. Profil Performa > tambah atau ubah slot Profil Kustom, lalu pilih dari Dashboard, Main + Boost, atau panel in-game.",
-            "Izin Ubah Pengaturan Sistem untuk menerapkan kecerahan dan refresh rate.",
-            "Hanya mengatur refresh rate dan kecerahan; blokir update hanya mengikuti profil Kompetisi bila profil itu dipilih. Terkunci saat Mode Turnamen."
+            "Izin Ubah Pengaturan Sistem untuk menerapkan refresh rate.",
+            "Hanya mengatur nama dan refresh rate; blokir update hanya mengikuti profil Kompetisi bila profil itu dipilih. Terkunci saat Mode Turnamen."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
             "Bagikan Profil Kustom",
-            "Mengekspor profil kustom yang ada menjadi file teks biasa (nama, Hz, kecerahan per profil) lalu membagikannya lewat menu bagikan Android, atau mengimpor file profil dari HP lain.",
+            "Mengekspor profil kustom yang ada menjadi file teks biasa (nama dan Hz per profil) lalu membagikannya lewat menu bagikan Android, atau mengimpor file profil dari perangkat lain.",
             "Buka Boost > 3. Profil Performa > ketuk Bagikan Profil Kustom untuk mengekspor, atau Impor Profil Kustom lalu pilih file teks profil (format LINGXUAN-PROFILE-V1). Profil yang diimpor mengisi slot kosong yang tersedia.",
             "Minimal satu profil kustom tersimpan untuk ekspor; file profil untuk impor.",
             "File profil adalah teks biasa sehingga siapa pun yang memegang file bisa mengimpornya. Nama lebih dari 20 karakter dipotong mengikuti aturan profil kustom. Bila kedua slot penuh, hapus satu profil dulu sebelum mengimpor."
@@ -171,17 +171,17 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_UTAMA,
             "Game Mode",
-            "Mengunci kecerahan, mematikan rotasi otomatis, menjaga layar menyala, dan menahan sinkronisasi latar selama bermain. DND tidak lagi dipakai karena menghilangkan suara game di sebagian HP.",
-            "Buka Boost > 4. Game Mode (atau kartu Game Mode di Home), atur slider kecerahan, lalu ketuk Aktifkan Game Mode. Ketuk Matikan Game Mode & Kembalikan selesai main.",
-            "Izin Ubah Pengaturan Sistem; Shizuku opsional untuk membatasi latar Play Store.",
+            "Mematikan rotasi otomatis, menjaga layar menyala, dan menahan sinkronisasi latar selama bermain. Kecerahan layar tidak diubah dan DND tidak dipakai.",
+            "Buka Boost > 4. Game Mode (atau kartu Game Mode di Home) lalu ketuk Aktifkan Game Mode. Ketuk Matikan Game Mode & Kembalikan selesai main.",
+            "Izin Ubah Pengaturan Sistem untuk rotasi otomatis; Shizuku opsional untuk membatasi latar Play Store.",
             "Notifikasi dan panggilan tampil normal selama Game Mode. Blokir update mengurangi unduhan latar namun tidak menggantikan pengaturan manual Play Store."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
             "Game Launcher + Main + Boost",
-            "Daftar 12 game bawaan dan game kustom yang menjalankan 5 langkah otomatis: terapkan profil, BOOST, Game Mode, overlay HUD/panel, lalu buka game.",
+            "Daftar 12 game bawaan dan game kustom yang menjalankan 5 langkah otomatis: terapkan profil, BOOST, Game Mode, Asisten Game (tab tepi), lalu buka game.",
             "Buka Boost > 9. Game Launcher, atur profil per game bila perlu, lalu ketuk Main + Boost. Gunakan Buka Biasa bila ingin membuka game tanpa boost.",
-            "Izin Overlay untuk HUD dan panel otomatis; izin lain mengikuti fitur yang aktif.",
+            "Izin Overlay untuk tab tepi Asisten Game; izin lain mengikuti fitur yang aktif.",
             "Game yang belum terpasang tidak akan dijalankan. Game kustom tidak mendukung patch file FPS config karena strukturnya tidak dikenal."
         ));
         e.add(new Entry(
@@ -281,22 +281,14 @@ public final class FeatureGuide {
             "PSS adalah perkiraan pemakaian memori proses saat ini, termasuk porsi memori bersama."
         ));
 
-        // 2. Alat (16 entri; Grafik Ping ditempatkan di Jaringan agar tidak duplikat)
-        e.add(new Entry(
-            GROUP_ALAT,
-            "Floating Overlay (HUD FPS)",
-            "Gelembung mengambang di sudut layar yang menampilkan FPS nyata (Choreographer), CPU, RAM, suhu baterai, dan ping tanpa menutup tengah layar.",
-            "Nyalakan lewat Tools > 5. Floating Overlay, toggle FPS Boost di Home, atau otomatis saat Main + Boost. Seret untuk pindah posisi atau ketuk untuk membuka panel samping.",
-            "Izin Overlay (Tampilkan di atas aplikasi lain).",
-            "Bekerja sebagai overlay sistem di luar game, tidak membaca memori atau mengubah berkas game."
-        ));
+        // 2. Alat (12 entri; Grafik Ping ditempatkan di Jaringan agar tidak duplikat)
         e.add(new Entry(
             GROUP_ALAT,
             "Panel Asisten In-Game (tab GB)",
-            "Tab tepi kanan bertuliskan GB yang membuka panel samping saat bermain berisi grafik FPS mini, jam live, Boost Cepat, ganti profil, brightness, Mode View, dan Stop Booster.",
-            "Ketuk Aktifkan Asisten Game di Home atau otomatis saat Main + Boost. Ketuk tab GB di tepi kanan untuk membuka panel; ketuk luar panel atau Ciutkan untuk menutup.",
+            "Tab tepi kanan bertuliskan GB yang membuka panel samping saat bermain berisi statistik FPS/CPU/RAM/suhu/ping live, grafik FPS mini, jam live, Boost Cepat, ganti profil, crosshair, Mode View, Sound Radar, tangkap layar, rekam layar, dan Stop Booster.",
+            "Ketuk Aktifkan Asisten Game di Home atau Tools, atau otomatis saat Main + Boost. Ketuk atau geser tab GB di tepi kanan untuk membuka panel; ketuk luar panel atau Tutup untuk menutup.",
             "Izin Overlay (Tampilkan di atas aplikasi lain).",
-            "Murni overlay sistem di atas game; tidak menyuntik atau memodifikasi APK game."
+            "Murni overlay sistem di atas game; tidak menyuntik atau memodifikasi APK game. Sampling FPS hanya berjalan saat panel samping terbuka."
         ));
         e.add(new Entry(
             GROUP_ALAT,
@@ -357,53 +349,21 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_ALAT,
             "Rekam Gameplay (Panel)",
-            "Merekam video layar gameplay ke format MP4 di Download/GameBooster/Recordings/ dengan indikator durasi live MM:SS di panel dan HUD.",
+            "Merekam video layar gameplay ke format MP4 di Download/GameBooster/Recordings/ dengan indikator durasi live MM:SS di panel.",
             "Buka Panel Asisten In-Game > ketuk Rekam Layar (izinkan MediaProjection bila belum aktif) > ketuk Berhenti Rekam untuk menyimpan. Berhenti otomatis saat Stop Booster atau aplikasi ditutup.",
             "Izin MediaProjection (bisa berbagi sesi yang sudah aktif).",
             "Merekam video layar MP4 saja tanpa mikrofon agar voice chat tidak terganggu; audio internal game tidak direkam oleh mode MediaRecorder ini. Beberapa ROM menolak VirtualDisplay kedua bila sesi tangkap lain sedang aktif."
         ));
         e.add(new Entry(
             GROUP_ALAT,
-            "Pintasan Chat dari Panel",
-            "Tombol cepat di Panel Asisten In-Game untuk membuka WhatsApp atau Discord tanpa keluar dari alur overlay.",
-            "Buka Panel Asisten In-Game, gulir ke grup Pintasan Chat, lalu ketuk WhatsApp atau Discord.",
-            "Aplikasi WhatsApp atau Discord terpasang di HP.",
-            "Hanya membuka aplikasi chat yang dipilih, tidak mengirim pesan otomatis. Bila belum terpasang, tampil pesan bahwa aplikasi tidak terpasang."
-        ));
-        e.add(new Entry(
-            GROUP_ALAT,
-            "Status Thermal di HUD & Panel",
-            "Menampilkan level thermal yang dilaporkan sistem Android di HUD overlay dan Panel Asisten In-Game: Normal, Ringan, Sedang, Berat, Kritis, Darurat, atau Mati.",
-            "Nyalakan Floating Overlay (HUD FPS) atau Panel Asisten In-Game; baris Thermal muncul otomatis dan diperbarui tiap beberapa detik.",
-            "Android 9 (API 29) ke atas.",
-            "Ini status thermal yang dilaporkan sistem Android, bukan suhu CPU langsung. Pada perangkat di bawah Android 9 tampil tanda strip."
-        ));
-        e.add(new Entry(
-            GROUP_ALAT,
-            "Mode Minimalis",
-            "Menyembunyikan semua baris HUD kecuali angka FPS berwarna agar layar game lebih bersih saat bermain.",
-            "Buka Panel Asisten In-Game lalu ketuk Mode Minimalis. Ketuk lagi chip FPS di layar untuk kembali ke panel penuh dan mematikan mode minimalis.",
-            "Panel Asisten In-Game aktif.",
-            "Hanya menyembunyikan HUD dan panel; Crosshair, Mode View, dan Sound Radar tetap berjalan bila aktif."
+            "Status Thermal di Panel",
+            "Menampilkan level thermal yang dilaporkan sistem Android di Panel Asisten In-Game: Normal, Ringan, Sedang, Berat, Kritis, Darurat, atau Mati.",
+            "Buka Panel Asisten In-Game; baris Thermal muncul otomatis dan diperbarui tiap beberapa detik saat panel terbuka.",
+            "Android 10 (API 29) ke atas.",
+            "Ini status thermal yang dilaporkan sistem Android, bukan suhu CPU langsung. Pada perangkat di bawah Android 10 tampil tanda strip."
         ));
 
-        // 3. Otomatisasi (21 entri)
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Hemat Baterai Otomatis (<20%)",
-            "Memindahkan profil otomatis ke Hemat (60Hz, terang 100) saat Game Mode aktif dan baterai turun di bawah 20%, lalu mengembalikan profil sebelumnya saat diisi daya di atas 25%.",
-            "Buka Settings > Hemat Baterai Otomatis lalu nyalakan toggle.",
-            "",
-            "Hanya berjalan saat Game Mode aktif. Mengikuti urutan prioritas profil otomatis (di bawah Ikuti Mode Hemat Sistem, di atas Mode Performa Saat Charging)."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Jadwal Game Mode",
-            "Menyalakan Game Mode otomatis pada rentang jam dan hari pilihan (mendukung jadwal lintas tengah malam) lalu mematikannya saat jadwal selesai.",
-            "Buka Settings > Jadwal Game Mode, atur jam mulai, jam selesai, dan hari aktif (default 19:00-23:00), lalu nyalakan toggle.",
-            "Izin Game Mode (Pengaturan Sistem).",
-            "Membutuhkan LingXuan atau overlay tetap berjalan; tidak dijamin berjalan bila aplikasi dimatikan oleh sistem Android."
-        ));
+        // 3. Otomatisasi (6 entri inti)
         e.add(new Entry(
             GROUP_OTOMATISASI,
             "Penghemat Data Saat Main",
@@ -411,14 +371,6 @@ public final class FeatureGuide {
             "Buka Settings > Penghemat Data Saat Main lalu nyalakan atau matikan toggle sesuai kebutuhan (default aktif). Saat nonaktif, Game Mode tidak membatasi data latar.",
             "Shizuku opsional untuk membatasi data latar Play Store lewat appops.",
             "Mengurangi unduhan latar namun tidak memblokir aplikasi yang dibuka manual oleh pengguna."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Peringatan FPS Turun",
-            "Menampilkan peringatan singkat di HUD dan Log ketika rata-rata FPS 5 detik terakhir turun di bawah ambang pilihan (30, 45, atau 60 FPS).",
-            "Buka Settings > Peringatan FPS Turun, pilih ambang batas (default 45 FPS), lalu aktifkan toggle saat HUD FPS berjalan.",
-            "Floating Overlay (HUD FPS) aktif.",
-            "Peringatan dibatasi paling sering tiap 30 detik agar tidak mengganggu layar."
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
@@ -430,14 +382,6 @@ public final class FeatureGuide {
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
-            "Auto-Boost Saat Game Dibuka dari Luar",
-            "Mendeteksi game terdaftar yang dibuka dari launcher HP lalu menjalankan profil, BOOST, Game Mode, dan overlay otomatis dengan jeda minimal 30 detik.",
-            "Buka Settings > Auto-Boost Saat Game Dibuka, berikan izin Akses Penggunaan lewat tombol pengaturan, lalu nyalakan toggle.",
-            "Izin Akses Penggunaan (di Android 13-16 buka dulu Izinkan setelan terbatas) dan layanan overlay/asisten berjalan.",
-            "Deteksi bisa tertunda beberapa detik karena jeda baca UsageStats Android dan hanya aktif saat overlay atau asisten berjalan."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
             "Deteksi Game Baru Otomatis",
             "Memindai aplikasi berkategori game yang baru terpasang saat LingXuan dibuka dan menawarkan untuk menambahkannya ke Game Launcher.",
             "Berjalan otomatis saat aplikasi dibuka. Pilih Ya untuk menambah ke launcher atau Tidak agar paket yang sama tidak ditawarkan ulang.",
@@ -446,51 +390,11 @@ public final class FeatureGuide {
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
-            "Mode Performa Saat Charging",
-            "Memindahkan profil otomatis ke Kompetisi saat charger tersambung selama Game Mode aktif, lalu kembali ke profil sebelumnya saat charger dicabut.",
-            "Buka Settings > Mode Performa Saat Charging lalu nyalakan toggle.",
-            "",
-            "Prioritas berada di bawah Ikuti Mode Hemat Sistem dan Hemat Baterai Otomatis (<20%), sehingga mode Hemat tetap menang bila baterai rendah atau hemat sistem menyala."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Ikuti Mode Hemat Sistem",
-            "Memindahkan profil LingXuan otomatis ke Hemat saat Penghemat Baterai sistem Android dinyalakan, lalu memulihkan profil sebelumnya saat dimatikan.",
-            "Buka Settings > Ikuti Mode Hemat Sistem lalu nyalakan toggle.",
-            "",
-            "Memiliki prioritas tertinggi di antara aturan profil otomatis."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Jadwal Bersihkan Sampah Otomatis",
-            "Menjalankan pm trim-caches secara terjadwal pada hari dan jam pilihan (default Minggu 04:00) maksimal satu kali per hari.",
-            "Buka Settings > Jadwal Bersihkan Sampah Otomatis, pilih jam dan hari, lalu nyalakan toggle.",
-            "Shizuku aktif dan berizin.",
-            "Hanya berjalan bila LingXuan terbuka atau overlay aktif; tidak berjalan bila aplikasi dimatikan sistem. Dilewati dan dicatat di Log bila Shizuku tidak aktif."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Boost Otomatis Saat RAM Menipis",
-            "Menjalankan quick boost otomatis di latar saat Game Mode aktif dan RAM bebas turun di bawah 500 MB dengan jeda minimal 5 menit.",
-            "Berjalan otomatis ketika Game Mode dan overlay aktif; catatan singkat muncul 5 detik di HUD tanpa mengubah profil aktif.",
-            "Overlay aktif selama Game Mode.",
-            "Tidak memakai drop_caches dan tidak mengubah profil performa."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
             "Quick Settings Tile",
-            "Ubin LingXuan Boost di panel cepat Android untuk menjalankan Boost cepat + Game Mode + overlay untuk game terakhir (atau Stop Booster bila sudah aktif) dalam satu ketuk.",
+            "Ubin LingXuan Boost di panel cepat Android untuk menjalankan Boost cepat + Game Mode + Asisten Game untuk game terakhir (atau Stop Booster bila sudah aktif) dalam satu ketuk.",
             "Buka Settings > Tile Panel Cepat (Quick Settings) > ketuk Tambah Tile ke Panel Cepat (Android 13+), atau tarik panel notifikasi dua kali > Edit > seret tile LingXuan Boost.",
-            "Izin Overlay opsional bila ingin HUD ikut menyala dari tile.",
+            "Izin Overlay opsional bila ingin tab tepi Asisten Game ikut menyala dari tile.",
             "Tile harus ditambahkan oleh pengguna ke panel cepat Android. Bila belum ada game terakhir, tile hanya menjalankan BOOST + Game Mode."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Pengingat Cabut Charger (100%)",
-            "Memberi notifikasi dan catatan di HUD satu kali saat baterai mencapai 100% sambil mengisi daya selama Game Mode aktif.",
-            "Buka Settings > Pengingat Cabut Charger (100%) lalu nyalakan toggle (default aktif). Pengingat muncul sekali per sesi pengisian dan direset saat charger dicabut.",
-            "Izin notifikasi (Android 13 ke atas).",
-            "Hanya pengingat, bukan penghenti arus pengisian perangkat keras."
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
@@ -500,62 +404,14 @@ public final class FeatureGuide {
             "Minimal satu dari Mode iPad View, DPI per Game, atau Boost Sistem aktif (Boost Sistem aktif secara bawaan).",
             "Aplikasi tidak bisa membedakan crash dengan pengguna menutup paksa game; keduanya memicu pemulihan dan itu aman karena hanya mengembalikan pengaturan ke semula."
         ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Hapus Cache Internal Mingguan",
-            "Menghapus isi cache internal LingXuan dan file sementara yang lebih dari 7 hari, sekali seminggu, dan mencatat jumlah file serta ukuran yang dibebaskan di Log.",
-            "Buka Settings > Hapus Cache Internal Mingguan lalu nyalakan toggle (default aktif). Berjalan otomatis saat aplikasi dibuka atau berkala saat aplikasi tetap berjalan.",
-            "",
-            "Hanya cache LingXuan sendiri; tidak pernah menghapus SharedPreferences, database, atau statistik."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Hapus Statistik Lama Otomatis",
-            "Menghapus data statistik game yang tidak dimainkan lebih dari 90 hari, sekali seminggu, dan mencatat jumlah entri yang dihapus di Log.",
-            "Buka Settings > Hapus Statistik Lama Otomatis lalu nyalakan toggle (default aktif). Berjalan otomatis saat aplikasi dibuka atau berkala saat aplikasi tetap berjalan.",
-            "",
-            "Hanya menghapus data statistik. Tidak pernah menghapus profil, pengaturan, atau daftar game. Penghapusan berdasarkan tanggal terakhir game dimainkan dan tanggal ringkasan sesi tercatat."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Filter Notifikasi",
-            "Memilih aplikasi mana yang notifikasinya dicatat namanya dan ditampilkan di Panel Asisten In-Game saat Game Mode aktif.",
-            "Buka Settings > Filter Notifikasi > ketuk Muat Daftar App, lalu ketuk Izinkan pada aplikasi yang ingin dipantau. Daftar notifikasi yang lolos filter tampil di panel in-game.",
-            "Izin Akses Notifikasi (di Android 13-16 aktifkan dulu Izinkan setelan terbatas).",
-            "Hanya nama aplikasi dan waktu yang dicatat; isi notifikasi tidak pernah dibaca. Notifikasi tetap tampil normal karena Game Mode tidak memakai DND."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Ikuti Penghemat Data Sistem",
-            "Mengikuti status Penghemat Data sistem Android: saat sistem menyala dan Game Mode aktif, blokir data latar LingXuan diterapkan; saat sistem mati atau Game Mode berhenti, blokir dikembalikan.",
-            "Buka Settings > Ikuti Penghemat Data Sistem lalu nyalakan toggle (default aktif). Pilihan manual pada Penghemat Data Saat Main selalu dihormati.",
-            "",
-            "Hanya mengikuti status sistem; tidak mengubah Penghemat Data sistem itu sendiri. Pilihan manual pengguna pada Penghemat Data Saat Main mengunci pengikut sampai status sistem berubah."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Cek Update Otomatis Mingguan",
-            "Memeriksa pembaruan LingXuan secara otomatis sekali seminggu dan menampilkan banner di panel About bila ada versi lebih baru.",
-            "Buka Settings > Cek Update Otomatis Mingguan lalu nyalakan toggle (default aktif). Banner muncul di About bila versi lebih baru diketahui.",
-            "Koneksi internet aktif.",
-            "Saat ini belum ada URL pemeriksaan resmi, jadi pemeriksaan diam dan tidak pernah mengklaim sudah versi terbaru. Pembaruan tetap diunduh manual dari sumber resmi."
-        ));
-        e.add(new Entry(
-            GROUP_OTOMATISASI,
-            "Hapus Riwayat Notifikasi Lama Otomatis",
-            "Menghapus entri riwayat notifikasi yang lebih dari 7 hari, sekali seminggu, dan mencatat jumlah entri yang dihapus di Log.",
-            "Buka Settings > Hapus Riwayat Notifikasi Lama Otomatis lalu nyalakan toggle (default aktif). Berjalan otomatis saat aplikasi dibuka atau berkala saat aplikasi tetap berjalan.",
-            "",
-            "Hanya riwayat notifikasi; tidak pernah menghapus pengaturan, filter notifikasi, atau data lain."
-        ));
 
-        // 4. Statistik (10 entri)
+        // 4. Statistik (9 entri)
         e.add(new Entry(
             GROUP_STATISTIK,
             "Statistik Game",
             "Mencatat durasi sesi, FPS rata-rata, suhu maks per sesi, serta total jam main dan jumlah sesi per game secara lokal di HP.",
             "Mainkan game lewat Main + Boost lalu tekan Stop Booster selesai main. Lihat ringkasan dan daftar game di Tools > Statistik Game.",
-            "Overlay FPS aktif bila ingin FPS rata-rata sesi ikut tercatat.",
+            "Buka Panel Asisten In-Game saat bermain bila ingin sampel FPS sesi ikut tercatat.",
             "Data tersimpan lokal di SharedPreferences dan tidak disinkronkan ke server mana pun."
         ));
         e.add(new Entry(
@@ -622,15 +478,6 @@ public final class FeatureGuide {
             "Izin Akses Penggunaan (di Android 13-16 aktifkan dulu Izinkan setelan terbatas); Shizuku opsional untuk force-stop.",
             "Data adalah durasi pemakaian layar (foreground) dari UsageStats Android, bukan pengukuran mAh baterai per aplikasi."
         ));
-        e.add(new Entry(
-            GROUP_STATISTIK,
-            "Riwayat Notifikasi Diblokir",
-            "Mencatat hingga 50 notifikasi terakhir (hanya nama aplikasi dan jam kedatangan) yang masuk saat Game Mode aktif.",
-            "Buka Settings > Riwayat Notifikasi Diblokir > ketuk Buka Pengaturan Akses Notifikasi lalu aktifkan LingXuan. Gunakan Hapus Riwayat untuk membersihkan daftar.",
-            "Izin Akses Notifikasi (di Android 13-16 aktifkan dulu Izinkan setelan terbatas).",
-            "Hanya menyimpan nama aplikasi, nama paket, dan waktu tanpa pernah membaca atau menyimpan isi pesan. Nama paket dipakai hanya untuk mencocokkan Filter Notifikasi (No. 101). Notifikasi tetap tampil normal; pencatat ini hanya mencatat nama aplikasi dan waktu."
-        ));
-
         // 5. Jaringan (6 entri; satu grup per fitur, tidak duplikat dengan Alat)
         e.add(new Entry(
             GROUP_JARINGAN,
@@ -658,30 +505,30 @@ public final class FeatureGuide {
         ));
         e.add(new Entry(
             GROUP_JARINGAN,
-            "Warna Ping di HUD & Panel",
-            "Memberi kode warna pada angka ping di HUD overlay dan Panel Asisten In-Game: emas untuk 60 ms ke bawah, abu terang untuk 61-150 ms atau belum terukur, dan merah redup di atas 150 ms.",
-            "Nyalakan Floating Overlay (HUD FPS) atau Panel Asisten In-Game; warna ping berubah otomatis mengikuti hasil ukur.",
-            "Overlay aktif dan koneksi internet tersedia.",
-            "Mengikuti hasil ukur ping ke 8.8.8.8 yang diperbarui berkala."
+            "Warna Ping di Panel",
+            "Memberi kode warna pada angka ping di Panel Asisten In-Game: emas untuk 60 ms ke bawah, abu terang untuk 61-150 ms atau belum terukur, dan merah redup di atas 150 ms.",
+            "Buka Panel Asisten In-Game; warna ping berubah otomatis mengikuti hasil ukur.",
+            "Asisten Game aktif dan koneksi internet tersedia.",
+            "Mengikuti hasil ukur ping ke 8.8.8.8 yang diperbarui berkala saat panel terbuka."
         ));
         e.add(new Entry(
             GROUP_JARINGAN,
-            "Warna FPS di HUD & Panel",
-            "Memberi kode warna pada angka FPS di HUD overlay dan Panel Asisten In-Game: emas untuk 55 FPS ke atas, abu terang untuk 30-54 FPS, dan merah redup di bawah 30 FPS.",
-            "Nyalakan Floating Overlay (HUD FPS) atau Panel Asisten In-Game; warna FPS berubah otomatis mengikuti hasil ukur.",
-            "Overlay aktif.",
-            "Warna mengikuti FPS terukur Choreographer; nilai di bawah 0 tampil tanpa warna khusus."
+            "Warna FPS di Panel",
+            "Memberi kode warna pada angka FPS di Panel Asisten In-Game: emas untuk 55 FPS ke atas, abu terang untuk 30-54 FPS, dan merah redup di bawah 30 FPS.",
+            "Buka Panel Asisten In-Game; warna FPS berubah otomatis mengikuti hasil ukur.",
+            "Asisten Game aktif.",
+            "Warna mengikuti FPS terukur Choreographer saat panel terbuka; nilai di bawah 0 tampil tanpa warna khusus."
         ));
         e.add(new Entry(
             GROUP_JARINGAN,
             "Status Koneksi di Panel",
-            "Menampilkan jenis koneksi aktif (WiFi, Data Seluler, Ethernet, atau Offline) beserta kekuatan sinyal WiFi di HUD dan Panel Asisten In-Game, diperbarui tiap beberapa detik.",
-            "Nyalakan Floating Overlay (HUD FPS) atau Panel Asisten In-Game; baris koneksi muncul otomatis di bawah status thermal.",
+            "Menampilkan jenis koneksi aktif (WiFi, Data Seluler, Ethernet, atau Offline) beserta kekuatan sinyal WiFi di Panel Asisten In-Game, diperbarui berkala saat panel terbuka.",
+            "Buka Panel Asisten In-Game; baris koneksi muncul otomatis di bawah status thermal.",
             "",
             "Dibaca tanpa izin jaringan tambahan lewat antarmuka jaringan dan /proc/net/wireless; pada sebagian ROM, kekuatan sinyal WiFi tidak terbaca sehingga hanya tampil jenis koneksi."
         ));
 
-        // 6. Keamanan (6 entri)
+        // 6. Keamanan (5 entri)
         e.add(new Entry(
             GROUP_KEAMANAN,
             "Pusat Keamanan & Periksa Keamanan",
@@ -717,18 +564,17 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_KEAMANAN,
             "Tes Live Terpadu",
-            "Memeriksa 7 hal sekaligus di perangkat saat ini dan menampilkan hasil jujur tiap baris: Shizuku, Overlay, Akses Penggunaan, Akses Notifikasi, MediaProjection, Tangkap Audio, dan Tulis Penyimpanan.",
+            "Memeriksa 6 hal sekaligus di perangkat saat ini dan menampilkan hasil jujur tiap baris: Shizuku, Overlay, Akses Penggunaan, MediaProjection, Tangkap Audio, dan Tulis Penyimpanan.",
             "Buka Settings > Tes Live Terpadu > ketuk Jalankan Semua Tes. Ketuk tombol perbaikan di baris yang gagal untuk membuka pengaturan yang relevan. Hasil juga dicatat di Log.",
             "Untuk Tangkap Audio: MediaProjection aktif (nyalakan Sound Radar atau Rekam).",
             "Tidak ada hasil yang dipalsukan: status hanya Lolos, Gagal, Belum diuji, atau Tidak dapat diperiksa. MediaProjection yang belum aktif bukan kegagalan, hanya belum diuji."
         ));
 
-        // v2.16.0: tiga fitur baru (Mode View menggantikan entri lama di grup Alat)
         e.add(new Entry(
             GROUP_ALAT,
             "Nonaktifkan Batas Thermal (Shizuku)",
             "Menjalankan cmd thermalservice override-status 0 saat Game Mode aktif agar status thermal yang dilaporkan ke aplikasi menjadi normal, lalu memulihkannya dengan cmd thermalservice reset.",
-            "Buka Tools > kartu Nonaktifkan Batas Thermal (Shizuku) lalu nyalakan toggle (default mati). Diterapkan saat Game Mode aktif dan dipulihkan otomatis bila suhu mencapai 45°C, saat Game Mode berhenti, atau aplikasi ditutup.",
+            "Buka Settings > kartu Nonaktifkan Batas Thermal (Shizuku) lalu nyalakan toggle (default mati). Diterapkan saat Game Mode aktif dan dipulihkan otomatis bila suhu mencapai 45°C, saat Game Mode berhenti, atau aplikasi ditutup.",
             "Shizuku aktif dan berizin.",
             "Hanya mengubah status thermal yang dilaporkan ke aplikasi. Perangkat keras tetap melindungi diri dan tetap ada risiko panas berlebih bila dipakai lama. Sebagian ROM menolak perintah ini; kegagalan ditampilkan jujur di Log."
         ));
@@ -736,16 +582,16 @@ public final class FeatureGuide {
             GROUP_ALAT,
             "Bekukan Aplikasi Bawaan (Shizuku)",
             "Menampilkan aplikasi bawaan/promosi dari daftar kurasi yang benar-benar terpasang sebagai aplikasi sistem di HP ini, lalu membekukannya dengan pm suspend agar tidak berjalan di latar.",
-            "Buka Tools > kartu Bekukan Aplikasi Bawaan (Shizuku), ketuk Bekukan pada aplikasi yang dipilih, atau Cairkan Semua untuk memulihkan semuanya sekaligus.",
+            "Buka Settings > kartu Bekukan Aplikasi Bawaan (Shizuku), ketuk Bekukan pada aplikasi yang dipilih, atau Cairkan Semua untuk memulihkan semuanya sekaligus.",
             "Shizuku aktif dan berizin.",
             "Aplikasi yang dibekukan tidak bisa dibuka sampai dicairkan kembali dengan pm unsuspend. Hanya paket kurasi yang terpasang sebagai aplikasi bawaan yang ditampilkan; aplikasi sistem inti dan instalasi pengguna tidak pernah disentuh."
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
             "Pendingin Otomatis",
-            "Mengurangi beban perangkat secara bertahap saat suhu baterai naik selama Game Mode: tahap 1 membatasi kecerahan 60% dan refresh rate maks 90Hz, tahap 2 kecerahan 40%, refresh rate 60Hz, dan menghentikan hingga 3 aplikasi latar berat via Shizuku, tahap 3 pada 45°C memberi peringatan kuat dan memulihkan batas thermal.",
-            "Buka Tools > kartu Pendingin Otomatis, nyalakan toggle (default aktif), lalu pilih ambang mulai 40, 42, atau 44°C. Nilai kecerahan dan refresh rate asli dipulihkan otomatis saat suhu turun, Stop Booster, keluar game, atau aplikasi ditutup.",
-            "Izin Ubah Pengaturan Sistem untuk kecerahan/refresh rate; Shizuku opsional untuk menghentikan aplikasi latar.",
+            "Mengurangi beban perangkat secara bertahap saat suhu baterai naik selama Game Mode: tahap 1 membatasi refresh rate maks 90Hz, tahap 2 membatasi refresh rate 60Hz dan menghentikan hingga 3 aplikasi latar berat via Shizuku, tahap 3 pada 45°C memberi peringatan kuat dan memulihkan batas thermal.",
+            "Buka Settings > kartu Pendingin Otomatis, nyalakan toggle (default aktif), lalu pilih ambang mulai 40, 42, atau 44°C. Nilai refresh rate asli dipulihkan otomatis saat suhu turun, Stop Booster, keluar game, atau aplikasi ditutup.",
+            "Izin Ubah Pengaturan Sistem untuk refresh rate; Shizuku opsional untuk menghentikan aplikasi latar.",
             "Pendinginan perangkat lunak hanya mengurangi beban perangkat; tidak bisa mendinginkan perangkat keras secara langsung dan tidak ada kendali kipas di HP ini. Memakai histeresis turun 2°C agar pengaturan tidak naik-turun bergetar."
         ));
 

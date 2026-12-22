@@ -7,12 +7,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -41,7 +39,6 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.SpannableStringBuilder;
@@ -67,7 +64,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
@@ -77,7 +73,6 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -88,10 +83,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Floating overlay service v1.7:
+ * Floating overlay service:
  * - Tab tepi mengambang (tepi kanan, ~28dp x 90dp, teks 'GB' vertikal) -> slide-in panel samping (~280dp).
- * - Bubble FPS HUD (sudut kiri atas, bisa digeser, ketuk membuka panel samping yang sama).
- * - Crosshair overlay terpisah.
+ * - Crosshair, Mode View, dan Sound Radar overlay terpisah.
  * Murni overlay sistem di luar game (TIDAK menyuntik/mengubah APK game dan TIDAK membaca memori game).
  */
 public class OverlayService extends Service {
@@ -99,15 +93,9 @@ public class OverlayService extends Service {
     private static final String CH_ID = "game_booster_overlay";
     private static final int NOTIF_ID = 101;
     private static final String PLAY_STORE_PKG = "com.android.vending";
-    public static final int MIN_BRIGHT = 10;
-    public static final int MAX_BRIGHT = 255;
-    public static final String PREF_BRIGHT_FULL_LOCK = "bright_full_lock";
 
-    public static final String ACTION_HUD_ON = "com.tiiezhu.gamebooster.HUD_ON";
-    public static final String ACTION_HUD_OFF = "com.tiiezhu.gamebooster.HUD_OFF";
     public static final String ACTION_ASSISTANT_ON = "com.tiiezhu.gamebooster.ASSISTANT_ON";
     public static final String ACTION_ASSISTANT_OFF = "com.tiiezhu.gamebooster.ASSISTANT_OFF";
-    public static final String ACTION_HUD_ASSISTANT_ON = "com.tiiezhu.gamebooster.HUD_ASSISTANT_ON";
     public static final String ACTION_CROSSHAIR_ON = "com.tiiezhu.gamebooster.CROSSHAIR_ON";
     public static final String ACTION_CROSSHAIR_OFF = "com.tiiezhu.gamebooster.CROSSHAIR_OFF";
     public static final String ACTION_CROSSHAIR_UPDATE = "com.tiiezhu.gamebooster.CROSSHAIR_UPDATE";
@@ -128,8 +116,8 @@ public class OverlayService extends Service {
     public static final String EXTRA_PROJECTION_DATA = "mp_data";
     public static final String EXTRA_RADAR_SENSITIVITY = "radar_sens";
     public static final String EXTRA_GAME_PKG = "ipad_game_pkg";
+    public static final String EXTRA_REASSERT_AFTER_LAUNCH = "reassert_after_launch";
 
-    public static volatile boolean hudRunning = false;
     public static volatile boolean assistantRunning = false;
     public static volatile boolean crosshairRunning = false;
     public static volatile boolean crosshairEditMode = false;
@@ -184,25 +172,22 @@ public class OverlayService extends Service {
         public static final String PREF_LAST_PROFILE = "last_played_profile";
         public static final String PREF_ACTIVE_GAME = "booster_active_game";
         public static final String PREF_EDGE_TAB_Y = "edge_tab_y";
-        public static final String PREF_MINIMAL_MODE = "minimal_mode_enabled";
 
         public static final int EDGE_TAB_WIDTH_DP = 28;
         public static final int EDGE_TAB_HEIGHT_DP = 90;
         public static final int SIDE_PANEL_WIDTH_DP = 280;
-        public static final int DEFAULT_HUD_X = 24;
-        public static final int DEFAULT_HUD_Y = 140;
+        public static final long REASSERT_DELAY_1_MS = 1500L;
+        public static final long REASSERT_DELAY_2_MS = 4000L;
         public static final int FPS_SPARKLINE_MAX = 120;
         public static final String EDGE_TAB_LABEL = "G\nB";
 
         public static final String BTN_QUICK_BOOST = "Boost Cepat";
         public static final String BTN_CROSSHAIR = "Crosshair";
-        public static final String BTN_HUD_FPS = "HUD FPS";
         public static final String BTN_VIEW_MODE = "Mode View";
         public static final String BTN_SOUND_RADAR = "Sound Radar";
         public static final String BTN_SCREENSHOT = "Tangkap Layar";
         public static final String BTN_OPEN_APP = "Buka LingXuan";
         public static final String BTN_STOP_BOOSTER = "Stop Booster";
-        public static final String BTN_MINIMAL = "Mode Minimalis";
         public static final String BTN_COLLAPSE = "Ciutkan";
         public static final String BTN_CLOSE = "Tutup";
         public static final String BTN_HOME_ASSISTANT_ON = "Aktifkan Asisten Game";
@@ -213,10 +198,10 @@ public class OverlayService extends Service {
         public static final String HONEST_OVERLAY_NOTE =
             "Overlay di luar game: TIDAK menyuntik/mengubah APK game dan TIDAK membaca memori game.";
         public static final String[] MAIN_BOOST_STEPS = new String[] {
-            "Terapkan Profil", "Jalankan BOOST", "Nyalakan Game Mode", "Nyalakan Overlay FPS & Asisten", "Buka Game"
+            "Terapkan Profil", "Jalankan BOOST", "Nyalakan Game Mode", "Nyalakan Asisten Game", "Buka Game"
         };
 
-        /** Tab tepi / bubble tertutup: FLAG_NOT_FOCUSABLE (jangan blokir sentuhan game). Panel terbuka: fokus aktif. */
+        /** Tab tepi tertutup: FLAG_NOT_FOCUSABLE (jangan blokir sentuhan game). Panel terbuka: fokus aktif. */
         public static int computeWindowFlags(boolean expanded, int flagNotFocusable,
                                              int flagNotTouchModal, int flagKeepScreenOn) {
             return expanded
@@ -240,23 +225,6 @@ public class OverlayService extends Service {
             int max = Math.max(0, screenHeight - tabHeight);
             if (y < 0) return 0;
             return Math.min(y, max);
-        }
-
-        public static int resolveEffectiveBrightness(boolean brightFullLocked, int requestedBright) {
-            int clamped = Math.max(MIN_BRIGHT, Math.min(MAX_BRIGHT, requestedBright));
-            return brightFullLocked ? MAX_BRIGHT : clamped;
-        }
-
-        public static int[] clampHudPosition(int x, int y, int screenW, int screenH, int bubbleW, int bubbleH) {
-            if (screenW <= 0 || screenH <= 0) {
-                return new int[] { x < 0 ? DEFAULT_HUD_X : x, y < 0 ? DEFAULT_HUD_Y : y };
-            }
-            int maxX = Math.max(0, screenW - Math.max(1, bubbleW));
-            int maxY = Math.max(0, screenH - Math.max(1, bubbleH));
-            if (x < 0 || y < 0 || x > maxX || y > maxY) {
-                return new int[] { Math.min(DEFAULT_HUD_X, maxX), Math.min(DEFAULT_HUD_Y, maxY) };
-            }
-            return new int[] { x, y };
         }
 
         public static String formatLastPlayed(String gameName, String profileLabel) {
@@ -487,7 +455,7 @@ public class OverlayService extends Service {
         }
     }
 
-    /** Reuse inti penerapan profil (refresh rate, game driver, animasi, brightness) untuk MainActivity & Otomatisasi. */
+    /** Reuse inti penerapan profil (refresh rate, game driver, animasi) untuk MainActivity & panel. */
     public static List<String> applyProfileCoreSync(Context ctx, Games.Profile p, String gamePkg) {
         List<String> lines = new ArrayList<String>();
         boolean canWriteSys = Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(ctx);
@@ -562,8 +530,6 @@ public class OverlayService extends Service {
             }
         }
 
-        int effBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(ctx), p.brightness);
-        lines.add(applyBrightnessManualSync(ctx, effBright, false));
         return lines;
     }
 
@@ -643,13 +609,65 @@ public class OverlayService extends Service {
         }
     }
 
-    /** Nyalakan Game Mode otomatis untuk Jadwal Game Mode (brightness lock + blokir update, tanpa DND). */
+    /** Matikan rotasi otomatis untuk Game Mode dan simpan nilai sebelumnya sekali. */
+    public static String disableAutoRotateForGameModeSync(Context ctx) {
+        if (ctx == null) return "";
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(ctx)) {
+            return "[GAGAL] Kunci rotasi otomatis: butuh izin WRITE_SETTINGS";
+        }
+        SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
+        try {
+            ContentResolver cr = ctx.getContentResolver();
+            if (!prefs.getBoolean("gm_saved_rot", false)) {
+                int prevRot = Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 1);
+                prefs.edit()
+                    .putInt("gm_prev_rot", prevRot)
+                    .putBoolean("gm_saved_rot", true)
+                    .commit();
+            }
+            Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
+            return "[OK] Auto-rotate dimatikan untuk Game Mode.";
+        } catch (Exception e) {
+            return "[GAGAL] Matikan auto-rotate: " + e.getMessage();
+        }
+    }
+
+    /** Pemulihan legacy satu kali bila user update dari v2.21 dengan gm_saved_sys=true. */
+    public static String restoreLegacyBrightnessOnceSync(Context ctx) {
+        if (ctx == null) return null;
+        SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("gm_saved_sys", false)) return null;
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(ctx)) {
+            return "[INFO] Pemulihan legacy kecerahan v2.21 tertunda: butuh izin WRITE_SETTINGS.";
+        }
+        try {
+            int prevMode = prefs.getInt("gm_prev_bmode", Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
+            int prevBright = prefs.getInt("gm_prev_bval", 150);
+            int prevRot = prefs.getInt("gm_prev_rot", 1);
+            ContentResolver cr = ctx.getContentResolver();
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, prevMode);
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prevBright);
+            Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, prevRot);
+            prefs.edit()
+                .remove("gm_saved_sys")
+                .remove("gm_prev_bmode")
+                .remove("gm_prev_bval")
+                .remove("gm_prev_rot")
+                .commit();
+            return "[OK] Pemulihan legacy satu kali: kecerahan (" + prevBright + "/255, mode=" + prevMode
+                + ") & rotasi otomatis dikembalikan ke pengaturan sebelum update.";
+        } catch (Exception e) {
+            return "[GAGAL] Pemulihan legacy kecerahan: " + e.getMessage();
+        }
+    }
+
+    /** Nyalakan Game Mode (auto-rotate OFF + blokir update, tanpa kecerahan/DND), dipakai QS Tile. */
     public static List<String> enableGameModeAutoSync(Context ctx) {
         List<String> lines = new ArrayList<String>();
         SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-        int targetBright = PanelSpec.resolveEffectiveBrightness(
-            isBrightFullLocked(prefs), prefs.getInt("gm_target_bright", 255));
-        lines.add(applyBrightnessManualSync(ctx, targetBright, true));
+        String legacyMsg = restoreLegacyBrightnessOnceSync(ctx);
+        if (legacyMsg != null) lines.add(legacyMsg);
+        lines.add(disableAutoRotateForGameModeSync(ctx));
         if (prefs.getBoolean(Automation.DataSaver.PREF_ENABLED, true)) {
             setBackgroundDataBlockedSync(ctx, true, lines);
         } else {
@@ -659,10 +677,9 @@ public class OverlayService extends Service {
         if (!thermalLines.isEmpty()) lines.addAll(thermalLines);
         prefs.edit()
             .putBoolean("gm_active", true)
-            .putBoolean(Automation.Schedule.PREF_TRIGGERED, true)
             .apply();
         BoostTileService.requestListeningState(ctx);
-        lines.add("[OK] Jadwal Game Mode: Game Mode menyala otomatis (blokir update + brightness lock).");
+        lines.add("[OK] Game Mode menyala (rotasi terkunci + blokir update).");
         return lines;
     }
 
@@ -678,22 +695,21 @@ public class OverlayService extends Service {
         List<String> bypassRestore = BypassCharging.restoreSync(ctx, "Stop Booster");
         if (!bypassRestore.isEmpty()) lines.addAll(bypassRestore);
 
-        if (prefs.getBoolean("gm_saved_sys", false)) {
+        String legacyMsg = restoreLegacyBrightnessOnceSync(ctx);
+        if (legacyMsg != null) lines.add(legacyMsg);
+
+        if (prefs.getBoolean("gm_saved_rot", false)) {
             if (Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(ctx)) {
                 try {
-                    int prevMode = prefs.getInt("gm_prev_bmode", Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
-                    int prevBright = prefs.getInt("gm_prev_bval", 150);
                     int prevRot = prefs.getInt("gm_prev_rot", 1);
-                    ContentResolver cr = ctx.getContentResolver();
-                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, prevMode);
-                    Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prevBright);
-                    Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, prevRot);
-                    lines.add("[OK] Brightness (" + prevBright + "/255, mode=" + prevMode + ") & auto-rotate dikembalikan ke semula.");
+                    Settings.System.putInt(ctx.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, prevRot);
+                    lines.add("[OK] Auto-rotate dikembalikan ke semula.");
+                    prefs.edit().remove("gm_saved_rot").remove("gm_prev_rot").commit();
                 } catch (Exception e) {
-                    lines.add("[GAGAL] Kembalikan brightness/rotasi: " + e.getMessage());
+                    lines.add("[GAGAL] Kembalikan auto-rotate: " + e.getMessage());
                 }
             } else {
-                lines.add("[GAGAL] Tidak bisa kembalikan brightness/rotasi (izin WRITE_SETTINGS dicabut).");
+                lines.add("[GAGAL] Tidak bisa kembalikan auto-rotate (izin WRITE_SETTINGS dicabut).");
             }
         }
 
@@ -746,229 +762,24 @@ public class OverlayService extends Service {
 
         prefs.edit()
             .putBoolean("gm_active", false)
-            .putBoolean(PREF_BRIGHT_FULL_LOCK, false)
-            .putBoolean("gm_saved_sys", false)
             .putBoolean("gm_saved_sync", false)
             .putBoolean(Automation.DataSaver.PREF_APPLIED, false)
-            .putBoolean(Automation.Schedule.PREF_TRIGGERED, false)
             .putString(PanelSpec.PREF_ACTIVE_GAME, "")
             .commit();
-        AutoProfileEval evalAfterGm = evaluateAutoProfilesSync(ctx, SysStats.readBattery(ctx), SysStats.isPowerSaveMode(ctx));
-        if (evalAfterGm.changed && evalAfterGm.lines != null) {
-            lines.addAll(evalAfterGm.lines);
-        }
         BoostTileService.requestListeningState(ctx);
         lines.add("[OK] Game Mode dimatikan & status booster dihentikan.");
         return lines;
     }
 
-    // Evaluasi terpusat prioritas profil otomatis: Hemat sistem (No. 88) > Hemat <20% (No. 13) > Performa charging (No. 50).
-    private static final Object AUTO_PROFILE_LOCK = new Object();
-
-    public static final class AutoProfileEval {
-        public final boolean changed;
-        public final String summary;
-        public final List<String> lines;
-        public AutoProfileEval(boolean changed, String summary, List<String> lines) {
-            this.changed = changed;
-            this.summary = summary;
-            this.lines = lines;
-        }
-    }
-
-    public static AutoProfileEval evaluateAutoProfilesSync(Context ctx, SysStats.BatteryInfo bat, boolean sysPowerSaveOn) {
-        if (ctx == null) return new AutoProfileEval(false, null, null);
-        synchronized (AUTO_PROFILE_LOCK) {
-            SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-            boolean sysPsEnabled = prefs.getBoolean(Automation.SystemPowerSave.PREF_ENABLED, false);
-            boolean autoBatEnabled = prefs.getBoolean(Automation.BatteryAuto.PREF_ENABLED, false);
-            boolean autoBatTriggered = prefs.getBoolean(Automation.BatteryAuto.PREF_TRIGGERED, false);
-            boolean chargePerfEnabled = prefs.getBoolean(Automation.ChargingPerf.PREF_ENABLED, false);
-            boolean gmActive = prefs.getBoolean("gm_active", false);
-            int batPct = bat != null ? bat.levelPct : -1;
-            boolean charging = bat != null && bat.charging;
-
-            int prevReason = prefs.getInt(Automation.ProfilePriority.PREF_ACTIVE_REASON,
-                Automation.ProfilePriority.REASON_NONE);
-            if (prevReason == Automation.ProfilePriority.REASON_NONE && autoBatTriggered) {
-                prevReason = Automation.ProfilePriority.REASON_LOW_BATTERY;
-                String legacyPrev = prefs.getString(Automation.BatteryAuto.PREF_PREV_PROFILE, "seimbang");
-                prefs.edit()
-                    .putInt(Automation.ProfilePriority.PREF_ACTIVE_REASON, prevReason)
-                    .putString(Automation.ProfilePriority.PREF_BASE_PROFILE, legacyPrev)
-                    .apply();
-            }
-
-            int nextReason = Automation.ProfilePriority.resolveReason(
-                sysPsEnabled, sysPowerSaveOn, autoBatEnabled, autoBatTriggered,
-                chargePerfEnabled, gmActive, charging, batPct);
-            if (nextReason == prevReason) {
-                return new AutoProfileEval(false, null, null);
-            }
-
-            long tEnd = prefs.getLong(GameStats.Tournament.PREF_END_MS, 0L);
-            boolean tourneyOn = prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-                && GameStats.Tournament.isActive(tEnd, System.currentTimeMillis());
-            if (tourneyOn && nextReason == Automation.ProfilePriority.REASON_CHARGING_PERF) {
-                return new AutoProfileEval(false, null, null);
-            }
-
-            String lastPkg = prefs.getString(PanelSpec.PREF_LAST_PKG, Games.LIST[1].pkg);
-            List<String> lines = new ArrayList<String>();
-            boolean keepLowBatFlag = autoBatEnabled && (
-                nextReason == Automation.ProfilePriority.REASON_LOW_BATTERY
-                || (autoBatTriggered && !(charging && batPct > Automation.BatteryAuto.RECOVER_THRESHOLD_PCT))
-                || (gmActive && batPct >= 0 && batPct < Automation.BatteryAuto.LOW_THRESHOLD_PCT)
-            );
-
-            if (nextReason != Automation.ProfilePriority.REASON_NONE) {
-                String baseId = (prevReason == Automation.ProfilePriority.REASON_NONE)
-                    ? prefs.getString("active_profile", "seimbang")
-                    : prefs.getString(Automation.ProfilePriority.PREF_BASE_PROFILE, "seimbang");
-                Games.Profile baseProf = CustomProfiles.profileById(prefs, baseId);
-                String targetId = Automation.ProfilePriority.targetProfileId(nextReason);
-                Games.Profile target = CustomProfiles.profileById(prefs, targetId);
-
-                int targetBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), target.brightness);
-                prefs.edit()
-                    .putString(Automation.ProfilePriority.PREF_BASE_PROFILE, baseProf.id)
-                    .putInt(Automation.ProfilePriority.PREF_ACTIVE_REASON, nextReason)
-                    .putBoolean(Automation.BatteryAuto.PREF_TRIGGERED, keepLowBatFlag)
-                    .putString(Automation.BatteryAuto.PREF_PREV_PROFILE, baseProf.id)
-                    .putBoolean(Automation.ChargingPerf.PREF_TRIGGERED,
-                        nextReason == Automation.ProfilePriority.REASON_CHARGING_PERF)
-                    .putString(Automation.ChargingPerf.PREF_PREV_PROFILE, baseProf.id)
-                    .putBoolean(Automation.SystemPowerSave.PREF_TRIGGERED,
-                        nextReason == Automation.ProfilePriority.REASON_SYS_POWER_SAVE)
-                    .putString(Automation.SystemPowerSave.PREF_PREV_PROFILE, baseProf.id)
-                    .putString("active_profile", target.id)
-                    .putInt("gm_target_bright", targetBright)
-                    .apply();
-
-                lines.addAll(applyProfileCoreSync(ctx, target, lastPkg));
-                String summary;
-                if (nextReason == Automation.ProfilePriority.REASON_SYS_POWER_SAVE) {
-                    summary = "Mode hemat sistem Android aktif, profil pindah ke Hemat (sebelumnya " + baseProf.label + ")";
-                    lines.add("[OK] " + summary + ".");
-                } else if (nextReason == Automation.ProfilePriority.REASON_LOW_BATTERY) {
-                    summary = Automation.BatteryAuto.BANNER_TEXT + (batPct >= 0 ? (" (" + batPct + "%)") : "");
-                    lines.add("[INFO] " + summary);
-                    Automation.postBatteryAutoNotification(ctx, batPct);
-                } else {
-                    summary = "Charger tersambung saat Game Mode aktif, profil pindah ke Kompetisi (sebelumnya " + baseProf.label + ")";
-                    lines.add("[OK] " + summary + ".");
-                }
-                return new AutoProfileEval(true, summary, lines);
-            } else {
-                String baseId = prefs.getString(Automation.ProfilePriority.PREF_BASE_PROFILE, "seimbang");
-                Games.Profile baseProf = CustomProfiles.profileById(prefs, baseId);
-                int baseBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), baseProf.brightness);
-                prefs.edit()
-                    .putInt(Automation.ProfilePriority.PREF_ACTIVE_REASON, Automation.ProfilePriority.REASON_NONE)
-                    .putBoolean(Automation.BatteryAuto.PREF_TRIGGERED, false)
-                    .putBoolean(Automation.ChargingPerf.PREF_TRIGGERED, false)
-                    .putBoolean(Automation.SystemPowerSave.PREF_TRIGGERED, false)
-                    .putString("active_profile", baseProf.id)
-                    .putInt("gm_target_bright", baseBright)
-                    .apply();
-
-                lines.addAll(applyProfileCoreSync(ctx, baseProf, lastPkg));
-                String summary;
-                if (prevReason == Automation.ProfilePriority.REASON_SYS_POWER_SAVE) {
-                    summary = "Mode hemat sistem Android mati, profil dipulihkan ke " + baseProf.label;
-                } else if (prevReason == Automation.ProfilePriority.REASON_LOW_BATTERY) {
-                    summary = "Baterai di atas 25% saat charging, profil dikembalikan ke " + baseProf.label;
-                } else {
-                    summary = "Charger dicabut atau Game Mode selesai, profil dipulihkan ke " + baseProf.label;
-                }
-                lines.add("[OK] " + summary + ".");
-                return new AutoProfileEval(true, summary, lines);
-            }
-        }
-    }
-
-    public static boolean isBrightFullLocked(Context ctx) {
-        if (ctx == null) return false;
-        return isBrightFullLocked(ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE));
-    }
-
-    public static boolean isBrightFullLocked(SharedPreferences prefs) {
-        return prefs != null && prefs.getBoolean(PREF_BRIGHT_FULL_LOCK, false);
-    }
-
-    public static void setBrightFullLock(Context ctx, boolean locked) {
-        if (ctx == null) return;
-        ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(PREF_BRIGHT_FULL_LOCK, locked)
-            .commit();
-    }
-
-    /** Reuse simpan/kembalikan brightness Game Mode (dipakai MainActivity & slider panel samping). */
-    public static String applyBrightnessManualSync(Context ctx, int targetBright, boolean alsoDisableRotate) {
-        int val = CrosshairView.clamp(targetBright, MIN_BRIGHT, MAX_BRIGHT);
-        SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-        prefs.edit().putInt("gm_target_bright", val).commit();
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(ctx)) {
-            return "[GAGAL] Brightness (" + val + "/255): butuh izin WRITE_SETTINGS";
-        }
-        try {
-            ContentResolver cr = ctx.getContentResolver();
-            if (!prefs.getBoolean("gm_saved_sys", false)) {
-                int prevMode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, 1);
-                int prevBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 150);
-                int prevRot = Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 1);
-                prefs.edit()
-                    .putInt("gm_prev_bmode", prevMode)
-                    .putInt("gm_prev_bval", prevBright)
-                    .putInt("gm_prev_rot", prevRot)
-                    .putBoolean("gm_saved_sys", true)
-                    .commit();
-            }
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
-                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, val);
-            int readBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);
-            int readMode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, -1);
-            if (readBright != val || readMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
-                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-                Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, val);
-                readBright = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1);
-                readMode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, -1);
-            }
-            boolean exactOk = (readBright == val && readMode == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-            String readInfo = (readBright >= 0 ? (readBright + "/255") : "tidak terbaca")
-                + (readMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL ? (", mode=" + readMode) : "");
-            if (alsoDisableRotate) {
-                Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0);
-                if (exactOk) {
-                    return "[OK] Brightness dikunci manual " + val + "/255 (terbaca " + readInfo + ") + auto-rotate mati.";
-                }
-                return "[INFO] Brightness diminta " + val + "/255 (terbaca " + readInfo + ") + auto-rotate mati.";
-            }
-            if (exactOk) {
-                return "[OK] Brightness dikunci manual " + val + "/255 (terbaca " + readInfo + ").";
-            }
-            return "[INFO] Brightness diminta " + val + "/255 (terbaca " + readInfo + ").";
-        } catch (Exception e) {
-            return "[GAGAL] Atur brightness: " + e.getMessage();
-        }
-    }
-
     private WindowManager wm;
-    private TextView hudView;
-    private WindowManager.LayoutParams hudLp;
     private TextView edgeTabView;
     private WindowManager.LayoutParams edgeTabLp;
     private FrameLayout sidePanelRoot;
     private LinearLayout sidePanelCard;
     private WindowManager.LayoutParams sidePanelLp;
-    private TextView panelTitle, panelClockView, panelStatsView, panelFeedbackView, panelBrightLabel, panelRecordStatusView;
-    private TextView panelNotifFilterView;
+    private TextView panelTitle, panelClockView, panelStatsView, panelFeedbackView, panelRecordStatusView;
     private SparklineView panelFpsSparkline;
-    private SeekBar panelBrightSeek;
-    private Button quickBoostBtn, crosshairToggleBtn, hudToggleBtn, viewModeToggleBtn, radarToggleBtn, screenshotBtn, recordToggleBtn, openAppBtn, stopBoosterBtn, ipadRestorePanelBtn, restoreAllPanelBtn, minimalToggleBtn;
+    private Button quickBoostBtn, crosshairToggleBtn, viewModeToggleBtn, radarToggleBtn, screenshotBtn, recordToggleBtn, openAppBtn, stopBoosterBtn, ipadRestorePanelBtn, restoreAllPanelBtn;
     private LinearLayout panelProfilesBox;
     private final List<Button> panelProfileBtns = new ArrayList<Button>();
     private final List<String> panelProfileIds = new ArrayList<String>();
@@ -985,47 +796,19 @@ public class OverlayService extends Service {
     private Handler handler;
     private final SysStats.CpuSampler cpuSampler = new SysStats.CpuSampler();
     private final SparklineView.History fpsHistory = new SparklineView.History(PanelSpec.FPS_SPARKLINE_MAX);
-    private final Automation.FpsDropMonitor fpsDropMonitor = new Automation.FpsDropMonitor();
     private static final Object SESSION_LOCK = new Object();
-    private static final Object AUTO_JUNK_LOCK = new Object();
-    private static volatile boolean autoJunkBusy = false;
     private static volatile long sSessionFpsSum = 0;
     private static volatile long sSessionFpsCount = 0;
     private static volatile float sSessionMaxTempC = -1f;
-    private static volatile long lastLowRamBoostMs = 0L;
-    private static volatile boolean lowRamBoostBusy = false;
     private volatile boolean coolerBusy = false;
     private volatile boolean thermalSafetyBusy = false;
     private String coolerHudLine = "";
-    private String fpsDropHudLine = "";
-    private long fpsDropHudUntilMs = 0L;
-    private String lowRamHudLine = "";
-    private long lowRamHudUntilMs = 0L;
-    // v2.13.0: pengingat 100% (No. 99), suhu beku (No. 128), status thermal (No. 98), guard pulih-crash (No. 103)
-    private String fullChargeHudLine = "";
-    private long fullChargeHudUntilMs = 0L;
     private float frozenTempC = -1f;
     private int lastThermalStatus = SysStats.Thermal.UNSUPPORTED;
     private final Automation.CrashRecovery.Guard crashGuard = new Automation.CrashRecovery.Guard();
-    // v2.15.0: status koneksi (No. 119), badge filter notifikasi (No. 101), pengikut penghemat data (No. 106)
     private SysStats.ConnStatus.Status lastConnStatus = null;
-    private String notifFilterHudLine = "";
-    private long notifFilterHudUntilMs = 0L;
-    private volatile boolean sysDataSaverBusy = false;
-    private volatile boolean autoBatBusy = false;
-    private volatile boolean schedBusy = false;
     private volatile boolean restoreAllBusy = false;
     private volatile boolean profileApplyBusy = false;
-    private volatile boolean autoBoostBusy = false;
-    private volatile String lastObservedFgPkg = "";
-    private volatile long lastAutoBoostTriggerMs = 0L;
-    private int assistantTickCount = 0;
-    private boolean powerSaveReceiverRegistered = false;
-    private final BroadcastReceiver powerSaveReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            checkAutoProfiles(SysStats.readBattery(OverlayService.this));
-        }
-    };
 
     private volatile boolean quickBoostBusy = false;
     private volatile boolean screenshotBusy = false;
@@ -1059,6 +842,12 @@ public class OverlayService extends Service {
                 stopIpadWatch();
                 stopSelfIfIdle();
                 return;
+            }
+            if (!panelExpanded && wp.getBoolean("gm_active", false)) {
+                SysStats.BatteryInfo batWatch = SysStats.readBattery(OverlayService.this);
+                checkBypassChargingReminder(batWatch);
+                checkBypassChargeControl(batWatch, true);
+                checkThermalAndAutoCooler(batWatch, true);
             }
             final String pkg = ipadWatchPkg;
             final String cmd = IpadView.Spec.buildForegroundCheckCmd(pkg);
@@ -1118,7 +907,6 @@ public class OverlayService extends Service {
                                             .putBoolean(GameStats.Tournament.PREF_ACTIVE, false)
                                             .putLong(GameStats.Tournament.PREF_END_MS, 0)
                                             .putString("active_profile", prev.id)
-                                            .putInt("gm_target_bright", prev.brightness)
                                             .apply();
                                         recordLog("[OK] Pulih Crash (1/5): Mode Turnamen diakhiri, profil kembali ke " + prev.label + ".");
                                     } else {
@@ -1308,7 +1096,7 @@ public class OverlayService extends Service {
 
     private final Choreographer.FrameCallback frameCb = new Choreographer.FrameCallback() {
         @Override public void doFrame(long frameTimeNanos) {
-            if (!hudRunning && !panelExpanded) {
+            if (!panelExpanded) {
                 samplingActive = false;
                 return;
             }
@@ -1327,7 +1115,7 @@ public class OverlayService extends Service {
 
     private final Runnable refreshTask = new Runnable() {
         @Override public void run() {
-            if (!hudRunning && !panelExpanded) {
+            if (!panelExpanded) {
                 samplingActive = false;
                 return;
             }
@@ -1350,8 +1138,6 @@ public class OverlayService extends Service {
             }
 
             String cpuStr = cpu >= 0 ? (cpu + "%") : (cpu == -2 ? "..." : "-");
-            // v2.13.0 (No. 128): suhu hanya segar saat Game Mode aktif; di luar itu pakai nilai beku.
-            // v2.13.0 (No. 98): status thermal sistem dibaca tiap 3 detik (murah, satu panggilan binder).
             boolean gmNow = getSharedPreferences("gamebooster", MODE_PRIVATE).getBoolean("gm_active", false);
             if (gmNow && bat.tempC >= 0f) frozenTempC = bat.tempC;
             String tempStr = SysStats.TempGate.formatDisplayTemp(gmNow, bat.tempC, frozenTempC);
@@ -1361,27 +1147,12 @@ public class OverlayService extends Service {
             int thermalStatus = lastThermalStatus;
             String pingStr = lastPingMs >= 0 ? (lastPingMs + "ms") : "-";
 
-            long nowMs = System.currentTimeMillis();
             if (currentFps > 0 || lastMeasuredFps >= 0) {
                 int fpsSample = Math.max(0, currentFps);
                 fpsHistory.push(fpsSample);
                 if (panelFpsSparkline != null && panelExpanded) {
                     panelFpsSparkline.addSample(fpsSample);
                 }
-                if (hudRunning && lastMeasuredFps >= 0) {
-                    SharedPreferences p = getSharedPreferences("gamebooster", MODE_PRIVATE);
-                    boolean alertOn = p.getBoolean(Automation.FpsDropMonitor.PREF_ENABLED, true);
-                    int thr = Automation.FpsDropMonitor.clampThreshold(
-                        p.getInt(Automation.FpsDropMonitor.PREF_THRESHOLD, Automation.FpsDropMonitor.DEFAULT_THRESHOLD));
-                    String dropMsg = fpsDropMonitor.onSample(fpsSample, alertOn, thr, nowMs);
-                    if (dropMsg != null) {
-                        fpsDropHudLine = Automation.FpsDropMonitor.formatShortHudAlert(thr);
-                        fpsDropHudUntilMs = nowMs + 5000L;
-                        recordLog("[PERINGATAN] " + dropMsg);
-                        setPanelFeedback(dropMsg);
-                    }
-                }
-                // Akumulasi statistik sesi (FPS dan suhu maks) selama sesi aktif.
                 SharedPreferences sessPrefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
                 if (sessPrefs.getLong(GameStats.PREF_SESSION_START_MS, 0) > 0) {
                     synchronized (SESSION_LOCK) {
@@ -1393,106 +1164,11 @@ public class OverlayService extends Service {
                     }
                 }
             }
-            // Boost otomatis saat Game Mode aktif dan RAM bebas < 500 MB (cooldown 5 menit).
-            SharedPreferences autoPrefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-            if (!lowRamBoostBusy && GameStats.LowRamAuto.shouldTrigger(gmNow, ram.availMb, lastLowRamBoostMs, nowMs)) {
-                lowRamBoostBusy = true;
-                lastLowRamBoostMs = nowMs;
-                final String currentGamePkg = autoPrefs.getString(PanelSpec.PREF_LAST_PKG, "");
-                final long availSnap = ram.availMb;
-                new Thread(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            String res = runQuickBoostSync(OverlayService.this, currentGamePkg);
-                            recordLog("[AUTO-RAM] RAM bebas " + availSnap + " MB: " + res);
-                            if (handler != null) {
-                                handler.post(new Runnable() {
-                                    @Override public void run() {
-                                        lowRamHudLine = "Auto-boost RAM (" + availSnap + "MB)";
-                                        lowRamHudUntilMs = System.currentTimeMillis() + 5000L;
-                                        setPanelFeedback("RAM menipis (" + availSnap + " MB): auto-boost selesai");
-                                    }
-                                });
-                            }
-                        } finally {
-                            lowRamBoostBusy = false;
-                        }
-                    }
-                }).start();
-            }
 
             int pingColor = GameStats.PingColor.colorFor(GameStats.PingColor.level(lastPingMs));
-            // v2.15.0 (No. 117): warna FPS seperti warna ping; (No. 120) Mode Minimalis hanya angka FPS.
             int fpsColor = GameStats.FpsColor.colorForFps(currentFps);
-            boolean minimalMode = autoPrefs.getBoolean(PanelSpec.PREF_MINIMAL_MODE, false);
-            // v2.15.0 (No. 101): badge HUD saat aplikasi yang diizinkan mengirim notifikasi (10 detik).
-            long lastAllowedMs = autoPrefs.getLong(GameNotificationListener.NotifFilter.PREF_LAST_ALLOWED_MS, 0L);
-            String lastAllowedApp = autoPrefs.getString(GameNotificationListener.NotifFilter.PREF_LAST_ALLOWED_APP, "");
-            if (lastAllowedMs > 0L && lastAllowedApp != null && !lastAllowedApp.isEmpty()
-                && (nowMs - lastAllowedMs) < 10_000L) {
-                notifFilterHudLine = "Notif: " + lastAllowedApp;
-                notifFilterHudUntilMs = lastAllowedMs + 10_000L;
-            }
-            if (hudView != null && hudRunning) {
-                SpannableStringBuilder hudSb = new SpannableStringBuilder();
-                int fpsStart = hudSb.length();
-                hudSb.append("FPS ").append(String.valueOf(currentFps));
-                hudSb.setSpan(new ForegroundColorSpan(fpsColor), fpsStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (!minimalMode) {
-                hudSb.append(" | CPU ").append(cpuStr).append("\n")
-                    .append("RAM ").append(String.valueOf(ram.usedMb))
-                    .append("/").append(String.valueOf(ram.totalMb)).append("MB\n")
-                    .append(tempStr).append(" | ");
-                int pStart = hudSb.length();
-                hudSb.append("Ping ").append(pingStr);
-                hudSb.setSpan(new ForegroundColorSpan(pingColor), pStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (nowMs < fpsDropHudUntilMs && !fpsDropHudLine.isEmpty()) {
-                    int fStart = hudSb.length();
-                    hudSb.append("\n").append(fpsDropHudLine);
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.STATUS_DANGER), fStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                if (nowMs < lowRamHudUntilMs && !lowRamHudLine.isEmpty()) {
-                    int rStart = hudSb.length();
-                    hudSb.append("\n").append(lowRamHudLine);
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.ACCENT_GLOW), rStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                // v2.13.0 (No. 98): segmen status thermal sistem di HUD.
-                int thStart = hudSb.length();
-                hudSb.append("\n").append(SysStats.Thermal.formatHudSegment(thermalStatus));
-                hudSb.setSpan(new ForegroundColorSpan(SysStats.Thermal.colorForStatus(thermalStatus)), thStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                // v2.15.0 (No. 119): segmen status koneksi di HUD (tanpa izin baru).
-                if (lastConnStatus != null) {
-                    hudSb.append("\n").append(SysStats.ConnStatus.formatShortHud(lastConnStatus));
-                }
-                // v2.13.0 (No. 99): catatan pengingat 100% di HUD (8 detik).
-                if (nowMs < fullChargeHudUntilMs && !fullChargeHudLine.isEmpty()) {
-                    int cStart = hudSb.length();
-                    hudSb.append("\n").append(fullChargeHudLine);
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.ACCENT_GLOW), cStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                // v2.15.0 (No. 101): badge notifikasi yang lolos filter (10 detik).
-                if (nowMs < notifFilterHudUntilMs && !notifFilterHudLine.isEmpty()) {
-                    int nStart = hudSb.length();
-                    hudSb.append("\n").append(notifFilterHudLine);
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.ACCENT_GLOW), nStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                if (screenRecordingRunning) {
-                    int recStart = hudSb.length();
-                    hudSb.append("\nREC ").append(GameplayRecorder.Spec.formatDurationMmSs(gameplayRecorder.getElapsedMs()));
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.STATUS_DANGER), recStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                if (coolerHudLine != null && !coolerHudLine.isEmpty()) {
-                    int clStart = hudSb.length();
-                    hudSb.append("\n").append(coolerHudLine);
-                    hudSb.setSpan(new ForegroundColorSpan(ThemeSpec.ACCENT_GLOW), clStart, hudSb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                } // akhir blok Mode Minimalis (No. 120): hanya FPS bila aktif
-                hudView.setTextColor(ThemeSpec.TEXT);
-                hudView.setText(hudSb);
-            }
             if (panelStatsView != null && panelExpanded) {
                 SpannableStringBuilder psb = new SpannableStringBuilder();
-                // v2.15.0 (No. 117): angka FPS berwarna seperti di HUD.
                 int pfStart = psb.length();
                 psb.append("FPS: ").append(String.valueOf(currentFps));
                 psb.setSpan(new ForegroundColorSpan(fpsColor), pfStart, psb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -1504,11 +1180,9 @@ public class OverlayService extends Service {
                 int pStart = psb.length();
                 psb.append("Ping: ").append(pingStr);
                 psb.setSpan(new ForegroundColorSpan(pingColor), pStart, psb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                // v2.13.0 (No. 98): status thermal sistem di panel samping.
                 int tpStart = psb.length();
                 psb.append("\n").append(SysStats.Thermal.formatPanelSegment(thermalStatus, thermalStatus >= 0));
                 psb.setSpan(new ForegroundColorSpan(SysStats.Thermal.colorForStatus(thermalStatus)), tpStart, psb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                // v2.15.0 (No. 119): status koneksi di panel samping.
                 if (lastConnStatus != null) {
                     psb.append("\nKoneksi: ").append(SysStats.ConnStatus.formatStatus(lastConnStatus));
                 }
@@ -1525,16 +1199,8 @@ public class OverlayService extends Service {
             }
             checkBypassChargingReminder(bat);
             checkBypassChargeControl(bat, gmNow);
-            checkFullChargeReminder(bat);
             checkThermalAndAutoCooler(bat, gmNow);
-            checkAutoProfiles(bat);
-            if (tick % 3 == 0) checkAutoBoostExternal();
-            if (tick % 5 == 1) checkGameModeSchedule();
-            if (tick % 15 == 2) checkAutoJunkSchedule();
-            // v2.15.0 (No. 119): segarkan status koneksi tiap 5 detik (tanpa izin baru).
             if (tick % 5 == 2) lastConnStatus = SysStats.ConnStatus.read();
-            // v2.15.0 (No. 106): evaluasi pengikut Penghemat Data sistem tiap 30 detik.
-            if (tick % 30 == 5) checkSystemDataSaver();
             if (handler != null) handler.postDelayed(this, 1000);
         }
     };
@@ -1589,21 +1255,6 @@ public class OverlayService extends Service {
                 }
             }
         }).start();
-    }
-
-    // v2.13.0 (No. 99): pengingat cabut charger saat baterai 100% (sekali per sesi pengisian;
-    // state sekali-per-sesi dibagi dengan MainActivity lewat Automation.FullChargeReminder).
-    private void checkFullChargeReminder(SysStats.BatteryInfo bat) {
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        boolean enabled = prefs.getBoolean(Automation.FullChargeReminder.PREF_ENABLED, true);
-        boolean gmActive = prefs.getBoolean("gm_active", false);
-        if (Automation.FullChargeReminder.checkAndMarkOnce(enabled, gmActive, bat.charging, bat.levelPct)) {
-            Automation.postFullChargeNotification(this);
-            recordLog("[INFO] " + Automation.FullChargeReminder.MESSAGE);
-            fullChargeHudLine = Automation.FullChargeReminder.HUD_SHORT;
-            fullChargeHudUntilMs = System.currentTimeMillis() + 8000L;
-            setPanelFeedback(Automation.FullChargeReminder.MESSAGE);
-        }
     }
 
     private void checkThermalAndAutoCooler(final SysStats.BatteryInfo bat, final boolean gmNow) {
@@ -1674,322 +1325,12 @@ public class OverlayService extends Service {
         }
     }
 
-    private void checkAutoProfiles(final SysStats.BatteryInfo bat) {
-        if (autoBatBusy) return;
-        autoBatBusy = true;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    boolean sysPsOn = SysStats.isPowerSaveMode(OverlayService.this);
-                    final AutoProfileEval ev = evaluateAutoProfilesSync(OverlayService.this, bat, sysPsOn);
-                    if (ev.changed) {
-                        if (ev.lines != null) {
-                            for (String l : ev.lines) recordLog(l);
-                        }
-                        if (handler != null) {
-                            handler.post(new Runnable() {
-                                @Override public void run() {
-                                    if (ev.summary != null) setPanelFeedback(ev.summary);
-                                    refreshPanelControls();
-                                }
-                            });
-                        }
-                    }
-                } finally {
-                    autoBatBusy = false;
-                }
-            }
-        }).start();
-    }
-
-    // Poll UsageStats ringan saat hanya tab tepi asisten yang aktif (tanpa HUD/panel).
-    private final Runnable assistantAutoBoostTask = new Runnable() {
-        @Override public void run() {
-            if (!assistantRunning || samplingActive) return;
-            assistantTickCount++;
-            checkAutoBoostExternal();
-            if (assistantTickCount % 5 == 0) checkAutoJunkSchedule();
-            if (handler != null && assistantRunning && !samplingActive) {
-                handler.postDelayed(this, 3000L);
-            }
-        }
-    };
-
-    private void checkAutoBoostExternal() {
-        if (autoBoostBusy) return;
-        final SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        if (!prefs.getBoolean(Automation.AutoBoost.PREF_ENABLED, false)) {
-            lastObservedFgPkg = "";
-            return;
-        }
-        autoBoostBusy = true;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    boolean enabled = prefs.getBoolean(Automation.AutoBoost.PREF_ENABLED, false);
-                    boolean permGranted = SysStats.hasUsageStatsPermission(OverlayService.this);
-                    if (!enabled || !permGranted) return;
-
-                    String fgPkg = SysStats.queryForegroundPackage(OverlayService.this, 10_000L);
-                    if (fgPkg == null || fgPkg.isEmpty()) return;
-
-                    String prevFg = lastObservedFgPkg;
-                    lastObservedFgPkg = fgPkg;
-
-                    boolean gmActive = prefs.getBoolean("gm_active", false);
-                    final Games.Game game = GameStats.CustomGames.findGameByPkg(prefs, fgPkg);
-                    long nowMs = System.currentTimeMillis();
-                    if (!Automation.AutoBoost.shouldTrigger(
-                            enabled, permGranted, gmActive, fgPkg, prevFg, game != null, lastAutoBoostTriggerMs, nowMs)) {
-                        return;
-                    }
-                    lastAutoBoostTriggerMs = nowMs;
-                    runAutoBoostChainSync(game, nowMs);
-                } finally {
-                    autoBoostBusy = false;
-                }
-            }
-        }).start();
-    }
-
-    private void runAutoBoostChainSync(final Games.Game g, long startMs) {
-        if (g == null) return;
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        String perGame = prefs.getString("game_prof_" + g.pkg, null);
-        String profId = perGame != null ? perGame : prefs.getString("active_profile", "seimbang");
-        Games.Profile prof = CustomProfiles.profileById(prefs, profId);
-
-        recordLog("[AUTO-BOOST] Game terdeteksi di foreground: " + g.name + " (" + g.pkg + "), profil " + prof.label);
-        setBrightFullLock(this, true);
-        List<String> profLines = applyProfileSync(this, prof, g.pkg);
-        for (String l : profLines) recordLog(l);
-
-        String boostRes = runQuickBoostSync(this, g.pkg);
-        recordLog("[AUTO-BOOST] " + boostRes);
-
-        recordLog(applyBrightnessManualSync(this, 255, true));
-        if (prefs.getBoolean(Automation.DataSaver.PREF_ENABLED, true)) {
-            List<String> dataLines = new ArrayList<String>();
-            setBackgroundDataBlockedSync(this, true, dataLines);
-            for (String l : dataLines) recordLog(l);
-        }
-        List<String> thermalLines = Automation.ThermalOverride.applyIfEnabledSync(this);
-        for (String tl : thermalLines) recordLog(tl);
-        String volMsg = applyMediaVolumeForGameSync(this, g.pkg, g.name);
-        if (volMsg != null && !volMsg.isEmpty()) recordLog(volMsg);
-
-        prefs.edit()
-            .putBoolean("gm_active", true)
-            .putString(PanelSpec.PREF_LAST_GAME, g.name)
-            .putString(PanelSpec.PREF_LAST_PKG, g.pkg)
-            .putString(PanelSpec.PREF_LAST_PROFILE, prof.label)
-            .putString(PanelSpec.PREF_ACTIVE_GAME, g.name)
-            .putLong(GameStats.PREF_SESSION_START_MS, startMs)
-            .putString(GameStats.PREF_SESSION_PKG, g.pkg)
-            .putString(GameStats.PREF_SESSION_PROFILE, prof.label)
-            .putLong(GameStats.lastPlayedKey(g.pkg), startMs)
-            .apply();
-
-        final String feedback = "Auto-Boost aktif di " + g.name;
-        recordLog("[OK] " + feedback + ".");
-        if (handler != null) {
-            handler.post(new Runnable() {
-                @Override public void run() {
-                    if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(OverlayService.this)) {
-                        showHudBubble();
-                        showEdgeTab();
-                        scheduleHudVerify();
-                    }
-                    refreshPanelControls();
-                    updateNotification();
-                    setPanelFeedback(feedback);
-                    Toast.makeText(OverlayService.this, feedback, Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-    }
-
-    private void checkGameModeSchedule() {
-        if (schedBusy) return;
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        boolean enabled = prefs.getBoolean(Automation.Schedule.PREF_ENABLED, false);
-        boolean wasTriggered = prefs.getBoolean(Automation.Schedule.PREF_TRIGGERED, false);
-        if (!enabled && !wasTriggered) return;
-        int startMin = prefs.getInt(Automation.Schedule.PREF_START_MIN, Automation.Schedule.DEFAULT_START_MIN);
-        int endMin = prefs.getInt(Automation.Schedule.PREF_END_MIN, Automation.Schedule.DEFAULT_END_MIN);
-        int daysMask = prefs.getInt(Automation.Schedule.PREF_DAYS_MASK, Automation.Schedule.DEFAULT_DAYS_MASK);
-        boolean gmActive = prefs.getBoolean("gm_active", false);
-        Calendar cal = Calendar.getInstance();
-        int day0Sun = cal.get(Calendar.DAY_OF_WEEK) - 1;
-        int nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-        boolean inWindow = Automation.Schedule.isWithinSchedule(enabled, startMin, endMin, daysMask, day0Sun, nowMin);
-        final int action = Automation.Schedule.evaluate(enabled, inWindow, wasTriggered, gmActive);
-        if (action == Automation.Schedule.ACTION_NONE) return;
-        schedBusy = true;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    if (action == Automation.Schedule.ACTION_AUTO_ENABLE) {
-                        List<String> lines = enableGameModeAutoSync(OverlayService.this);
-                        for (String l : lines) recordLog(l);
-                        if (handler != null) {
-                            handler.post(new Runnable() {
-                                @Override public void run() {
-                                    setPanelFeedback("Jadwal tiba — Game Mode aktif otomatis");
-                                    refreshPanelControls();
-                                }
-                            });
-                        }
-                    } else if (action == Automation.Schedule.ACTION_AUTO_DISABLE) {
-                        List<String> lines = restoreGameModeSync(OverlayService.this);
-                        for (String l : lines) recordLog(l);
-                        recordLog("[OK] Jadwal Game Mode selesai — Game Mode dimatikan otomatis.");
-                        if (handler != null) {
-                            handler.post(new Runnable() {
-                                @Override public void run() {
-                                    setPanelFeedback("Jadwal selesai — Game Mode dimatikan otomatis");
-                                    refreshPanelControls();
-                                }
-                            });
-                        }
-                    }
-                } finally {
-                    schedBusy = false;
-                }
-            }
-        }).start();
-    }
-
-    // Evaluasi jadwal bersihkan sampah otomatis (No. 63) bersama antara Dashboard dan OverlayService.
-    public static String evaluateAutoJunkScheduleSync(Context ctx) {
-        if (ctx == null) return null;
-        synchronized (AUTO_JUNK_LOCK) {
-            SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
-            boolean enabled = prefs.getBoolean(Automation.AutoJunkSchedule.PREF_ENABLED, false);
-            if (!enabled) return null;
-            int schedMin = prefs.getInt(Automation.AutoJunkSchedule.PREF_TIME_MIN,
-                Automation.AutoJunkSchedule.DEFAULT_TIME_MIN);
-            int daysMask = prefs.getInt(Automation.AutoJunkSchedule.PREF_DAYS_MASK,
-                Automation.AutoJunkSchedule.DEFAULT_DAYS_MASK);
-            String lastDate = prefs.getString(Automation.AutoJunkSchedule.PREF_LAST_RUN_DATE, "");
-            Calendar cal = Calendar.getInstance();
-            int day0Sun = cal.get(Calendar.DAY_OF_WEEK) - 1;
-            int nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-            String today = Automation.AutoJunkSchedule.formatDateKey(
-                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
-            if (!Automation.AutoJunkSchedule.shouldRun(enabled, daysMask, schedMin, day0Sun, nowMin, lastDate, today)) {
-                return null;
-            }
-            prefs.edit().putString(Automation.AutoJunkSchedule.PREF_LAST_RUN_DATE, today).apply();
-            if (!ShizukuHelper.isGranted()) {
-                String res = "dilewati (Shizuku tidak aktif)";
-                prefs.edit().putString(Automation.AutoJunkSchedule.PREF_LAST_RESULT, res).apply();
-                String logLine = "[INFO] Jadwal Bersihkan Sampah (" + today + "): " + res + ".";
-                recordLog(logLine);
-                return logLine;
-            }
-            long freeBefore = SysStats.readFreeStorageMb();
-            ShizukuHelper.Result r = ShizukuHelper.exec("pm trim-caches 999999999999", 10000);
-            long freeAfter = SysStats.readFreeStorageMb();
-            long delta = (freeBefore >= 0 && freeAfter >= 0) ? Math.max(0L, freeAfter - freeBefore) : 0L;
-            String resSummary;
-            String logLine;
-            if (r.ok) {
-                resSummary = "+" + delta + " MB dibebaskan";
-                logLine = "[OK] Jadwal Bersihkan Sampah (" + today + "): pm trim-caches selesai, "
-                    + "storage bebas " + freeBefore + " MB -> " + freeAfter + " MB (+" + delta + " MB).";
-            } else {
-                resSummary = "gagal (" + r.summary() + ")";
-                logLine = "[GAGAL] Jadwal Bersihkan Sampah (" + today + "): pm trim-caches " + r.summary() + ".";
-            }
-            prefs.edit().putString(Automation.AutoJunkSchedule.PREF_LAST_RESULT, resSummary).apply();
-            recordLog(logLine);
-            return logLine;
-        }
-    }
-
-    private void checkAutoJunkSchedule() {
-        if (autoJunkBusy) return;
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        if (!prefs.getBoolean(Automation.AutoJunkSchedule.PREF_ENABLED, false)) return;
-        autoJunkBusy = true;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    final String line = evaluateAutoJunkScheduleSync(OverlayService.this);
-                    if (line != null && handler != null) {
-                        handler.post(new Runnable() {
-                            @Override public void run() {
-                                setPanelFeedback("Jadwal bersihkan sampah dijalankan");
-                            }
-                        });
-                    }
-                } finally {
-                    autoJunkBusy = false;
-                }
-            }
-        }).start();
-    }
-
-    // v2.15.0 (No. 106): evaluasi pengikut Penghemat Data sistem di thread latar.
-    private void checkSystemDataSaver() {
-        if (sysDataSaverBusy) return;
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        if (!prefs.getBoolean(Automation.SystemDataSaver.PREF_ENABLED, true)) return;
-        sysDataSaverBusy = true;
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    final String line = Automation.SystemDataSaver.evaluateAndApplySync(OverlayService.this);
-                    if (line != null) recordLog(line);
-                } finally {
-                    sysDataSaverBusy = false;
-                }
-            }
-        }).start();
-    }
-
-    // Buka WhatsApp atau Discord via launch intent paket tanpa mengirim pesan otomatis (No. 68).
-    private void launchChatShortcut(String pkg, String label) {
-        try {
-            PackageManager pm = getPackageManager();
-            Intent launch = pm != null ? pm.getLaunchIntentForPackage(pkg) : null;
-            if (launch == null) {
-                String missing = NetworkTools.ChatShortcuts.notInstalledMessage(label);
-                recordLog("[INFO] Panel chat: " + missing + " (" + pkg + ").");
-                setPanelFeedback(missing);
-                Toast.makeText(OverlayService.this, missing, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(launch);
-            recordLog("[OK] Panel chat: membuka " + label + " (" + pkg + ").");
-            closeSidePanel();
-        } catch (Exception e) {
-            String missing = NetworkTools.ChatShortcuts.notInstalledMessage(label);
-            recordLog("[GAGAL] Panel chat " + label + ": " + e.getMessage());
-            setPanelFeedback(missing);
-            Toast.makeText(OverlayService.this, missing, Toast.LENGTH_SHORT).show();
-        }
-    }
-
     @Override
     public void onCreate() {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         handler = new Handler(Looper.getMainLooper());
         Strings.setLang(Strings.loadLang(getSharedPreferences("gamebooster", MODE_PRIVATE)));
-        if (!powerSaveReceiverRegistered) {
-            try {
-                IntentFilter psf = new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
-                if (Build.VERSION.SDK_INT >= 33) {
-                    registerReceiver(powerSaveReceiver, psf, Context.RECEIVER_NOT_EXPORTED);
-                } else {
-                    registerReceiver(powerSaveReceiver, psf);
-                }
-                powerSaveReceiverRegistered = true;
-            } catch (Exception ignored) {}
-        }
         startForegroundCompat();
     }
 
@@ -2005,14 +1346,13 @@ public class OverlayService extends Service {
         String title;
         if (screenRecordingRunning) title = "Merekam layar (" + GameplayRecorder.Spec.formatDurationMmSs(gameplayRecorder.getElapsedMs()) + ")";
         else if (viewModeRunning && soundRadarRunning) title = "Mode View + Sound Radar aktif";
-        else if (viewModeRunning) title = "Mode View + Overlay aktif";
-        else if (soundRadarRunning) title = "Sound Radar + Overlay aktif";
+        else if (viewModeRunning) title = "Mode View + Asisten Game aktif";
+        else if (soundRadarRunning) title = "Sound Radar + Asisten Game aktif";
         else if (ipadWatchRunning) title = "Mode iPad View + Asisten Game aktif";
-        else if (assistantRunning && hudRunning) title = "Asisten Game + HUD FPS aktif";
+        else if (assistantRunning && crosshairRunning) title = "Asisten Game + Crosshair aktif";
         else if (assistantRunning) title = "Asisten Game (Tab Tepi) aktif";
-        else if (hudRunning && crosshairRunning) title = "LingXuan HUD + Crosshair aktif";
         else if (crosshairRunning) title = "LingXuan Crosshair aktif";
-        else title = "LingXuan HUD FPS aktif";
+        else title = "LingXuan Asisten Game aktif";
 
         Notification.Builder nb = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CH_ID)
@@ -2100,20 +1440,11 @@ public class OverlayService extends Service {
         return getResources().getDisplayMetrics().heightPixels;
     }
 
-    private boolean isPointInsideView(View v, float rawX, float rawY) {
-        if (v == null || v.getVisibility() != View.VISIBLE) return false;
-        int[] loc = new int[2];
-        v.getLocationOnScreen(loc);
-        return rawX >= loc[0] && rawX <= loc[0] + v.getWidth()
-            && rawY >= loc[1] && rawY <= loc[1] + v.getHeight();
-    }
-
     private void ensureLiveSampling() {
-        if (!hudRunning && !panelExpanded) {
+        if (!panelExpanded) {
             stopLiveSampling();
             return;
         }
-        if (handler != null) handler.removeCallbacks(assistantAutoBoostTask);
         if (samplingActive) return;
         samplingActive = true;
         frameCount = 0;
@@ -2126,12 +1457,9 @@ public class OverlayService extends Service {
 
     private void stopLiveSampling() {
         samplingActive = false;
+        lastMeasuredFps = -1;
         if (handler != null) handler.removeCallbacks(refreshTask);
         try { Choreographer.getInstance().removeFrameCallback(frameCb); } catch (Exception ignored) {}
-        if (assistantRunning && handler != null) {
-            handler.removeCallbacks(assistantAutoBoostTask);
-            handler.postDelayed(assistantAutoBoostTask, 3000L);
-        }
     }
 
     private void setPanelFeedback(String msg) {
@@ -2143,8 +1471,6 @@ public class OverlayService extends Service {
             panelFeedbackView.setText(msg);
         }
     }
-
-    private boolean updatingPanelSeek = false;
 
     private void refreshPanelControls() {
         SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
@@ -2158,20 +1484,6 @@ public class OverlayService extends Service {
                 crosshairRunning ? ThemeSpec.SURFACE_RAISED : ThemeSpec.CARD,
                 crosshairRunning ? ThemeSpec.ACCENT : ThemeSpec.HAIRLINE,
                 crosshairRunning ? ThemeSpec.ACCENT_GLOW : ThemeSpec.TEXT);
-        }
-        if (hudToggleBtn != null) {
-            hudToggleBtn.setText(PanelSpec.BTN_HUD_FPS + ": " + (hudRunning ? "Aktif" : "Mati"));
-            styleMiniBtn(hudToggleBtn,
-                hudRunning ? ThemeSpec.SURFACE_RAISED : ThemeSpec.CARD,
-                hudRunning ? ThemeSpec.ACCENT : ThemeSpec.HAIRLINE,
-                hudRunning ? ThemeSpec.ACCENT_GLOW : ThemeSpec.TEXT);
-        }
-        if (panelBrightLabel != null && panelBrightSeek != null) {
-            int val = CrosshairView.clamp(prefs.getInt("gm_target_bright", 255), MIN_BRIGHT, MAX_BRIGHT);
-            panelBrightLabel.setText("Brightness: " + val + "/255");
-            updatingPanelSeek = true;
-            panelBrightSeek.setProgress(val - MIN_BRIGHT);
-            updatingPanelSeek = false;
         }
         if (viewModeToggleBtn != null) {
             viewModeToggleBtn.setText(PanelSpec.BTN_VIEW_MODE + ": " + (viewModeRunning ? "Aktif" : "Mati"));
@@ -2190,47 +1502,8 @@ public class OverlayService extends Service {
         if (ipadRestorePanelBtn != null) {
             ipadRestorePanelBtn.setVisibility(IpadView.isActive(this) ? View.VISIBLE : View.GONE);
         }
-        // v2.15.0 (No. 120): label tombol Mode Minimalis mengikuti status.
-        if (minimalToggleBtn != null) {
-            boolean minimalOn = prefs.getBoolean(PanelSpec.PREF_MINIMAL_MODE, false);
-            minimalToggleBtn.setText(PanelSpec.BTN_MINIMAL + ": " + (minimalOn ? "Aktif" : "Mati"));
-            styleMiniBtn(minimalToggleBtn,
-                minimalOn ? ThemeSpec.SURFACE_RAISED : ThemeSpec.CARD,
-                minimalOn ? ThemeSpec.ACCENT : ThemeSpec.HAIRLINE,
-                minimalOn ? ThemeSpec.ACCENT_GLOW : ThemeSpec.TEXT);
-        }
         refreshRecordPanelUi();
         rebuildPanelProfileButtons();
-        refreshPanelNotifFilterUi();
-    }
-
-    // v2.15.0 (No. 101): isi bagian Notifikasi Masuk di panel (maks 5 entri yang lolos filter).
-    private void refreshPanelNotifFilterUi() {
-        if (panelNotifFilterView == null) return;
-        SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        java.util.Set<String> allowed = prefs.getStringSet(
-            GameNotificationListener.NotifFilter.PREF_ALLOWED_PKGS, null);
-        if (allowed == null || allowed.isEmpty()) {
-            panelNotifFilterView.setText(GameNotificationListener.NotifFilter.EMPTY_ALLOWED);
-            return;
-        }
-        java.util.List<GameNotificationListener.Spec.Entry> entries =
-            GameNotificationListener.loadHistory(this);
-        java.util.List<GameNotificationListener.Spec.Entry> shown =
-            GameNotificationListener.NotifFilter.filterEntries(entries, allowed);
-        if (shown.isEmpty()) {
-            panelNotifFilterView.setText(GameNotificationListener.NotifFilter.EMPTY_NO_ENTRY);
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-        int count = 0;
-        for (GameNotificationListener.Spec.Entry e : shown) {
-            if (count >= 5) break;
-            if (count > 0) sb.append("\n");
-            sb.append(GameNotificationListener.Spec.formatEntry(e));
-            count++;
-        }
-        panelNotifFilterView.setText(sb.toString());
     }
 
     private void refreshRecordPanelUi() {
@@ -2669,10 +1942,8 @@ public class OverlayService extends Service {
             return;
         }
         profileApplyBusy = true;
-        int panelBright = PanelSpec.resolveEffectiveBrightness(isBrightFullLocked(prefs), target.brightness);
         prefs.edit()
             .putString("active_profile", target.id)
-            .putInt("gm_target_bright", panelBright)
             .apply();
         refreshPanelControls();
         setPanelFeedback("Menerapkan profil " + target.label + "...");
@@ -2720,7 +1991,6 @@ public class OverlayService extends Service {
                             .putBoolean(GameStats.Tournament.PREF_ACTIVE, false)
                             .putLong(GameStats.Tournament.PREF_END_MS, 0)
                             .putString("active_profile", prev.id)
-                            .putInt("gm_target_bright", prev.brightness)
                             .apply();
                         recordLog("[OK] Pulihkan Semua (1/5): Mode Turnamen diakhiri, profil kembali ke " + prev.label + ".");
                     } else {
@@ -2783,12 +2053,29 @@ public class OverlayService extends Service {
 
     // ==================== 1. TAB TEPI (COLLAPSED) ====================
 
+    private boolean isEdgeTabAttached() {
+        if (edgeTabView == null) return false;
+        if (Build.VERSION.SDK_INT >= 19 && !edgeTabView.isAttachedToWindow()) return false;
+        return edgeTabView.getWindowToken() != null;
+    }
+
     private void showEdgeTab() {
         if (wm == null) return;
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            assistantRunning = false;
+            return;
+        }
         assistantRunning = true;
         if (edgeTabView != null) {
-            if (!panelExpanded) edgeTabView.setVisibility(View.VISIBLE);
-            return;
+            if (!isEdgeTabAttached() || edgeTabLp == null) {
+                TextView stale = edgeTabView;
+                edgeTabView = null;
+                edgeTabLp = null;
+                try { wm.removeView(stale); } catch (Exception ignored) {}
+            } else {
+                if (!panelExpanded) edgeTabView.setVisibility(View.VISIBLE);
+                return;
+            }
         }
 
         edgeTabView = new TextView(this);
@@ -2877,10 +2164,6 @@ public class OverlayService extends Service {
         try {
             wm.addView(edgeTabView, edgeTabLp);
             if (panelExpanded) edgeTabView.setVisibility(View.GONE);
-            if (!samplingActive && handler != null) {
-                handler.removeCallbacks(assistantAutoBoostTask);
-                handler.postDelayed(assistantAutoBoostTask, 3000L);
-            }
         } catch (Exception e) {
             edgeTabView = null;
             edgeTabLp = null;
@@ -2889,9 +2172,8 @@ public class OverlayService extends Service {
     }
 
     private void hideAssistant() {
+        cancelLaunchReassert();
         assistantRunning = false;
-        setBrightFullLock(this, false);
-        if (handler != null) handler.removeCallbacks(assistantAutoBoostTask);
         closeSidePanelImmediate();
         if (wm != null && edgeTabView != null) {
             try { wm.removeView(edgeTabView); } catch (Exception ignored) {}
@@ -2915,7 +2197,6 @@ public class OverlayService extends Service {
 
         sidePanelRoot = new FrameLayout(this) {
             private float downX, downY;
-            private boolean ignoreSwipe;
 
             @Override
             public boolean dispatchKeyEvent(KeyEvent event) {
@@ -2932,16 +2213,13 @@ public class OverlayService extends Service {
                     case MotionEvent.ACTION_DOWN:
                         downX = e.getRawX();
                         downY = e.getRawY();
-                        ignoreSwipe = isPointInsideView(panelBrightSeek, downX, downY);
                         break;
                     case MotionEvent.ACTION_MOVE:
-                        if (!ignoreSwipe) {
-                            float dx = e.getRawX() - downX;
-                            float dy = e.getRawY() - downY;
-                            if (dx > swipeClosePx && dx > Math.abs(dy) * 1.5f) {
-                                closeSidePanel();
-                                return true;
-                            }
+                        float dx = e.getRawX() - downX;
+                        float dy = e.getRawY() - downY;
+                        if (dx > swipeClosePx && dx > Math.abs(dy) * 1.5f) {
+                            closeSidePanel();
+                            return true;
                         }
                         break;
                 }
@@ -3176,23 +2454,9 @@ public class OverlayService extends Service {
             }
         });
 
-        LinearLayout toggleRow = new LinearLayout(this);
-        toggleRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trLp.setMargins(0, dp(ThemeSpec.SPACE_ITEM_DP), 0, 0);
-        toggleRow.setLayoutParams(trLp);
-        body.addView(toggleRow);
-
-        crosshairToggleBtn = new Button(this);
-        crosshairToggleBtn.setAllCaps(false);
+        crosshairToggleBtn = makeMiniBtn(body, PanelSpec.BTN_CROSSHAIR + ": Mati",
+            ThemeSpec.CARD, ThemeSpec.HAIRLINE, ThemeSpec.TEXT);
         crosshairToggleBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        crosshairToggleBtn.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        crosshairToggleBtn.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        crosshairToggleBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cLp.setMargins(0, 0, dp(4), 0);
-        crosshairToggleBtn.setLayoutParams(cLp);
         crosshairToggleBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (crosshairRunning) {
@@ -3206,34 +2470,6 @@ public class OverlayService extends Service {
                 updateNotification();
             }
         });
-        toggleRow.addView(crosshairToggleBtn);
-
-        hudToggleBtn = new Button(this);
-        hudToggleBtn.setAllCaps(false);
-        hudToggleBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        hudToggleBtn.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        hudToggleBtn.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        hudToggleBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        hLp.setMargins(dp(4), 0, 0, 0);
-        hudToggleBtn.setLayoutParams(hLp);
-        hudToggleBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (hudRunning) {
-                    hideHudBubble();
-                    recordLog("[OK] Panel in-game: HUD FPS dimatikan.");
-                } else {
-                    boolean ok = showHudBubble();
-                    if (ok) scheduleHudVerify();
-                    recordLog(ok
-                        ? "[OK] Panel in-game: HUD FPS dinyalakan."
-                        : "[GAGAL] Panel in-game: HUD FPS gagal dinyalakan.");
-                }
-                refreshPanelControls();
-                updateNotification();
-            }
-        });
-        toggleRow.addView(hudToggleBtn);
 
         // 3b. Toggle cepat Mode View (filter visual) + Sound Radar
         LinearLayout featureRow = new LinearLayout(this);
@@ -3320,135 +2556,7 @@ public class OverlayService extends Service {
         if (Build.VERSION.SDK_INT >= 21) panelRecordStatusView.setFontFeatureSettings("tnum");
         body.addView(panelRecordStatusView);
 
-        // 4. Slider Brightness (pakai logika Game Mode yang sudah ada)
-        LinearLayout brightBox = new LinearLayout(this);
-        brightBox.setOrientation(LinearLayout.VERTICAL);
-        brightBox.setPadding(dp(12), dp(8), dp(12), dp(8));
-        GradientDrawable bBg = new GradientDrawable();
-        bBg.setColor(ThemeSpec.SUB_ROW);
-        bBg.setCornerRadius(dp(ThemeSpec.CORNER_BTN_DP));
-        bBg.setStroke(Math.max(1, dp(1)), ThemeSpec.HAIRLINE);
-        brightBox.setBackground(bBg);
-        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bbLp.setMargins(0, dp(ThemeSpec.SPACE_ITEM_DP), 0, 0);
-        brightBox.setLayoutParams(bbLp);
-        body.addView(brightBox);
-
-        panelBrightLabel = new TextView(this);
-        panelBrightLabel.setText("Brightness: 255/255");
-        panelBrightLabel.setTextColor(ThemeSpec.TEXT);
-        panelBrightLabel.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        brightBox.addView(panelBrightLabel);
-
-        panelBrightSeek = new SeekBar(this);
-        panelBrightSeek.setMax(MAX_BRIGHT - MIN_BRIGHT);
-        panelBrightSeek.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        panelBrightSeek.setPadding(dp(4), dp(8), dp(4), dp(8));
-        if (Build.VERSION.SDK_INT >= 21) {
-            panelBrightSeek.setProgressTintList(ColorStateList.valueOf(LingXuanBackgroundView.Spec.ANTIQUE_GOLD));
-            panelBrightSeek.setThumbTintList(ColorStateList.valueOf(LingXuanBackgroundView.Spec.SOFT_GOLD_GLOW));
-            panelBrightSeek.setProgressBackgroundTintList(ColorStateList.valueOf(LingXuanBackgroundView.Spec.SMOKE));
-        }
-        panelBrightSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser || updatingPanelSeek) return;
-                int val = progress + MIN_BRIGHT;
-                panelBrightLabel.setText("Brightness: " + val + "/255");
-                getSharedPreferences("gamebooster", MODE_PRIVATE).edit()
-                    .putBoolean(PREF_BRIGHT_FULL_LOCK, false)
-                    .putInt("gm_target_bright", val)
-                    .apply();
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                int val = seekBar.getProgress() + MIN_BRIGHT;
-                setBrightFullLock(OverlayService.this, false);
-                String res = applyBrightnessManualSync(OverlayService.this, val, false);
-                recordLog("Panel in-game: " + res);
-                setPanelFeedback(res);
-                if (res.startsWith("[GAGAL]")) {
-                    Toast.makeText(OverlayService.this, res, Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
-        brightBox.addView(panelBrightSeek);
-
-        // 6b. Pintasan Chat (WhatsApp & Discord) — buka via launch intent paket tanpa kirim pesan otomatis (No. 68)
-        TextView chatHdr = new TextView(this);
-        chatHdr.setText(Strings.t(NetworkTools.ChatShortcuts.GROUP_LABEL));
-        chatHdr.setTextColor(ThemeSpec.TEXT_MUTED);
-        chatHdr.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        chatHdr.setPadding(dp(4), dp(ThemeSpec.SPACE_ITEM_DP), dp(4), dp(4));
-        body.addView(chatHdr);
-
-        LinearLayout chatRow = new LinearLayout(this);
-        chatRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams chatRowLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chatRowLp.setMargins(0, 0, 0, dp(ThemeSpec.SPACE_ITEM_DP));
-        chatRow.setLayoutParams(chatRowLp);
-        body.addView(chatRow);
-
-        Button waBtn = new Button(this);
-        waBtn.setText(NetworkTools.ChatShortcuts.WHATSAPP_LABEL);
-        waBtn.setAllCaps(false);
-        waBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        waBtn.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        waBtn.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        waBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        styleMiniBtn(waBtn, ThemeSpec.CARD, ThemeSpec.HAIRLINE, ThemeSpec.TEXT);
-        LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        waLp.setMargins(0, 0, dp(4), 0);
-        waBtn.setLayoutParams(waLp);
-        waBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                launchChatShortcut(NetworkTools.ChatShortcuts.WHATSAPP_PKG, NetworkTools.ChatShortcuts.WHATSAPP_LABEL);
-            }
-        });
-        chatRow.addView(waBtn);
-
-        Button dcBtn = new Button(this);
-        dcBtn.setText(NetworkTools.ChatShortcuts.DISCORD_LABEL);
-        dcBtn.setAllCaps(false);
-        dcBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        dcBtn.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        dcBtn.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        dcBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        styleMiniBtn(dcBtn, ThemeSpec.CARD, ThemeSpec.HAIRLINE, ThemeSpec.TEXT);
-        LinearLayout.LayoutParams dcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        dcLp.setMargins(dp(4), 0, 0, 0);
-        dcBtn.setLayoutParams(dcLp);
-        dcBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                launchChatShortcut(NetworkTools.ChatShortcuts.DISCORD_PKG, NetworkTools.ChatShortcuts.DISCORD_LABEL);
-            }
-        });
-        chatRow.addView(dcBtn);
-
-        // v2.15.0 6c. Notifikasi Masuk (Filter) (No. 101) — hanya app yang diizinkan di Pengaturan.
-        TextView notifFilterHdr = new TextView(this);
-        notifFilterHdr.setText(GameNotificationListener.NotifFilter.PANEL_TITLE);
-        notifFilterHdr.setTextColor(ThemeSpec.TEXT_MUTED);
-        notifFilterHdr.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        notifFilterHdr.setPadding(dp(4), dp(ThemeSpec.SPACE_ITEM_DP), dp(4), dp(4));
-        body.addView(notifFilterHdr);
-
-        panelNotifFilterView = new TextView(this);
-        panelNotifFilterView.setText(GameNotificationListener.NotifFilter.EMPTY_NO_ENTRY);
-        panelNotifFilterView.setTextColor(ThemeSpec.TEXT);
-        panelNotifFilterView.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        panelNotifFilterView.setPadding(dp(4), 0, dp(4), dp(4));
-        body.addView(panelNotifFilterView);
-
-        TextView notifFilterNote = new TextView(this);
-        notifFilterNote.setText(GameNotificationListener.NotifFilter.PANEL_NOTE);
-        notifFilterNote.setTextColor(ThemeSpec.TEXT_MUTED);
-        notifFilterNote.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        notifFilterNote.setPadding(dp(4), 0, dp(4), dp(ThemeSpec.SPACE_ITEM_DP));
-        body.addView(notifFilterNote);
-
-        // 7. Buka LingXuan + Stop Booster
+        // Buka LingXuan + Pulihkan Semua + Stop Booster
         openAppBtn = makeMiniBtn(body, PanelSpec.BTN_OPEN_APP,
             LingXuanBackgroundView.Spec.CHARCOAL,
             LingXuanBackgroundView.Spec.GOLD_BORDER,
@@ -3479,24 +2587,6 @@ public class OverlayService extends Service {
             LingXuanBackgroundView.Spec.ASH_WHITE);
         stopBoosterBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { runPanelStopBooster(); }
-        });
-
-        // v2.15.0 (No. 120): Mode Minimalis — HUD hanya menampilkan angka FPS.
-        minimalToggleBtn = makeMiniBtn(body, PanelSpec.BTN_MINIMAL,
-            ThemeSpec.CARD, ThemeSpec.HAIRLINE, ThemeSpec.TEXT);
-        minimalToggleBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-                boolean nowOn = !prefs.getBoolean(PanelSpec.PREF_MINIMAL_MODE, false);
-                prefs.edit().putBoolean(PanelSpec.PREF_MINIMAL_MODE, nowOn).apply();
-                recordLog("[OK] Mode Minimalis: " + (nowOn ? "Aktif" : "Nonaktif"));
-                refreshPanelControls();
-                if (nowOn) {
-                    closeSidePanel();
-                    Toast.makeText(OverlayService.this,
-                        "Mode Minimalis aktif: hanya FPS di layar", Toast.LENGTH_SHORT).show();
-                }
-            }
         });
 
         // Catatan jujur non-injeksi di footer panel (teks >= 11sp, kontras >= 4.5:1)
@@ -3562,7 +2652,7 @@ public class OverlayService extends Service {
         }
         panelExpanded = false;
         if (handler != null) handler.removeCallbacks(clockTask);
-        if (!hudRunning) stopLiveSampling();
+        stopLiveSampling();
         if (sidePanelCard == null || isPanelMotionDisabled()) {
             closeSidePanelImmediate();
             return;
@@ -3585,8 +2675,9 @@ public class OverlayService extends Service {
                     if (assistantRunning && edgeTabView != null) {
                         edgeTabView.setVisibility(View.VISIBLE);
                     }
-                    if (!hudRunning && !assistantRunning && !crosshairRunning && !panelExpanded
-                            && !viewModeRunning && !soundRadarRunning) {
+                    if (!assistantRunning && !crosshairRunning && !panelExpanded
+                            && !viewModeRunning && !soundRadarRunning && !ipadWatchRunning
+                            && !screenRecordingRunning && !radarCalibRunning) {
                         stopSelf();
                     }
                 }
@@ -3605,7 +2696,7 @@ public class OverlayService extends Service {
             edgeTabView.setVisibility(View.VISIBLE);
         }
         if (handler != null) handler.removeCallbacks(clockTask);
-        if (!hudRunning) stopLiveSampling();
+        stopLiveSampling();
     }
 
     private void clearSidePanelRefs() {
@@ -3617,227 +2708,69 @@ public class OverlayService extends Service {
         panelStatsView = null;
         panelFpsSparkline = null;
         panelFeedbackView = null;
-        panelBrightLabel = null;
-        panelBrightSeek = null;
         quickBoostBtn = null;
         crosshairToggleBtn = null;
-        hudToggleBtn = null;
         viewModeToggleBtn = null;
         radarToggleBtn = null;
         screenshotBtn = null;
+        recordToggleBtn = null;
+        panelRecordStatusView = null;
         openAppBtn = null;
         stopBoosterBtn = null;
         ipadRestorePanelBtn = null;
         restoreAllPanelBtn = null;
-        minimalToggleBtn = null;
-        panelNotifFilterView = null;
         panelProfilesBox = null;
         panelProfileBtns.clear();
         panelProfileIds.clear();
     }
 
-    // ==================== 3. BUBBLE HUD FPS (RINGAN, KETUK BUKA PANEL SAMPING) ====================
+    private boolean launchReassertPending = false;
 
-    private boolean hudWanted = false;
-    private boolean hudVerifyPending = false;
-
-    private final Runnable hudVerifyTask = new Runnable() {
+    private final Runnable launchReassertTask1 = new Runnable() {
         @Override public void run() {
-            hudVerifyPending = false;
-            if (!hudWanted) {
-                stopSelfIfIdle();
-                return;
-            }
-            if (!hudRunning || !isHudViewAttached()) {
-                boolean ok = showHudBubble();
-                recordLog(ok
-                    ? "[OK] Verifikasi HUD FPS (retry): HUD berhasil ditampilkan ulang."
-                    : "[GAGAL] Verifikasi HUD FPS (retry): HUD belum terpasang di layar.");
-            }
-            stopSelfIfIdle();
+            runLaunchReassert("1.5s", false);
         }
     };
 
-    private boolean isHudViewAttached() {
-        if (hudView == null) return false;
-        if (Build.VERSION.SDK_INT >= 19 && !hudView.isAttachedToWindow()) return false;
-        return hudView.getWindowToken() != null;
-    }
+    private final Runnable launchReassertTask2 = new Runnable() {
+        @Override public void run() {
+            runLaunchReassert("4.0s", true);
+        }
+    };
 
-    private void clampHudLayoutParams(WindowManager.LayoutParams lp, View v) {
-        if (lp == null) return;
-        DisplayMetrics dm = readRealDisplayMetrics();
-        int estW = (v != null && v.getWidth() > 0) ? v.getWidth() : dp(150);
-        int estH = (v != null && v.getHeight() > 0) ? v.getHeight() : dp(72);
-        int[] pos = PanelSpec.clampHudPosition(lp.x, lp.y, dm.widthPixels, dm.heightPixels, estW, estH);
-        lp.x = pos[0];
-        lp.y = pos[1];
-    }
-
-    private void scheduleHudVerify() {
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-            hudWanted = false;
-            hudVerifyPending = false;
+    private void runLaunchReassert(String tag, boolean isFinal) {
+        if (!launchReassertPending) {
+            if (isFinal) stopSelfIfIdle();
             return;
         }
-        hudWanted = true;
-        if (handler == null) return;
-        hudVerifyPending = true;
-        handler.removeCallbacks(hudVerifyTask);
-        handler.postDelayed(hudVerifyTask, 600L);
-    }
-
-    private void cancelHudVerify() {
-        hudWanted = false;
-        hudVerifyPending = false;
-        if (handler != null) handler.removeCallbacks(hudVerifyTask);
-    }
-
-    private boolean showHudBubble() {
-        if (wm == null) {
-            hudRunning = false;
-            recordLog("[GAGAL] HUD FPS: WindowManager tidak tersedia.");
-            return false;
+        showEdgeTab();
+        recordLog("[RE-ASSERT " + tag + "] TabAsisten=" + (assistantRunning ? "OK" : "GAGAL"));
+        refreshPanelControls();
+        if (isFinal) {
+            launchReassertPending = false;
+            stopSelfIfIdle();
         }
+    }
+
+    private void scheduleLaunchReassert() {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-            hudRunning = false;
-            recordLog("[GAGAL] HUD FPS: butuh izin tampil di atas aplikasi lain.");
-            return false;
+            cancelLaunchReassert();
+            return;
         }
-        if (hudView != null) {
-            if (!isHudViewAttached() || hudLp == null) {
-                TextView stale = hudView;
-                hudView = null;
-                hudLp = null;
-                try { wm.removeView(stale); } catch (Exception ignored) {}
-            } else {
-                hudView.setAlpha(1f);
-                hudView.setVisibility(View.VISIBLE);
-                clampHudLayoutParams(hudLp, hudView);
-                try {
-                    wm.updateViewLayout(hudView, hudLp);
-                    hudRunning = true;
-                    refreshPanelControls();
-                    ensureLiveSampling();
-                    return true;
-                } catch (Exception e) {
-                    recordLog("[GAGAL] Perbarui layout HUD FPS, membuat ulang: " + e.getMessage());
-                    TextView stale = hudView;
-                    hudView = null;
-                    hudLp = null;
-                    try { wm.removeView(stale); } catch (Exception ignored) {}
-                }
-            }
-        }
-
-        hudView = new TextView(this);
-        hudView.setText("FPS -- | CPU ...\nRAM ...\n--°C | Ping ...");
-        hudView.setTextColor(ThemeSpec.TEXT);
-        hudView.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        hudView.setTypeface(Typeface.MONOSPACE);
-        if (Build.VERSION.SDK_INT >= 21) hudView.setFontFeatureSettings("tnum");
-        hudView.setPadding(dp(12), dp(8), dp(12), dp(8));
-        hudView.setAlpha(1f);
-        hudView.setVisibility(View.VISIBLE);
-
-        GradientDrawable bubbleBg = new GradientDrawable();
-        bubbleBg.setColor(0xEB111111);
-        bubbleBg.setCornerRadius(dp(ThemeSpec.CORNER_BTN_DP));
-        bubbleBg.setStroke(Math.max(1, dp(1)), ThemeSpec.HAIRLINE);
-        hudView.setBackground(bubbleBg);
-
-        final int slop = Math.max(10, ViewConfiguration.get(this).getScaledTouchSlop());
-        hudView.setOnTouchListener(new View.OnTouchListener() {
-            private int startX, startY;
-            private float touchX, touchY;
-            private boolean dragged;
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                if (hudLp == null || hudView == null || wm == null) return false;
-                switch (e.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        startX = hudLp.x; startY = hudLp.y;
-                        touchX = e.getRawX(); touchY = e.getRawY();
-                        dragged = false;
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        int dx = (int) (e.getRawX() - touchX);
-                        int dy = (int) (e.getRawY() - touchY);
-                        if (Math.abs(dx) > slop || Math.abs(dy) > slop) dragged = true;
-                        if (dragged) {
-                            DisplayMetrics dm = readRealDisplayMetrics();
-                            int estW = hudView.getWidth() > 0 ? hudView.getWidth() : dp(150);
-                            int estH = hudView.getHeight() > 0 ? hudView.getHeight() : dp(72);
-                            int maxX = Math.max(0, dm.widthPixels - Math.max(1, estW));
-                            int maxY = Math.max(0, dm.heightPixels - Math.max(1, estH));
-                            hudLp.x = Math.max(0, Math.min(maxX, startX + dx));
-                            hudLp.y = Math.max(0, Math.min(maxY, startY + dy));
-                            try { wm.updateViewLayout(hudView, hudLp); } catch (Exception ignored) {}
-                        }
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        if (!dragged) {
-                            if (panelExpanded) closeSidePanel();
-                            else {
-                                // v2.15.0 (No. 120): ketuk chip minimalis membuka panel penuh dan mematikan mode minimalis.
-                                SharedPreferences hp = getSharedPreferences("gamebooster", MODE_PRIVATE);
-                                if (hp.getBoolean(PanelSpec.PREF_MINIMAL_MODE, false)) {
-                                    hp.edit().putBoolean(PanelSpec.PREF_MINIMAL_MODE, false).apply();
-                                }
-                                openSidePanel();
-                            }
-                        }
-                        return true;
-                }
-                return false;
-            }
-        });
-
-        hudLp = new WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            overlayWindowType(),
-            PanelSpec.computeWindowFlags(
-                false,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON),
-            PixelFormat.TRANSLUCENT);
-        hudLp.gravity = Gravity.TOP | Gravity.START;
-        hudLp.x = PanelSpec.DEFAULT_HUD_X;
-        hudLp.y = PanelSpec.DEFAULT_HUD_Y;
-        clampHudLayoutParams(hudLp, hudView);
-
-        try {
-            wm.addView(hudView, hudLp);
-            hudRunning = true;
-            fpsDropMonitor.reset();
-            fpsDropHudLine = "";
-            fpsDropHudUntilMs = 0L;
-            refreshPanelControls();
-            ensureLiveSampling();
-            return true;
-        } catch (Exception e) {
-            hudView = null;
-            hudLp = null;
-            hudRunning = false;
-            recordLog("[GAGAL] Tampilkan HUD FPS: " + e.getMessage());
-            return false;
-        }
+        if (handler == null) return;
+        launchReassertPending = true;
+        handler.removeCallbacks(launchReassertTask1);
+        handler.removeCallbacks(launchReassertTask2);
+        handler.postDelayed(launchReassertTask1, PanelSpec.REASSERT_DELAY_1_MS);
+        handler.postDelayed(launchReassertTask2, PanelSpec.REASSERT_DELAY_2_MS);
     }
 
-    private void hideHudBubble() {
-        cancelHudVerify();
-        hudRunning = false;
-        lastMeasuredFps = -1;
-        fpsDropMonitor.reset();
-        fpsDropHudLine = "";
-        fpsDropHudUntilMs = 0L;
-        if (!panelExpanded) stopLiveSampling();
-        if (wm != null && hudView != null) {
-            try { wm.removeView(hudView); } catch (Exception ignored) {}
+    private void cancelLaunchReassert() {
+        launchReassertPending = false;
+        if (handler != null) {
+            handler.removeCallbacks(launchReassertTask1);
+            handler.removeCallbacks(launchReassertTask2);
         }
-        hudView = null;
-        hudLp = null;
     }
 
     private int crosshairFlags(boolean editMode) {
@@ -3988,13 +2921,13 @@ public class OverlayService extends Service {
             }
             try { mp.stop(); } catch (Throwable ignored) {}
         }
-        if (hudRunning || assistantRunning || crosshairRunning || viewModeRunning || panelExpanded) {
+        if (assistantRunning || crosshairRunning || viewModeRunning || panelExpanded) {
             try { startForegroundCompat(false); } catch (Throwable ignored) {}
         }
     }
 
     private void stopSelfIfIdle() {
-        if (!hudRunning && !hudVerifyPending && !assistantRunning && !crosshairRunning && !panelExpanded
+        if (!launchReassertPending && !assistantRunning && !crosshairRunning && !panelExpanded
                 && !viewModeRunning && !soundRadarRunning && !ipadWatchRunning
                 && !screenRecordingRunning && !radarCalibRunning) {
             stopSelf();
@@ -4004,13 +2937,13 @@ public class OverlayService extends Service {
     }
 
     private void stopAllOverlayFeaturesSync(String reason) {
+        cancelLaunchReassert();
         stopIpadWatch();
         stopGameplayRecording(reason, false);
         hideViewModeOverlay();
         stopSoundRadar(null);
         releaseMediaProjectionIfUnused();
         hideAssistant();
-        hideHudBubble();
         hideCrosshair();
         BoostTileService.requestListeningState(this);
     }
@@ -4349,30 +3282,15 @@ public class OverlayService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
-        if (ACTION_HUD_ON.equals(action) || (intent != null && action == null)) {
-            showHudBubble();
-            scheduleHudVerify();
-            BoostTileService.requestListeningState(this);
-        } else if (ACTION_HUD_OFF.equals(action)) {
-            hideHudBubble();
-            refreshPanelControls();
-            BoostTileService.requestListeningState(this);
-        } else if (ACTION_ASSISTANT_ON.equals(action)) {
-            setBrightFullLock(this, true);
-            recordLog(applyBrightnessManualSync(this, 255, false));
+        if (ACTION_ASSISTANT_ON.equals(action)) {
             showEdgeTab();
-            refreshPanelControls();
-            BoostTileService.requestListeningState(this);
-        } else if (ACTION_HUD_ASSISTANT_ON.equals(action)) {
-            setBrightFullLock(this, true);
-            recordLog(applyBrightnessManualSync(this, 255, false));
-            showHudBubble();
-            showEdgeTab();
-            scheduleHudVerify();
+            if (intent != null && intent.getBooleanExtra(EXTRA_REASSERT_AFTER_LAUNCH, false)) {
+                scheduleLaunchReassert();
+            }
             refreshPanelControls();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_ASSISTANT_OFF.equals(action)) {
-            setBrightFullLock(this, false);
+            cancelLaunchReassert();
             hideAssistant();
             BoostTileService.requestListeningState(this);
         } else if (ACTION_CROSSHAIR_ON.equals(action)) {
@@ -4443,10 +3361,7 @@ public class OverlayService extends Service {
 
     @Override
     public void onDestroy() {
-        if (powerSaveReceiverRegistered) {
-            try { unregisterReceiver(powerSaveReceiver); } catch (Exception ignored) {}
-            powerSaveReceiverRegistered = false;
-        }
+        cancelLaunchReassert();
         stopIpadWatch();
         restoreIpadSyncBounded("Layanan dihentikan");
         stopGameplayRecording("Layanan overlay dihentikan", false);
@@ -4454,7 +3369,6 @@ public class OverlayService extends Service {
         stopSoundRadar("Layanan overlay dihentikan");
         releaseMediaProjectionIfUnused();
         hideAssistant();
-        hideHudBubble();
         hideCrosshair();
         BoostTileService.requestListeningState(this);
         if (handler != null) handler.removeCallbacksAndMessages(null);
