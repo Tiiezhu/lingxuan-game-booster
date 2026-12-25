@@ -259,8 +259,17 @@ public class OverlayService extends Service {
             return hasProjection ? null : SCREENSHOT_NO_PROJECTION;
         }
 
+        public static boolean isSafeOutputFileName(String fileName) {
+            if (fileName == null) return false;
+            String f = fileName.trim();
+            if (f.isEmpty() || f.length() > 128) return false;
+            if (f.equals(".") || f.equals("..") || f.contains("..")) return false;
+            if (f.indexOf('/') >= 0 || f.indexOf('\\') >= 0 || f.indexOf('\0') >= 0) return false;
+            return true;
+        }
+
         public static String writePngToDirectory(File dir, String fileName, byte[] pngBytes) throws Exception {
-            if (dir == null || fileName == null || fileName.trim().isEmpty()) {
+            if (dir == null || !isSafeOutputFileName(fileName)) {
                 throw new IllegalArgumentException("Folder atau nama file tangkap layar tidak valid");
             }
             if (pngBytes == null || pngBytes.length < 8) {
@@ -269,7 +278,12 @@ public class OverlayService extends Service {
             if (!dir.exists() && !dir.mkdirs()) {
                 throw new IllegalStateException("Gagal membuat folder " + dir.getAbsolutePath());
             }
-            File out = new File(dir, fileName);
+            File out = new File(dir, fileName.trim());
+            String dirCanon = dir.getCanonicalPath();
+            String outCanon = out.getCanonicalPath();
+            if (!outCanon.startsWith(dirCanon + File.separator)) {
+                throw new SecurityException("Nama file tangkap layar keluar dari folder tujuan");
+            }
             FileOutputStream fos = new FileOutputStream(out);
             try {
                 fos.write(pngBytes);
@@ -461,14 +475,16 @@ public class OverlayService extends Service {
         boolean canWriteSys = Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(ctx);
         boolean hasShizuku = ShizukuHelper.isGranted();
 
+        int safePeakHz = Math.max(30, Math.min(240, p.peakHz));
+        int safeMinHz = Math.max(30, Math.min(safePeakHz, p.minHz));
         boolean hzOk = false;
         if (hasShizuku) {
-            ShizukuHelper.Result r1 = ShizukuHelper.exec("settings put system peak_refresh_rate " + p.peakHz + ".0", 3000);
-            ShizukuHelper.Result r2 = ShizukuHelper.exec("settings put system min_refresh_rate " + p.minHz + ".0", 3000);
-            ShizukuHelper.exec("settings put system user_refresh_rate " + p.peakHz, 3000);
+            ShizukuHelper.Result r1 = ShizukuHelper.exec("settings put system peak_refresh_rate " + safePeakHz + ".0", 3000);
+            ShizukuHelper.Result r2 = ShizukuHelper.exec("settings put system min_refresh_rate " + safeMinHz + ".0", 3000);
+            ShizukuHelper.exec("settings put system user_refresh_rate " + safePeakHz, 3000);
             if (r1.ok && r2.ok) {
                 hzOk = true;
-                lines.add("[OK] Refresh rate " + p.peakHz + "/" + p.minHz + "Hz via Shizuku");
+                lines.add("[OK] Refresh rate " + safePeakHz + "/" + safeMinHz + "Hz via Shizuku");
             } else {
                 lines.add("[GAGAL] Refresh rate via Shizuku: " + r1.summary() + " / " + r2.summary());
             }
@@ -476,10 +492,10 @@ public class OverlayService extends Service {
         if (!hzOk) {
             if (canWriteSys) {
                 try {
-                    Settings.System.putString(ctx.getContentResolver(), "peak_refresh_rate", p.peakHz + ".0");
-                    Settings.System.putString(ctx.getContentResolver(), "min_refresh_rate", p.minHz + ".0");
-                    Settings.System.putString(ctx.getContentResolver(), "user_refresh_rate", String.valueOf(p.peakHz));
-                    lines.add("[OK] Refresh rate " + p.peakHz + "/" + p.minHz + "Hz via Settings.System");
+                    Settings.System.putString(ctx.getContentResolver(), "peak_refresh_rate", safePeakHz + ".0");
+                    Settings.System.putString(ctx.getContentResolver(), "min_refresh_rate", safeMinHz + ".0");
+                    Settings.System.putString(ctx.getContentResolver(), "user_refresh_rate", String.valueOf(safePeakHz));
+                    lines.add("[OK] Refresh rate " + safePeakHz + "/" + safeMinHz + "Hz via Settings.System");
                 } catch (Exception e) {
                     lines.add("[GAGAL] Refresh rate via Settings.System: " + e.getMessage());
                 }
@@ -489,14 +505,19 @@ public class OverlayService extends Service {
         }
 
         if (gamePkg != null && !gamePkg.isEmpty()) {
-            String gdVal = p.gameDriver ? gamePkg : "";
+            boolean safePkg = SysStats.isSafePackageName(gamePkg);
+            String gdVal = (p.gameDriver && safePkg) ? gamePkg : "";
             if (hasShizuku) {
-                String cmd = p.gameDriver
-                    ? "settings put global game_driver_opt_in_app " + gamePkg
-                    : "settings delete global game_driver_opt_in_app";
-                ShizukuHelper.Result rg = ShizukuHelper.exec(cmd, 3000);
-                if (rg.ok) lines.add("[OK] game_driver_opt_in_app=" + (gdVal.isEmpty() ? "(hapus)" : gdVal) + " via Shizuku");
-                else lines.add("[GAGAL] game_driver_opt_in_app via Shizuku: " + rg.summary());
+                if (p.gameDriver && !safePkg) {
+                    lines.add("[GAGAL] game_driver_opt_in_app: nama paket tidak valid");
+                } else {
+                    String cmd = p.gameDriver
+                        ? "settings put global game_driver_opt_in_app " + gamePkg
+                        : "settings delete global game_driver_opt_in_app";
+                    ShizukuHelper.Result rg = ShizukuHelper.exec(cmd, 3000);
+                    if (rg.ok) lines.add("[OK] game_driver_opt_in_app=" + (gdVal.isEmpty() ? "(hapus)" : gdVal) + " via Shizuku");
+                    else lines.add("[GAGAL] game_driver_opt_in_app via Shizuku: " + rg.summary());
+                }
             } else {
                 try {
                     Settings.Global.putString(ctx.getContentResolver(), "game_driver_opt_in_app", gdVal);
@@ -510,21 +531,22 @@ public class OverlayService extends Service {
         String[] animKeys = new String[] {
             "window_animation_scale", "transition_animation_scale", "animator_duration_scale"
         };
+        String safeAnim = Automation.SystemBoost.isSafeSettingValue(p.animScale) ? p.animScale : "1.0";
         if (hasShizuku) {
             boolean allOk = true;
             String lastErr = "";
             for (String k : animKeys) {
-                ShizukuHelper.Result ra = ShizukuHelper.exec("settings put global " + k + " " + p.animScale, 3000);
+                ShizukuHelper.Result ra = ShizukuHelper.exec("settings put global " + k + " " + safeAnim, 3000);
                 if (!ra.ok) { allOk = false; lastErr = ra.summary(); }
             }
-            if (allOk) lines.add("[OK] Animation scale " + p.animScale + "x via Shizuku");
+            if (allOk) lines.add("[OK] Animation scale " + safeAnim + "x via Shizuku");
             else lines.add("[GAGAL] Animation scale via Shizuku: " + lastErr);
         } else {
             try {
                 for (String k : animKeys) {
-                    Settings.Global.putString(ctx.getContentResolver(), k, p.animScale);
+                    Settings.Global.putString(ctx.getContentResolver(), k, safeAnim);
                 }
-                lines.add("[OK] Animation scale " + p.animScale + "x via Settings.Global");
+                lines.add("[OK] Animation scale " + safeAnim + "x via Settings.Global");
             } catch (Exception e) {
                 lines.add("[GAGAL] Animation scale: butuh Shizuku atau WRITE_SECURE_SETTINGS");
             }

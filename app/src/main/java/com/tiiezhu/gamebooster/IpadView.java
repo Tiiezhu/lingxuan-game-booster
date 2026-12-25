@@ -220,14 +220,15 @@ public final class IpadView {
         }
 
         public static String buildRestoreSizeCmd(int origOverrideW, int origOverrideH) {
-            if (origOverrideW > 0 && origOverrideH > 0) {
+            if (origOverrideW >= 240 && origOverrideW <= 16384
+                    && origOverrideH >= 240 && origOverrideH <= 16384) {
                 return "wm size " + origOverrideW + "x" + origOverrideH;
             }
             return "wm size reset";
         }
 
         public static String buildRestoreDensityCmd(int origOverrideD) {
-            if (origOverrideD > 0) {
+            if (origOverrideD >= MIN_SAFE_DENSITY && origOverrideD <= MAX_SAFE_DENSITY) {
                 return "wm density " + origOverrideD;
             }
             return "wm density reset";

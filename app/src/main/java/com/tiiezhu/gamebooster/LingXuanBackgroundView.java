@@ -94,6 +94,9 @@ public class LingXuanBackgroundView extends View {
 
     public LingXuanBackgroundView(Context context) {
         super(context);
+        setClickable(false);
+        setFocusable(false);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         density = context.getResources().getDisplayMetrics().density;
         reducedMotion = checkReducedMotion(context);
         motionDisabled = reducedMotion;

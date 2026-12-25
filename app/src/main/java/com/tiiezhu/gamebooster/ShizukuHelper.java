@@ -194,6 +194,9 @@ public final class ShizukuHelper {
      * tetap dipakai via refleksi karena stabil untuk shell singkat, upgrade ke UserService penuh jika dihapus di v14+.
      */
     public static Result exec(String cmd, long timeoutMs) {
+        if (cmd == null || cmd.trim().isEmpty()) {
+            return new Result(false, -1, "", "Perintah kosong");
+        }
         if (!isGranted()) {
             return new Result(false, -1, "", "Shizuku tidak aktif / belum diizinkan");
         }

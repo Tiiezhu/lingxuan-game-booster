@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.22.0.
+ * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.23.0.
  * Pure Java (tanpa import android.*) agar dapat diuji langsung oleh SelfCheck.
  */
 public final class FeatureGuide {

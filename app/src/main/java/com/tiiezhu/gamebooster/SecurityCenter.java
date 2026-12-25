@@ -46,7 +46,6 @@ public final class SecurityCenter {
             "android.permission.RECORD_AUDIO",
             "android.permission.READ_SYNC_SETTINGS",
             "android.permission.WRITE_SYNC_SETTINGS",
-            "android.permission.READ_EXTERNAL_STORAGE",
             "android.permission.WRITE_EXTERNAL_STORAGE",
             "android.permission.MANAGE_EXTERNAL_STORAGE",
             "moe.shizuku.manager.permission.API_V23"

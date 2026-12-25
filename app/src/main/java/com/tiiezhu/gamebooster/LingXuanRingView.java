@@ -56,8 +56,6 @@ public class LingXuanRingView extends View {
     private float successFrac = 1f;
     private boolean reducedMotion = false;
     private boolean motionDisabled = false;
-    private boolean splashMode = false;
-    private float splashProgress = 0f;
 
     private ValueAnimator boostSpinAnim;
     private ValueAnimator scoreAnim;
@@ -73,6 +71,8 @@ public class LingXuanRingView extends View {
 
     public LingXuanRingView(Context context) {
         super(context);
+        setClickable(false);
+        setFocusable(false);
         density = context.getResources().getDisplayMetrics().density;
         reducedMotion = LingXuanBackgroundView.checkReducedMotion(context);
 
@@ -159,13 +159,6 @@ public class LingXuanRingView extends View {
     public void setRingSizeDp(int sizeDp) {
         this.desiredSizeDp = Math.max(120, Math.min(240, sizeDp));
         requestLayout();
-    }
-
-    /** Mode pembuka: gambar cincin emas bertahap (0..1) tanpa teks skor agar emblem muat di tengah. */
-    public void setSplashProgress(float fraction) {
-        this.splashMode = true;
-        this.splashProgress = Math.max(0f, Math.min(1f, fraction));
-        invalidate();
     }
 
     @Override
@@ -350,29 +343,6 @@ public class LingXuanRingView extends View {
         float cx = w / 2f;
         float cy = h / 2f;
         float r = ringRect.width() / 2f;
-
-        if (splashMode) {
-            if (splashProgress <= 0f) return;
-            int baseAlpha = Math.round(255f * Math.min(1f, splashProgress * 1.4f));
-            corePaint.setColor(ThemeSpec.withAlpha(ThemeSpec.BG_DEEP, Math.round(215f * splashProgress)));
-            trackPaint.setColor(ThemeSpec.withAlpha(ThemeSpec.SURFACE_RAISED, Math.round(150f * splashProgress)));
-            hairlinePaint.setColor(ThemeSpec.withAlpha(ThemeSpec.ACCENT, Math.round(72f * splashProgress)));
-            canvas.drawCircle(cx, cy, r - dp(4), corePaint);
-            canvas.drawCircle(cx, cy, r, trackPaint);
-            canvas.drawCircle(cx, cy, r - dp(8), hairlinePaint);
-            canvas.drawOval(outerHairlineRect, hairlinePaint);
-
-            float sweep = 360f * splashProgress;
-            progressPaint.setColor(ThemeSpec.withAlpha(ThemeSpec.ACCENT, baseAlpha));
-            canvas.drawArc(ringRect, -90f, sweep, false, progressPaint);
-            if (splashProgress > 0.01f && splashProgress < 0.995f) {
-                double rad = Math.toRadians(-90.0 + sweep);
-                float tx = cx + (float) Math.cos(rad) * r;
-                float ty = cy + (float) Math.sin(rad) * r;
-                canvas.drawCircle(tx, ty, dp(3.5f), tipPaint);
-            }
-            return;
-        }
 
         // 1. Cakram inti tenang + hairline luar & dalam (tanpa glow kabur)
         canvas.drawCircle(cx, cy, r - dp(4), corePaint);

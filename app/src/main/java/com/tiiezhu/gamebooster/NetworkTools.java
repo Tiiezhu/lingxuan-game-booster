@@ -119,17 +119,31 @@ public final class NetworkTools {
                 r.downloadMbps, mb, sec, ts);
         }
 
+        public static boolean isSafeHttpsUrl(String urlStr) {
+            if (urlStr == null) return false;
+            String t = urlStr.trim();
+            if (!t.regionMatches(true, 0, "https://", 0, 8)) return false;
+            try {
+                URL u = new URL(t);
+                return "https".equalsIgnoreCase(u.getProtocol())
+                    && u.getHost() != null && !u.getHost().isEmpty();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         public static Result runDownloadTest(String urlStr, int timeoutMs) {
             long now = System.currentTimeMillis();
-            if (urlStr == null || urlStr.trim().isEmpty()) {
-                return new Result(false, -1.0, 0L, 0L, now, "endpoint tidak tersedia");
+            if (!isSafeHttpsUrl(urlStr)) {
+                return new Result(false, -1.0, 0L, 0L, now, "endpoint HTTPS tidak valid");
             }
             int effTimeout = timeoutMs > 0 ? timeoutMs : TIMEOUT_MS;
             HttpURLConnection conn = null;
             InputStream is = null;
             try {
-                URL url = new URL(urlStr);
+                URL url = new URL(urlStr.trim());
                 conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(false);
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(effTimeout);
                 conn.setReadTimeout(effTimeout);
@@ -173,8 +187,8 @@ public final class NetworkTools {
     public static final class UpdateCheck {
         public static final String TITLE = "Pembaruan LingXuan";
         public static final String BTN_CHECK = "Periksa Update";
-        public static final String INSTALLED_VERSION = "2.22.0";
-        public static final int INSTALLED_VERSION_CODE = 37;
+        public static final String INSTALLED_VERSION = "2.23.0";
+        public static final int INSTALLED_VERSION_CODE = 38;
         public static final String STATUS_UNAVAILABLE = "belum dapat memeriksa";
         public static final int TIMEOUT_MS = 6000;
 
@@ -242,7 +256,7 @@ public final class NetworkTools {
         public static Result checkSync(String urlStr, String installedVersion, int timeoutMs) {
             String inst = (installedVersion != null && !installedVersion.trim().isEmpty())
                 ? installedVersion.trim() : INSTALLED_VERSION;
-            if (urlStr == null || urlStr.trim().isEmpty()) {
+            if (!SpeedTest.isSafeHttpsUrl(urlStr)) {
                 return new Result(false, inst, null, false, STATUS_UNAVAILABLE);
             }
             int effTimeout = timeoutMs > 0 ? timeoutMs : TIMEOUT_MS;
@@ -251,6 +265,7 @@ public final class NetworkTools {
             try {
                 URL url = new URL(urlStr.trim());
                 conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(false);
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(effTimeout);
                 conn.setReadTimeout(effTimeout);

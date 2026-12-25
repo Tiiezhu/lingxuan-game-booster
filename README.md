@@ -8,8 +8,8 @@ LingXuan bekerja murni sebagai overlay dan layanan sistem di luar game. Aplikasi
 
 - Nama aplikasi: `LingXuan (凌玄)`
 - Paket: `com.tiiezhu.gamebooster`
-- Versi: `2.22.0` (`versionCode 37`)
-- Ukuran APK: sekitar 1 MB, ringan tanpa library berat
+- Versi: `2.23.0` (`versionCode 38`)
+- Ukuran APK: sekitar 0,5 MB, ringan tanpa library berat
 - APK siap pasang tersedia di halaman **Releases**
 
 ## Kompatibilitas Universal
@@ -47,6 +47,12 @@ Semua fitur yang butuh izin atau perangkat lunak tambahan akan memberi tahu deng
 - **Panduan Fitur**: 58 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur, lengkap dengan pencarian.
 - **Pusat Keamanan**: daftar izin dan fungsinya, Tes Live Terpadu (6 pemeriksaan), dan pemeriksaan keamanan mandiri. Data tidak dikirim ke mana pun; aplikasi bekerja offline selain pemeriksaan ping, tes unduh, dan cek update yang kamu jalankan sendiri.
 - **Bahasa Indonesia dan Inggris**, animasi halus yang menghormati Reduced Motion, dan tampilan landscape dengan palet LingXuan: obsidian, arang, abu, dan emas antik.
+
+## Catatan Versi 2.23.0
+
+- **Dashboard langsung dapat disentuh saat dibuka**: animasi splash layar penuh yang sebelumnya bisa menelan sentuhan saat dibuka dihapus total, seluruh view dekoratif (`bgView`, `ringView`) dipastikan non-clickable dan non-focusable, serta pemindaian awal yang berat (daftar aplikasi RAM, paket launcher, kurasi bekukan aplikasi, dan probe sysfs) dipindah ke thread latar atau ditunda sampai panel terkait dibuka.
+- **Ukuran APK lebih ringkas**: aset foreground ikon adaptif dioptimalkan ke ukuran standar adaptive icon (432x432) tanpa menurunkan ketajaman visual, dan berkas ikon round duplikat dihapus dengan mengarahkan `android:roundIcon` ke sumber yang sama.
+- **Penguatan keamanan**: menonaktifkan lalu lintas HTTP cleartext (`usesCleartextTraffic=false`) dan mewajibkan HTTPS pada tes unduh serta cek update, menghapus izin `READ_EXTERNAL_STORAGE` yang tidak dipakai, menambahkan validasi ketat perintah shell Shizuku (refresh rate Pendingin Otomatis, paket `game_driver_opt_in_app`, daftar lindungi, batas nilai `wm size`/`wm density`), serta perlindungan path traversal pada penyimpanan tangkap layar dan ekspor profil.
 
 ## Catatan Versi 2.22.0
 

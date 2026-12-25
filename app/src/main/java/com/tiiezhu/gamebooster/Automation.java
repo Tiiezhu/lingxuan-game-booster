@@ -952,23 +952,50 @@ public final class Automation {
             return hudLineForStage(activeStage) + " | Ambang: " + thr + "°C | Suhu: " + tStr;
         }
 
+        public static boolean isAllowedRefreshKey(String key) {
+            return "peak_refresh_rate".equals(key) || "min_refresh_rate".equals(key);
+        }
+
+        public static boolean isSafeRefreshValue(String value) {
+            if (SystemBoost.SENTINEL_DELETE.equals(value)) return true;
+            if (value == null || value.isEmpty() || value.length() > 16) return false;
+            if (!SystemBoost.isSafeSettingValue(value)) return false;
+            return parseHzSetting(value) > 0;
+        }
+
+        public static String buildSystemSettingCmd(String key, String value) {
+            if (!isAllowedRefreshKey(key) || !isSafeRefreshValue(value)) return null;
+            return SystemBoost.SENTINEL_DELETE.equals(value)
+                ? ("settings delete system " + key)
+                : ("settings put system " + key + " " + value);
+        }
+
         private static String readSystemSetting(Context ctx, String key) {
+            if (!isAllowedRefreshKey(key)) return SystemBoost.SENTINEL_DELETE;
             try {
                 String v = Settings.System.getString(ctx.getContentResolver(), key);
-                if (v != null && !v.trim().isEmpty()) return v.trim();
+                if (v != null && !v.trim().isEmpty()) {
+                    String norm = v.trim();
+                    if (isSafeRefreshValue(norm)) return norm;
+                }
             } catch (Exception ignored) {}
             if (ShizukuHelper.isGranted()) {
                 ShizukuHelper.Result r = ShizukuHelper.exec("settings get system " + key, 2000);
-                if (r.ok) return SystemBoost.normalizeSettingValue(r.out);
+                if (r.ok) {
+                    String norm = SystemBoost.normalizeSettingValue(r.out);
+                    if (isSafeRefreshValue(norm)) return norm;
+                }
             }
             return SystemBoost.SENTINEL_DELETE;
         }
 
         private static boolean writeSystemSetting(Context ctx, String key, String value, List<String> lines, String label) {
+            String cmd = buildSystemSettingCmd(key, value);
+            if (cmd == null) {
+                lines.add("[GAGAL] Pendingin Otomatis " + label + ": nilai pengaturan tidak valid.");
+                return false;
+            }
             if (ShizukuHelper.isGranted()) {
-                String cmd = SystemBoost.SENTINEL_DELETE.equals(value)
-                    ? ("settings delete system " + key)
-                    : ("settings put system " + key + " " + value);
                 ShizukuHelper.Result r = ShizukuHelper.exec(cmd, 2500);
                 if (r.ok) {
                     lines.add("[OK] Pendingin Otomatis: " + label + " -> " + value);
@@ -1034,7 +1061,10 @@ public final class Automation {
                         if (scan.apps.isEmpty()) {
                             lines.add("[INFO] Pendingin Tahap 2: tidak ada aplikasi latar berat yang aman dihentikan.");
                         } else {
+                            Set<String> protectedPkgs = AppPolicy.loadProtected(prefs);
+                            String selfPkg = ctx.getPackageName();
                             for (SysStats.RamApp app : scan.apps) {
+                                if (!AppPolicy.canStopApp(app.pkg, selfPkg, activeGamePkg, protectedPkgs)) continue;
                                 ShizukuHelper.Result r = ShizukuHelper.exec("am force-stop " + app.pkg, 3000);
                                 if (r.ok) {
                                     lines.add("[OK] Pendingin Tahap 2: am force-stop " + app.pkg);

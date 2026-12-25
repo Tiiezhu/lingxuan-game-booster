@@ -10,7 +10,6 @@ import com.tiiezhu.gamebooster.FeatureGuide;
 import com.tiiezhu.gamebooster.Games;
 import com.tiiezhu.gamebooster.IpadView;
 import com.tiiezhu.gamebooster.LingXuanBackgroundView;
-import com.tiiezhu.gamebooster.LingXuanSplashView;
 import com.tiiezhu.gamebooster.NetworkTools;
 import com.tiiezhu.gamebooster.OverlayService;
 import com.tiiezhu.gamebooster.ViewModeOverlayView;
@@ -298,14 +297,14 @@ public class SelfCheck {
                 String rSrc = new String(Files.readAllBytes(readme), StandardCharsets.UTF_8);
                 // README publik universal: versi terkini, kompatibilitas semua smartphone,
                 // tanpa penyebutan layanan lain / orang lain / merek / spesifikasi perangkat.
-                assert rSrc.contains("2.22.0") && rSrc.contains("versionCode 37")
+                assert rSrc.contains("2.23.0") && rSrc.contains("versionCode 38")
                     && rSrc.contains("universal") && rSrc.contains("semua model smartphone Android")
                     && rSrc.contains("created by Tiiezhu")
                     && rSrc.contains("Android 7.0") && rSrc.contains("Android 10")
                     && rSrc.contains("Sound Radar") && rSrc.contains("Mode View")
                     && rSrc.contains("Panel asisten in-game") && rSrc.contains("Panduan Fitur")
                     && rSrc.contains("58 entri")
-                    : "README must document universal compatibility and v2.22.0";
+                    : "README must document universal compatibility and v2.23.0";
                 assert !rSrc.contains("XArena") && !rSrc.contains("Infinix")
                     && !rSrc.contains("Dimensity") && !rSrc.contains("Note 50")
                     && !rSrc.contains("Magic Voice Changer")
@@ -336,8 +335,8 @@ public class SelfCheck {
 
             String mSrc = new String(Files.readAllBytes(mainAct), StandardCharsets.UTF_8);
             assert mSrc.contains("SCREEN_ORIENTATION_SENSOR_LANDSCAPE") : "MainActivity must request SENSOR_LANDSCAPE";
-            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.22.0\"")
-                : "MainActivity must build sidebar with v2.22.0 footer";
+            assert mSrc.contains("buildSidebar(") && mSrc.contains("\"LingXuan v2.23.0\"")
+                : "MainActivity must build sidebar with v2.23.0 footer";
             String[] sidebarMenus = { "\"Home\"", "\"Boost\"", "\"Tools\"", "\"Settings\"", "\"About\"" };
             for (String menu : sidebarMenus) {
                 assert mSrc.contains(menu) : "Missing sidebar menu: " + menu;
@@ -366,10 +365,10 @@ public class SelfCheck {
                 : "MainActivity must NOT hardcode fake metrics (144 FPS / 98%)";
 
             String shSrc = new String(Files.readAllBytes(Paths.get("build.sh")), StandardCharsets.UTF_8);
-            assert shSrc.contains("--version-code 37") && shSrc.contains("--version-name \"2.22.0\"")
-                && shSrc.contains("game-booster-v2.22.apk") && shSrc.contains("game-booster-debug.keystore")
+            assert shSrc.contains("--version-code 38") && shSrc.contains("--version-name \"2.23.0\"")
+                && shSrc.contains("game-booster-v2.23.apk") && shSrc.contains("game-booster-debug.keystore")
                 && shSrc.contains("aapt2\" compile --dir app/src/main/res")
-                : "build.sh must compile res and target versionCode 37 / 2.22.0 with same keystore";
+                : "build.sh must compile res and target versionCode 38 / 2.23.0 with same keystore";
 
             // 14. v1.7 in-game assistant: edge tab, slide-in side panel, all live controls, auto-activation via Main+Boost
             assert OverlayService.PanelSpec.EDGE_TAB_WIDTH_DP == 28 : "Edge tab width must be ~28dp";
@@ -528,8 +527,8 @@ public class SelfCheck {
             assert mfSrc.contains("package=\"com.tiiezhu.gamebooster\"") : "Package name must NOT change";
             assert mfSrc.contains("android:label=\"LingXuan (凌玄)\"") : "App label must be LingXuan (凌玄)";
             assert mfSrc.contains("android:icon=\"@mipmap/ic_launcher\"")
-                && mfSrc.contains("android:roundIcon=\"@mipmap/ic_launcher_round\"")
-                : "AndroidManifest must set android:icon=@mipmap/ic_launcher and android:roundIcon=@mipmap/ic_launcher_round";
+                && mfSrc.contains("android:roundIcon=\"@mipmap/ic_launcher\"")
+                : "AndroidManifest must set android:icon and android:roundIcon to @mipmap/ic_launcher";
             String[] mipmaps = { "mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi" };
             int[] mipmapSizes = { 48, 72, 96, 144, 192 };
             for (int i = 0; i < mipmaps.length; i++) {
@@ -557,7 +556,7 @@ public class SelfCheck {
             assert !Files.isRegularFile(oldIcon192)
                 || !Arrays.equals(Files.readAllBytes(oldIcon192), xxxBytes)
                 : "mipmap-xxxhdpi/ic_launcher.png must NOT be the old opaque icon/lingxuan_icon_192.png";
-            Path apkPath = Paths.get("game-booster-v2.22.apk");
+            Path apkPath = Paths.get("game-booster-v2.23.apk");
             assert Files.isRegularFile(apkPath) : "Built APK missing: " + apkPath;
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 for (String mm : mipmaps) {
@@ -584,8 +583,8 @@ public class SelfCheck {
             int badgingExit = badgingProc.waitFor();
             assert badgingExit == 0 : "aapt2 dump badging failed (exit " + badgingExit + "): " + badging;
             assert badging.contains("package: name='com.tiiezhu.gamebooster'")
-                && badging.contains("versionCode='37'")
-                && badging.contains("versionName='2.22.0'")
+                && badging.contains("versionCode='38'")
+                && badging.contains("versionName='2.23.0'")
                 : "APK badging package/version mismatch: " + badging;
             assert badging.contains("application-label:'LingXuan (凌玄)'")
                 : "APK badging must report application-label:'LingXuan (凌玄)'";
@@ -674,52 +673,11 @@ public class SelfCheck {
             assert SysStats.formatBattery(84, -1f).equals("84%");
             assert SysStats.formatBattery(-1, -1f).equals("-");
 
-            // 20. v1.9.5 Opening Splash (LingXuanSplashView): exists, duration <= 3s, tap-to-skip, Reduced Motion instant skip, reuse, no new libs
-            assert LingXuanSplashView.Spec.TOTAL_DURATION_MS == 2500L
-                : "Splash duration must be ~2.5s (2500ms), got " + LingXuanSplashView.Spec.TOTAL_DURATION_MS;
-            assert LingXuanSplashView.Spec.TOTAL_DURATION_MS <= 3000L
-                && LingXuanSplashView.Spec.isWithinMaxDuration(LingXuanSplashView.Spec.TOTAL_DURATION_MS)
-                && !LingXuanSplashView.Spec.isWithinMaxDuration(3001L)
-                : "Splash total duration must be <= 3000ms";
-            assert LingXuanSplashView.Spec.MAX_PARTICLES > 0
-                && LingXuanSplashView.Spec.MAX_PARTICLES <= LingXuanSplashView.Spec.MAX_PARTICLES_LIMIT
-                && LingXuanSplashView.Spec.MAX_PARTICLES_LIMIT == 40
-                : "Splash gold dust particles must be capped <= 40";
-            assert LingXuanSplashView.Spec.TITLE_LATIN.equals("LingXuan")
-                && LingXuanSplashView.Spec.TITLE_HANZI.equals("凌玄")
-                && LingXuanSplashView.Spec.TAGLINE.equals("created by Tiiezhu")
-                : "Splash must display LingXuan, 凌玄, and created by Tiiezhu";
-            assert LingXuanSplashView.Spec.shouldShowSplash(false)
-                : "Splash must show when Reduced Motion is OFF";
-            assert !LingXuanSplashView.Spec.shouldShowSplash(true)
-                : "Splash must skip immediately when Reduced Motion is ON";
-            assert LingXuanSplashView.Spec.phaseProgress(0L, 500L, 1200L) == 0f;
-            assert Math.abs(LingXuanSplashView.Spec.phaseProgress(850L, 500L, 1200L) - 0.5f) < 0.001f;
-            assert LingXuanSplashView.Spec.phaseProgress(1200L, 500L, 1200L) == 1f;
-            assert LingXuanSplashView.Spec.phaseProgress(2500L, 2000L, 2500L) == 1f;
-
+            // 20. v2.23.0: Opening Splash dihapus total agar dashboard langsung dapat disentuh sejak frame pertama
             Path splashPath = Paths.get("app/src/main/java/com/tiiezhu/gamebooster/LingXuanSplashView.java");
-            assert Files.isRegularFile(splashPath) : "LingXuanSplashView.java must exist";
-            String spSrc = new String(Files.readAllBytes(splashPath), StandardCharsets.UTF_8);
-            assert spSrc.contains("new LingXuanBackgroundView") && spSrc.contains("new LingXuanRingView")
-                && spSrc.contains("setSplashProgress(")
-                : "Splash must reuse LingXuanBackgroundView and LingXuanRingView";
-            assert spSrc.contains("PathInterpolator") && spSrc.contains("ThemeSpec.EASE_X1")
-                : "Splash must reuse shared cubic-bezier easing from ThemeSpec";
-            assert !spSrc.contains("ValueAnimator.INFINITE")
-                : "Splash must NOT use infinite animation loop";
-            assert spSrc.contains("setOnClickListener") && spSrc.contains("skip()")
-                : "Splash must support tap-to-skip";
-            assert spSrc.contains("checkReducedMotion") && spSrc.contains("Spec.shouldShowSplash")
-                : "Splash must respect Reduced Motion and skip immediately";
-
-            int buildUiIdx = mSrc.indexOf("buildUi();");
-            int splashAddIdx = mSrc.indexOf("new LingXuanSplashView(");
-            assert buildUiIdx > 0 && splashAddIdx > buildUiIdx
-                : "MainActivity must attach LingXuanSplashView after dashboard buildUi (non-blocking)";
-            assert mSrc.contains("LingXuanSplashView.Spec.shouldShowSplash(isMotionDisabled())")
-                && mSrc.contains("splashView.start()") && mSrc.contains("splashView.skip()")
-                : "MainActivity must gate splash on Reduced Motion, start it, and cancel/skip on lifecycle pause/destroy";
+            assert !Files.exists(splashPath) : "LingXuanSplashView.java must be deleted in v2.23.0";
+            assert !mSrc.contains("LingXuanSplashView") && !mSrc.contains("splashView")
+                : "MainActivity must have zero splash view references in v2.23.0";
 
             // Libraries in libs/: only 4 Shizuku 13.1.5 AARs (TensorFlow Lite removed in v2.16)
             Set<String> allowedLibs = new HashSet<String>(Arrays.asList(
@@ -1076,39 +1034,44 @@ public class SelfCheck {
                 && ovSrc.contains("PanelSpec.formatClock(") && ovSrc.contains("PanelSpec.msUntilNextMinute(")
                 : "Side panel must show HH:mm clock updated every minute";
 
-            // Adaptive icon resources + packaged inside APK
+            // Adaptive icon resources + packaged inside APK (v2.23 deduplicates ic_launcher_round)
             Path adIconXml = Paths.get("app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
             Path adRoundXml = Paths.get("app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml");
             Path colorsXml = Paths.get("app/src/main/res/values/colors.xml");
             Path fgXml = Paths.get("app/src/main/res/drawable/ic_launcher_foreground.xml");
             Path fgArt = Paths.get("app/src/main/res/drawable-nodpi/ic_launcher_foreground_art.png");
-            assert Files.isRegularFile(adIconXml) && Files.isRegularFile(adRoundXml)
+            assert Files.isRegularFile(adIconXml) && !Files.exists(adRoundXml)
                 && Files.isRegularFile(colorsXml) && Files.isRegularFile(fgXml) && Files.isRegularFile(fgArt)
-                : "All adaptive icon resource files must exist";
+                : "Adaptive icon resources must exist and duplicate ic_launcher_round.xml must be removed";
             String adIconSrc = new String(Files.readAllBytes(adIconXml), StandardCharsets.UTF_8);
-            String adRoundSrc = new String(Files.readAllBytes(adRoundXml), StandardCharsets.UTF_8);
             String colorsSrc = new String(Files.readAllBytes(colorsXml), StandardCharsets.UTF_8);
             assert adIconSrc.contains("<adaptive-icon") && adIconSrc.contains("@color/ic_launcher_background")
                 && adIconSrc.contains("@drawable/ic_launcher_foreground")
                 : "ic_launcher.xml must define adaptive-icon with obsidian background and LingXuan foreground";
-            assert adRoundSrc.contains("<adaptive-icon") && adRoundSrc.contains("@color/ic_launcher_background")
-                && adRoundSrc.contains("@drawable/ic_launcher_foreground")
-                : "ic_launcher_round.xml must define adaptive-icon with obsidian background and LingXuan foreground";
             assert colorsSrc.toUpperCase(java.util.Locale.US).contains("#111111")
                 : "ic_launcher_background must be LingXuan obsidian #111111";
             BufferedImage fgBi = ImageIO.read(fgArt.toFile());
             assert fgBi != null && fgBi.getColorModel().hasAlpha() : "Adaptive foreground PNG must have alpha";
+            assert fgBi.getWidth() <= 432 && fgBi.getHeight() <= 432
+                : "Adaptive foreground PNG must be <= 432x432, got " + fgBi.getWidth() + "x" + fgBi.getHeight();
+            assert Files.size(fgArt) <= 100_000L
+                : "Adaptive foreground PNG must be optimized <= 100 KB, got " + Files.size(fgArt);
             assertTransparentBorder(fgBi, fgArt.toString());
             try (ZipFile zf = new ZipFile(apkPath.toFile())) {
                 assert zf.getEntry("res/mipmap-anydpi-v26/ic_launcher.xml") != null
                     : "APK missing packaged res/mipmap-anydpi-v26/ic_launcher.xml";
-                assert zf.getEntry("res/mipmap-anydpi-v26/ic_launcher_round.xml") != null
-                    : "APK missing packaged res/mipmap-anydpi-v26/ic_launcher_round.xml";
+                assert zf.getEntry("res/mipmap-anydpi-v26/ic_launcher_round.xml") == null
+                    : "APK must not package duplicate ic_launcher_round.xml";
                 assert zf.getEntry("res/drawable/ic_launcher_foreground.xml") != null
                     : "APK missing packaged res/drawable/ic_launcher_foreground.xml";
                 ZipEntry fgArtZip = zf.getEntry("res/drawable-nodpi-v4/ic_launcher_foreground_art.png");
                 if (fgArtZip == null) fgArtZip = zf.getEntry("res/drawable-nodpi/ic_launcher_foreground_art.png");
                 assert fgArtZip != null : "APK missing packaged adaptive foreground PNG";
+                for (String mm : mipmaps) {
+                    assert zf.getEntry("res/" + mm + "-v4/ic_launcher_round.png") == null
+                        && zf.getEntry("res/" + mm + "/ic_launcher_round.png") == null
+                        : "APK must not package duplicate round icon for " + mm;
+                }
             }
             assert badging.contains("res/mipmap-anydpi-v26/ic_launcher.xml")
                 : "aapt2 dump badging must reference packaged adaptive icon xml";
@@ -1387,8 +1350,8 @@ public class SelfCheck {
             assert mSrc.contains("Strings.loadLang(") && mSrc.contains("setAppLanguage(");
 
             // No. 78: Pengingat update LingXuan
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.23.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 38;
             assert NetworkTools.UpdateCheck.STATUS_UNAVAILABLE.equals("belum dapat memeriksa");
             NetworkTools.UpdateCheck.Result unconfUpd = NetworkTools.UpdateCheck.checkSync("", "2.12.0", 1000);
             assert !unconfUpd.ok && !unconfUpd.updateAvailable
@@ -1792,8 +1755,8 @@ public class SelfCheck {
             assert mSrc.contains("runLiveTestAll()")
                 && mSrc.contains("SysStats.TempGate.formatDisplayTemp")
                 && mSrc.contains("SysStats.AppSelfInfo.CARD_TITLE") && mSrc.contains("frozenTempC")
-                && mSrc.contains("LingXuan v2.22.0")
-                : "MainActivity must wire Live Test, temp gate, About self-info, and v2.22.0 footer";
+                && mSrc.contains("LingXuan v2.23.0")
+                : "MainActivity must wire Live Test, temp gate, About self-info, and v2.23.0 footer";
             assert ovSrc.contains("SysStats.Thermal.formatPanelSegment")
                 && ovSrc.contains("Automation.CrashRecovery.Guard")
                 && ovSrc.contains("crashGuard.tryAcquire()")
@@ -1809,8 +1772,8 @@ public class SelfCheck {
             assert FeatureGuide.countInGroup(FeatureGuide.GROUP_KEAMANAN) == 5;
             assert Strings.translate("Tes Live Terpadu", "en").equals("Integrated Live Test");
             assert Strings.translate("Aplikasi LingXuan", "en").equals("LingXuan App");
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.23.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 38;
 
             // 34. v2.15.0 Launcher, Profil & Statistik (No. 105, 107, 108, 111, 115, 118, 124)
             // (A) Pemakaian data per game (No. 105): format + label jujur
@@ -1924,7 +1887,7 @@ public class SelfCheck {
                 && mSrc.contains("REQ_IMPORT_PROFILE") && mSrc.contains("importProfilesFromUri(")
                 && mSrc.contains("Games.fpsSupportLabel") && mSrc.contains("SysStats.GameSize.queryGameSize")
                 && mSrc.contains("SysStats.GameDataUsage.readGameDataBytes")
-                && mSrc.contains("LingXuan v2.22.0")
+                && mSrc.contains("LingXuan v2.23.0")
                 : "MainActivity must wire launcher sort, stale games, milestones, and profile share/import";
             assert ovSrc.contains("PREF_BEST_AVG_FPS") && ovSrc.contains("PREF_LONGEST_SESSION_MS")
                 && ovSrc.contains("PREF_LAST_SESSION_MS")
@@ -2019,8 +1982,8 @@ public class SelfCheck {
             assert Strings.translate("Status Koneksi di Panel", "en").equals("Connection Status in Panel");
             assert !guideText.contains("—") : "FeatureGuide text must not contain em dash (antislop R-02)";
             assert !guideText.contains("!") : "FeatureGuide text must not contain exclamation marks";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37;
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.23.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 38;
 
             // 36. v2.16.0: DND terhapus, Sound Radar DSP, Thermal Override, Bekukan Bawaan,
             // Pendingin Otomatis, MotionGate, urutan Main+Boost, AppGuard utuh
@@ -2280,14 +2243,14 @@ public class SelfCheck {
                 "5b3dc23bb883c2356d3679c9fbac6a74a1cfddc30386a3a39524c9f1543e3245")
                 : "AppGuard pin must be unchanged in v2.19";
 
-            // 39. v2.22.0: Penghapusan total HUD FPS, kontrol kecerahan (kecuali pemulihan legacy sekali), dan fitur latar pemberat
-            assert mSrc.contains("Versi: 2.22.0 (versionCode 37)")
-                && mSrc.contains("LingXuan (凌玄) v2.22.0 siap.")
-                && mSrc.contains("\"LingXuan v2.22.0\"")
-                : "v2.22 MainActivity About, log header, and footer must report 2.22.0 (versionCode 37)";
-            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.22.0")
-                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 37
-                : "v2.22 NetworkTools.UpdateCheck must report 2.22.0 / 37";
+            // 39. v2.22.0 + v2.23.0: Penghapusan HUD/kecerahan/fitur pemberat tetap terjaga
+            assert mSrc.contains("Versi: 2.23.0 (versionCode 38)")
+                && mSrc.contains("LingXuan (凌玄) v2.23.0 siap.")
+                && mSrc.contains("\"LingXuan v2.23.0\"")
+                : "v2.23 MainActivity About, log header, and footer must report 2.23.0 (versionCode 38)";
+            assert NetworkTools.UpdateCheck.INSTALLED_VERSION.equals("2.23.0")
+                && NetworkTools.UpdateCheck.INSTALLED_VERSION_CODE == 38
+                : "v2.23 NetworkTools.UpdateCheck must report 2.23.0 / 38";
             assert !Files.exists(Paths.get("app/src/main/java/com/tiiezhu/gamebooster/GameNotificationListener.java"))
                 : "v2.22 GameNotificationListener.java must be deleted";
             assert !mfSrc.contains("GameNotificationListener")
@@ -2378,6 +2341,79 @@ public class SelfCheck {
                 && !autoSrc222.contains("SCREEN_BRIGHTNESS")
                 && autoSrc222.contains("computeCappedHz")
                 : "v2.22 AutoCooler must cool via refresh rate + force-stop only, never brightness";
+
+            // 40. v2.23.0: Sentuhan saat dibuka, startup latar, kompresi APK, dan penguatan keamanan
+            // (A) Splash terhapus total + dekoratif non-blocking
+            try (DirectoryStream<Path> ds223 = Files.newDirectoryStream(javaDir, "*.java")) {
+                for (Path jf : ds223) {
+                    String jsrc = new String(Files.readAllBytes(jf), StandardCharsets.UTF_8);
+                    assert !jsrc.contains("LingXuanSplashView")
+                        : "v2.23 must have zero LingXuanSplashView references in " + jf.getFileName();
+                }
+            }
+            assert bgSrcCheck.contains("setClickable(false)") && bgSrcCheck.contains("setFocusable(false)")
+                : "v2.23 LingXuanBackgroundView must explicitly set non-clickable and non-focusable";
+            assert ringSrcCheck.contains("setClickable(false)") && ringSrcCheck.contains("setFocusable(false)")
+                && !ringSrcCheck.contains("setSplashProgress")
+                : "v2.23 LingXuanRingView must be non-clickable/non-focusable and drop splashMode";
+            assert mSrc.contains("bgView.setClickable(false)") && mSrc.contains("bgView.setFocusable(false)")
+                : "v2.23 MainActivity must ensure bgView is non-clickable and non-focusable";
+
+            // (B) Startup latar & lifecycle guard
+            assert mSrc.contains("ramScanGen") && mSrc.contains("bloatScanGen")
+                && mSrc.contains("sysfsProbeBusy") && mSrc.contains("populateGameLauncherRows(")
+                : "v2.23 startup queries must run asynchronously with generation/lifecycle guards";
+
+            // (C) Penguatan keamanan shell, path traversal, HTTPS, dan manifest
+            assert "settings put system peak_refresh_rate 90.0".equals(
+                Automation.AutoCooler.buildSystemSettingCmd("peak_refresh_rate", "90.0"));
+            assert "settings delete system min_refresh_rate".equals(
+                Automation.AutoCooler.buildSystemSettingCmd("min_refresh_rate", Automation.SystemBoost.SENTINEL_DELETE));
+            assert Automation.AutoCooler.buildSystemSettingCmd("peak_refresh_rate", "90.0;id") == null
+                && Automation.AutoCooler.buildSystemSettingCmd("peak_refresh_rate", "$(id)") == null
+                && Automation.AutoCooler.buildSystemSettingCmd("evil_key", "60.0") == null
+                : "v2.23 AutoCooler.buildSystemSettingCmd must reject injection and unknown keys";
+            assert autoSrc222.contains("AppPolicy.canStopApp(app.pkg")
+                : "v2.23 AutoCooler force-stop must enforce AppPolicy.canStopApp";
+
+            assert OverlayService.PanelSpec.isSafeOutputFileName("lingxuan_20261225_230000.png")
+                && !OverlayService.PanelSpec.isSafeOutputFileName("../evil.png")
+                && !OverlayService.PanelSpec.isSafeOutputFileName("sub/evil.png")
+                && !OverlayService.PanelSpec.isSafeOutputFileName("sub\\evil.png")
+                && !OverlayService.PanelSpec.isSafeOutputFileName("..")
+                : "v2.23 screenshot filename validator must reject path traversal";
+            boolean traversalBlocked = false;
+            try {
+                OverlayService.PanelSpec.writePngToDirectory(
+                    new java.io.File("/tmp"), "../escape.png", new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+            } catch (IllegalArgumentException expected) {
+                traversalBlocked = true;
+            }
+            assert traversalBlocked : "v2.23 writePngToDirectory must throw on traversal filename";
+
+            assert NetworkTools.SpeedTest.isSafeHttpsUrl("https://speed.cloudflare.com/__down?bytes=5000000")
+                && !NetworkTools.SpeedTest.isSafeHttpsUrl("http://example.com/file")
+                && !NetworkTools.SpeedTest.isSafeHttpsUrl("file:///etc/passwd")
+                && !NetworkTools.SpeedTest.isSafeHttpsUrl("")
+                : "v2.23 NetworkTools must enforce HTTPS URLs only";
+            assert IpadView.Spec.buildRestoreSizeCmd(-10, 1000).equals("wm size reset")
+                && IpadView.Spec.buildRestoreSizeCmd(999999, 1000).equals("wm size reset")
+                && IpadView.Spec.buildRestoreDensityCmd(50).equals("wm density reset")
+                && GameStats.DpiPerGame.buildRestoreCommand(9999).equals("wm density reset")
+                : "v2.23 display restore builders must clamp out-of-range values to reset";
+
+            assert mfSrc.contains("android:usesCleartextTraffic=\"false\"")
+                && !mfSrc.contains("android.permission.READ_EXTERNAL_STORAGE")
+                && mfSrc.contains("android:maxSdkVersion=\"29\"")
+                : "v2.23 manifest must disable cleartext traffic, drop unused READ_EXTERNAL_STORAGE, and cap WRITE_EXTERNAL_STORAGE";
+            assert !Arrays.asList(SecurityCenter.Spec.DECLARED_MANIFEST_PERMS)
+                .contains("android.permission.READ_EXTERNAL_STORAGE")
+                : "v2.23 SecurityCenter declared perms must match manifest without READ_EXTERNAL_STORAGE";
+
+            // (D) Ukuran APK turun signifikan dari v2.22 (984.714 B)
+            long apkSizeV223 = Files.size(apkPath);
+            assert apkSizeV223 < 650_000L
+                : "v2.23 APK size must drop significantly below v2.22 (984714 B), got " + apkSizeV223;
         } catch (Exception e) {
             throw new AssertionError("Failed v1.6/v1.7/v1.8/v1.9/v2.0/v2.1 assertions: " + e.getMessage(), e);
         }

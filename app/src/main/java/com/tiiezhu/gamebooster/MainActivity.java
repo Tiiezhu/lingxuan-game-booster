@@ -159,7 +159,6 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LingXuanBackgroundView bgView;
     private LingXuanRingView ringView;
-    private LingXuanSplashView splashView;
     private SparklineView sparklineView;
     private final ScrollView[] panelScrolls = new ScrollView[PANEL_COUNT];
     private final LinearLayout[] panelRoots = new LinearLayout[PANEL_COUNT];
@@ -251,6 +250,9 @@ public class MainActivity extends Activity {
     private TextView radarCalibStatusView;
     private Button radarCalibStartBtn, radarCalibApplyBtn;
     private int launcherBuildGen = 0;
+    private boolean launcherLoaded = false;
+    private int ramScanGen = 0;
+    private boolean ramAppsLoaded = false;
     private volatile boolean gameDetectScanBusy = false;
     private boolean gameDetectDialogShowing = false;
     private final Set<String> sessionSkippedDetectedPkgs = new HashSet<String>();
@@ -258,8 +260,9 @@ public class MainActivity extends Activity {
     private Button securityCheckBtn;
     private boolean updatingBypassUi = false;
     private boolean chargeAlertSentInCycle = false;
-    private boolean sysfsProbed = false;
-    private String cachedSysfsPath = null;
+    private volatile boolean sysfsProbed = false;
+    private volatile boolean sysfsProbeBusy = false;
+    private volatile String cachedSysfsPath = null;
     private boolean batteryReceiverRegistered = false;
     private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -317,6 +320,9 @@ public class MainActivity extends Activity {
     private boolean updatingThermalOverrideUi = false;
     private boolean updatingAutoCoolerUi = false;
     private volatile boolean bloatFreezeBusy = false;
+    private int bloatScanGen = 0;
+    private boolean bloatScanLoaded = false;
+    private List<Automation.BloatwareFreeze.Item> cachedCuratedBloat = new ArrayList<Automation.BloatwareFreeze.Item>();
     private volatile boolean mainThermalSafetyBusy = false;
     private SoundRadarView toolsRadarView;
     private TextView soundRadarStatus, soundRadarSensLabel, soundRadarCalibRecView, soundRadarMeterLabel, soundRadarStepLogView;
@@ -578,6 +584,8 @@ public class MainActivity extends Activity {
         frame.setBackgroundColor(C_BG);
 
         bgView = new LingXuanBackgroundView(this);
+        bgView.setClickable(false);
+        bgView.setFocusable(false);
         frame.addView(bgView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -683,21 +691,9 @@ public class MainActivity extends Activity {
             log("Inisialisasi listener Shizuku gagal: " + t.getMessage());
         }
         refreshShizukuUi();
-        refreshRamAppList();
-
-        // Splash pembuka non-blocking di atas dashboard (lewati seketika saat Reduced Motion / Kompetisi aktif)
         syncMotionGate();
-        if (savedInstanceState == null
-                && !OverlayService.hasPendingPanelFeatureRequest()
-                && LingXuanSplashView.Spec.shouldShowSplash(isMotionDisabled())) {
-            splashView = new LingXuanSplashView(this, new Runnable() {
-                @Override public void run() {
-                    splashView = null;
-                }
-            });
-            frame.addView(splashView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            splashView.start();
+        if (activePanel == PANEL_BOOST) {
+            refreshRamAppList();
         }
     }
 
@@ -749,7 +745,6 @@ public class MainActivity extends Activity {
         refreshDataSaverUi();
         refreshThermalOverrideUi();
         refreshAutoCoolerUi();
-        refreshBloatFreezeUi();
         refreshBoostAppPolicySummary();
         refreshJunkCleanUi();
         refreshStatsUi();
@@ -758,8 +753,14 @@ public class MainActivity extends Activity {
         refreshMediaVolUi();
         refreshProfileUi();
         refreshHomeStateUi();
-        rebuildGameLauncher();
-        if (activePanel == PANEL_SETTINGS) refreshHeavyUsageList();
+        if (activePanel == PANEL_BOOST) {
+            rebuildGameLauncher();
+            if (!ramAppsLoaded) refreshRamAppList();
+        }
+        if (activePanel == PANEL_SETTINGS) {
+            refreshHeavyUsageList();
+            refreshBloatFreezeUi();
+        }
         if (!batteryReceiverRegistered) {
             try {
                 IntentFilter bf = new IntentFilter();
@@ -790,7 +791,6 @@ public class MainActivity extends Activity {
     private void handlePendingPanelFeatureRequest() {
         int req = OverlayService.consumePendingPanelFeatureRequest();
         if (req == OverlayService.PANEL_REQ_NONE) return;
-        if (splashView != null) splashView.skip();
         if (req == OverlayService.PANEL_REQ_RECORD) { requestScreenRecordingFromPanel(); return; }
         if (rejectIfAppGuardBlocked()) return;
         switchPanel(PANEL_TOOLS, false);
@@ -806,7 +806,6 @@ public class MainActivity extends Activity {
             try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) {}
             batteryReceiverRegistered = false;
         }
-        if (splashView != null) splashView.skip();
         stopBoostBtnPulse();
         if (bgView != null) bgView.pauseAnimation();
         if (ringView != null) ringView.pauseAnimation();
@@ -878,7 +877,6 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) {}
             }
         }
-        if (splashView != null) splashView.skip();
         voiceChanger.release();
         uiHandler.removeCallbacksAndMessages(null);
         try {
@@ -1101,7 +1099,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.22.0");
+        footVer.setText("LingXuan v2.23.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -1257,6 +1255,10 @@ public class MainActivity extends Activity {
         activePanel = idx;
         if (bgView != null) bgView.setHomeVisible(idx == PANEL_HOME);
         if (idx == PANEL_ABOUT) refreshAboutDeviceInfo();
+        if (idx == PANEL_BOOST) {
+            if (!ramAppsLoaded) refreshRamAppList();
+            if (!launcherLoaded) rebuildGameLauncher();
+        }
         if (idx == PANEL_SETTINGS) {
             if (!appPolicyLoaded && !appPolicyLoading) {
                 loadInstalledAppsForPolicy();
@@ -1652,14 +1654,12 @@ public class MainActivity extends Activity {
         refreshDataSaverUi();
         refreshThermalOverrideUi();
         refreshAutoCoolerUi();
-        refreshBloatFreezeUi();
         refreshBoostAppPolicySummary();
         refreshJunkCleanUi();
         refreshStatsUi();
         refreshTournamentUi();
         refreshDpiUi();
         refreshMediaVolUi();
-        refreshProfileUi();
         refreshHomeStateUi();
     }
 
@@ -2143,7 +2143,7 @@ public class MainActivity extends Activity {
                     ShizukuHelper.Result r2 = ShizukuHelper.exec("settings put system min_refresh_rate " + (on ? targetHz : 60) + ".0", 3000);
                     ShizukuHelper.exec("settings put system user_refresh_rate " + targetHz, 3000);
                     lines.add((r1.ok && r2.ok ? "[OK]" : "[GAGAL]") + " FPS Boost refresh rate " + targetHz + "Hz via Shizuku");
-                    String gdCmd = on
+                    String gdCmd = (on && SysStats.isSafePackageName(g.pkg))
                         ? ("settings put global game_driver_opt_in_app " + g.pkg)
                         : "settings delete global game_driver_opt_in_app";
                     ShizukuHelper.Result rg = ShizukuHelper.exec(gdCmd, 3000);
@@ -2491,7 +2491,6 @@ public class MainActivity extends Activity {
         launcherBox = new LinearLayout(this);
         launcherBox.setOrientation(LinearLayout.VERTICAL);
         gl.addView(launcherBox);
-        rebuildGameLauncher();
 
         // v2.14.0: Game lama tidak dimainkan (No. 108) — saran bersih-bersih, tidak pernah hapus otomatis
         LinearLayout staleCard = card(parent, "Game Lama Tidak Dimainkan");
@@ -3538,7 +3537,7 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.22.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.23.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
     }
 
@@ -3546,7 +3545,7 @@ public class MainActivity extends Activity {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.22.0 (versionCode 37)\n" +
+            "Versi: 2.23.0 (versionCode 38)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -3576,7 +3575,6 @@ public class MainActivity extends Activity {
         aboutUpdateCheckBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { checkLingXuanUpdate(true); }
         });
-        refreshAboutDeviceInfo();
 
         LinearLayout guideCard = card(parent, FeatureGuide.TITLE);
         addText(guideCard,
@@ -3708,12 +3706,29 @@ public class MainActivity extends Activity {
                 boolean sel = BypassCharging.Spec.LIMIT_OPTIONS[i] == limit;
                 styleBtn(bypassLimitBtns[i], sel ? BTN_GOLD : BTN_CHARCOAL);
             }
-            if (!sysfsProbed) {
-                sysfsProbed = true;
-                cachedSysfsPath = BypassCharging.probeSysfsReadOnly();
+            if (!sysfsProbed && !sysfsProbeBusy) {
+                sysfsProbeBusy = true;
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        final String found = BypassCharging.probeSysfsReadOnly();
+                        cachedSysfsPath = found;
+                        sysfsProbed = true;
+                        sysfsProbeBusy = false;
+                        uiHandler.post(new Runnable() {
+                            @Override public void run() {
+                                if (activityDestroyed || isFinishing() || isDestroyed()) return;
+                                if (bypassSysfsView != null) {
+                                    bypassSysfsView.setText(BypassCharging.Spec.formatSysfsReport(found));
+                                }
+                            }
+                        });
+                    }
+                }).start();
             }
             if (bypassSysfsView != null) {
-                bypassSysfsView.setText(BypassCharging.Spec.formatSysfsReport(cachedSysfsPath));
+                bypassSysfsView.setText(sysfsProbed
+                    ? BypassCharging.Spec.formatSysfsReport(cachedSysfsPath)
+                    : "Jalur kontrol pengisian: memeriksa...");
             }
             boolean autoEnabled = prefs.getBoolean(BypassCharging.Spec.PREF_AUTO_ENABLED, false);
             if (swBypassAuto != null) swBypassAuto.setChecked(autoEnabled);
@@ -4038,15 +4053,17 @@ public class MainActivity extends Activity {
 
     private void refreshRamAppList() {
         if (ramOptStatus != null) ramOptStatus.setText("Memindai app latar (PSS nyata)...");
+        final int gen = ++ramScanGen;
         final String selectedGamePkg = selectedFpsGame().pkg;
         new Thread(new Runnable() {
             @Override public void run() {
                 final SysStats.RamScanResult res = SysStats.scanRunningRamApps(MainActivity.this, selectedGamePkg, 10);
                 uiHandler.post(new Runnable() {
                     @Override public void run() {
+                        if (gen != ramScanGen || activityDestroyed || isFinishing() || isDestroyed()) return;
+                        ramAppsLoaded = true;
                         scannedRamApps.clear();
                         scannedRamApps.addAll(res.apps);
-                        // Hapus pilihan yang sudah tidak ada di daftar berjalan
                         Set<String> present = new HashSet<String>();
                         for (SysStats.RamApp a : scannedRamApps) present.add(a.pkg);
                         selectedRamPkgs.retainAll(present);
@@ -5415,36 +5432,64 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 java.io.OutputStream os = null;
+                Uri insertedUri = null;
                 try {
                     String fileName = "lingxuan_profil_"
                         + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date())
                         + ".txt";
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/GameBooster/Profiles");
-                    final Uri uri = getContentResolver().insert(
-                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new Exception("MediaStore insert gagal");
-                    os = getContentResolver().openOutputStream(uri);
-                    if (os == null) throw new Exception("Tidak bisa menulis file");
-                    os.write(text.getBytes("UTF-8"));
-                    os.close();
-                    os = null;
-                    uiHandler.post(new Runnable() {
-                        @Override public void run() {
-                            Intent share = new Intent(Intent.ACTION_SEND);
-                            share.setType("text/plain");
-                            share.putExtra(Intent.EXTRA_STREAM, uri);
-                            share.putExtra(Intent.EXTRA_TEXT, text);
-                            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(Intent.createChooser(share, "Bagikan Profil Kustom"));
-                            log("[OK] Profil kustom dibagikan sebagai file teks (Download/GameBooster/Profiles).");
-                        }
-                    });
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                        values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                        values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/GameBooster/Profiles");
+                        insertedUri = getContentResolver().insert(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (insertedUri == null) throw new Exception("MediaStore insert gagal");
+                        os = getContentResolver().openOutputStream(insertedUri);
+                        if (os == null) throw new Exception("Tidak bisa menulis file");
+                        os.write(text.getBytes("UTF-8"));
+                        os.close();
+                        os = null;
+                        final Uri shareUri = insertedUri;
+                        uiHandler.post(new Runnable() {
+                            @Override public void run() {
+                                if (activityDestroyed || isFinishing()) return;
+                                Intent share = new Intent(Intent.ACTION_SEND);
+                                share.setType("text/plain");
+                                share.putExtra(Intent.EXTRA_STREAM, shareUri);
+                                share.putExtra(Intent.EXTRA_TEXT, text);
+                                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(Intent.createChooser(share, "Bagikan Profil Kustom"));
+                                log("[OK] Profil kustom dibagikan sebagai file teks (Download/GameBooster/Profiles).");
+                            }
+                        });
+                    } else {
+                        File dir = new File(Environment.getExternalStoragePublicDirectory(
+                            Environment.DIRECTORY_DOWNLOADS), "GameBooster/Profiles");
+                        if (!dir.exists() && !dir.mkdirs()) throw new Exception("Gagal membuat folder Profiles");
+                        File out = new File(dir, fileName);
+                        os = new FileOutputStream(out);
+                        os.write(text.getBytes("UTF-8"));
+                        os.close();
+                        os = null;
+                        uiHandler.post(new Runnable() {
+                            @Override public void run() {
+                                if (activityDestroyed || isFinishing()) return;
+                                Intent share = new Intent(Intent.ACTION_SEND);
+                                share.setType("text/plain");
+                                share.putExtra(Intent.EXTRA_TEXT, text);
+                                startActivity(Intent.createChooser(share, "Bagikan Profil Kustom"));
+                                log("[OK] Profil kustom disimpan di Download/GameBooster/Profiles dan siap dibagikan.");
+                            }
+                        });
+                    }
                 } catch (final Exception e) {
+                    if (insertedUri != null) {
+                        try { getContentResolver().delete(insertedUri, null, null); } catch (Exception ignored) {}
+                    }
                     uiHandler.post(new Runnable() {
                         @Override public void run() {
+                            if (activityDestroyed) return;
                             log("[GAGAL] Bagikan profil kustom: " + e.getMessage());
                             toast("Gagal membuat file profil");
                         }
@@ -5484,10 +5529,14 @@ public class MainActivity extends Activity {
             byte[] buf = new byte[4096];
             int read;
             int total = 0;
+            int limit = CustomProfiles.Share.MAX_IMPORT_CHARS + 1;
             while ((read = is.read(buf)) > 0) {
-                total += read;
-                if (total > CustomProfiles.Share.MAX_IMPORT_CHARS) break;
-                baos.write(buf, 0, read);
+                int take = Math.min(read, limit - total);
+                if (take > 0) {
+                    baos.write(buf, 0, take);
+                    total += take;
+                }
+                if (total >= limit) break;
             }
             String text = new String(baos.toByteArray(), "UTF-8");
             CustomProfiles.Share.ImportResult res = CustomProfiles.Share.parseImport(text);
@@ -5979,9 +6028,31 @@ public class MainActivity extends Activity {
 
     private void refreshBloatFreezeUi() {
         if (prefs == null || bloatFreezeListBox == null) return;
+        final int gen = ++bloatScanGen;
+        if (!bloatScanLoaded && bloatFreezeStatusView != null) {
+            bloatFreezeStatusView.setText("Memindai aplikasi bawaan kurasi...");
+            bloatFreezeStatusView.setTextColor(C_MUTED);
+        }
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final List<Automation.BloatwareFreeze.Item> installed =
+                    Automation.BloatwareFreeze.scanInstalledCurated(MainActivity.this);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        if (gen != bloatScanGen || activityDestroyed || isFinishing() || isDestroyed()) return;
+                        bloatScanLoaded = true;
+                        cachedCuratedBloat = installed;
+                        renderBloatFreezeRows(installed);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void renderBloatFreezeRows(List<Automation.BloatwareFreeze.Item> installed) {
+        if (prefs == null || bloatFreezeListBox == null) return;
         boolean shOk = ShizukuHelper.isGranted();
         Set<String> frozen = Automation.BloatwareFreeze.loadFrozen(prefs);
-        List<Automation.BloatwareFreeze.Item> installed = Automation.BloatwareFreeze.scanInstalledCurated(this);
         if (bloatFreezeStatusView != null) {
             if (!shOk) {
                 bloatFreezeStatusView.setText(
@@ -6853,7 +6924,9 @@ public class MainActivity extends Activity {
         refreshIpadViewUi();
         refreshSystemBoostUi();
         refreshThermalOverrideUi();
-        refreshBloatFreezeUi();
+        if (activePanel == PANEL_SETTINGS || bloatScanLoaded) {
+            refreshBloatFreezeUi();
+        }
     }
 
     private void refreshSystemBoostUi() {
@@ -7105,10 +7178,9 @@ public class MainActivity extends Activity {
 
     private void rebuildGameLauncher() {
         if (launcherBox == null) return;
-        launcherBox.removeAllViews();
         final int buildGen = ++launcherBuildGen;
-        List<Games.Game> allGames = GameStats.CustomGames.allLauncherGames(prefs);
-        // v2.14.0 (No. 115): urutkan Nama (A-Z) atau Ukuran (terbesar dulu, yang belum terbaca di akhir).
+        launcherLoaded = true;
+        final List<Games.Game> allGames = GameStats.CustomGames.allLauncherGames(prefs);
         launcherBuiltWithSizeVersion = launcherSizeCacheVersion;
         if (launcherSortMode == 1) {
             Collections.sort(allGames, new Comparator<Games.Game>() {
@@ -7127,13 +7199,35 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final Map<String, SysStats.GamePkgInfo> infoByPkg = new HashMap<String, SysStats.GamePkgInfo>();
+                for (Games.Game g : allGames) {
+                    infoByPkg.put(g.pkg, SysStats.readGamePkgInfo(MainActivity.this, g.pkg));
+                }
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        if (buildGen != launcherBuildGen || activityDestroyed || isFinishing() || isDestroyed()) return;
+                        populateGameLauncherRows(allGames, infoByPkg, buildGen);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void populateGameLauncherRows(List<Games.Game> allGames,
+                                          Map<String, SysStats.GamePkgInfo> infoByPkg,
+                                          final int buildGen) {
+        if (launcherBox == null) return;
+        launcherBox.removeAllViews();
         final Map<String, TextView> ramViewsByPkg = new HashMap<String, TextView>();
         final Map<String, TextView> sizeViewsByPkg = new HashMap<String, TextView>();
         final Map<String, TextView> dataViewsByPkg = new HashMap<String, TextView>();
         final Set<String> installedPkgs = new HashSet<String>();
         for (int i = 0; i < allGames.size(); i++) {
             final Games.Game g = allGames.get(i);
-            SysStats.GamePkgInfo pkgInfo = SysStats.readGamePkgInfo(this, g.pkg);
+            SysStats.GamePkgInfo pkgInfo = infoByPkg.get(g.pkg);
+            if (pkgInfo == null) pkgInfo = new SysStats.GamePkgInfo(false, "", 0L);
             final boolean inst = pkgInfo.installed;
             if (inst) installedPkgs.add(g.pkg);
             final Games.Profile prof = resolveProfileForGame(g);
@@ -8314,6 +8408,10 @@ public class MainActivity extends Activity {
     private File exportToDownload(int idx, int fps) {
         Games.Game g = Games.LIST[idx];
         int safeFps = Games.clampFpsForGame(g, fps);
+        if (!SysStats.isSafePackageName(g.pkg)) {
+            log("[GAGAL] Export: nama paket tidak valid.");
+            return null;
+        }
         if (!g.method.equals("CONFIG")) {
             log(g.name + ": tidak punya UserCustom.ini — cukup terapkan refresh rate + game driver.");
             return null;
@@ -8341,6 +8439,10 @@ public class MainActivity extends Activity {
     private void copyLadb(int idx, int fps) {
         Games.Game g = Games.LIST[idx];
         int safeFps = Games.clampFpsForGame(g, fps);
+        if (!SysStats.isSafePackageName(g.pkg)) {
+            log("[GAGAL] LADB: nama paket tidak valid.");
+            return;
+        }
         if (!g.method.equals("CONFIG")) {
             log(g.name + ": tidak perlu LADB config — cukup: settings put system peak_refresh_rate 120");
             return;
@@ -8383,6 +8485,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean patchUserCustom(Uri tree, Games.Game g, int fps) {
+        if (g == null || !SysStats.isSafePackageName(g.pkg)) return false;
         InputStream in = null;
         FileOutputStream fos = null;
         OutputStream out = null;
@@ -8457,6 +8560,10 @@ public class MainActivity extends Activity {
 
     private void restoreConfig(int idx) {
         Games.Game g = Games.LIST[idx];
+        if (!SysStats.isSafePackageName(g.pkg)) {
+            log("[GAGAL] Restore: nama paket tidak valid.");
+            return;
+        }
         FileInputStream in = null;
         OutputStream out = null;
         try {

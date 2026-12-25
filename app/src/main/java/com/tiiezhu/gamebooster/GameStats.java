@@ -246,7 +246,9 @@ public final class GameStats {
 
         /** Perintah pulihkan: reset bila tidak ada override asli, atau kembalikan nilai override lama. */
         public static String buildRestoreCommand(int origOverrideDensity) {
-            if (origOverrideDensity > 0) return "wm density " + origOverrideDensity;
+            if (origOverrideDensity >= MIN_DPI && origOverrideDensity <= MAX_DPI) {
+                return "wm density " + origOverrideDensity;
+            }
             return "wm density reset";
         }
     }
