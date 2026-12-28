@@ -11,26 +11,17 @@ import java.util.Set;
 import java.util.TimeZone;
 
 /**
- * Statistik & lanjutan v2.5.0 (No. 17, 26, 27, 30, 21, 40):
- * Logika murni Java + konstanta preferensi agar dapat diverifikasi langsung di SelfCheck.
- * Render gambar statistik (Canvas/Bitmap) tetap di MainActivity karena butuh runtime Android.
+ * Statistik sesi dasar, DPI per game, pembersihan sebelum main, volume media, warna panel, dan game kustom.
+ * Logika murni Java agar dapat diverifikasi langsung di SelfCheck.
  */
 public final class GameStats {
 
     private GameStats() {}
 
-    // ==================== SESI & STATISTIK GAME (No. 26) ====================
-
-    /** Waktu mulai sesi aktif (epoch ms). 0 = tidak ada sesi berjalan. */
     public static final String PREF_SESSION_START_MS = "session_start_ms";
     public static final String PREF_SESSION_PKG = "session_pkg";
     public static final String PREF_SESSION_PROFILE = "session_profile";
-    /** Ringkasan sesi terakhir (satu baris, untuk kartu Statistik & bagikan). */
     public static final String PREF_LAST_SESSION_SUMMARY = "last_session_summary";
-    /** Rekor sesi untuk Pencapaian (No. 111) + tanggal ringkasan untuk pruning (No. 124). */
-    public static final String PREF_BEST_AVG_FPS = "stats_best_avg_fps";
-    public static final String PREF_LONGEST_SESSION_MS = "stats_longest_session_ms";
-    public static final String PREF_LAST_SESSION_MS = "last_session_summary_ms";
 
     public static String statsMinutesKey(String pkg) {
         return "stats_min_" + pkg;
@@ -73,113 +64,7 @@ public final class GameStats {
         return gameName + ": " + hours + " (" + sessions + " sesi)";
     }
 
-    /** Teks yang digambar ke gambar bagikan + dikirim sebagai teks pendamping. */
-    public static List<String> buildShareLines(String lastSessionSummary, List<String> topTotals,
-                                               long totalMinutesAll, int totalSessionsAll) {
-        List<String> lines = new ArrayList<String>();
-        lines.add("LingXuan — Statistik Sesi");
-        lines.add("");
-        lines.add("Sesi terakhir:");
-        lines.add(lastSessionSummary != null && !lastSessionSummary.isEmpty()
-            ? lastSessionSummary : "Belum ada sesi tercatat — main dulu satu game.");
-        lines.add("");
-        lines.add("Game paling sering dimainkan:");
-        if (topTotals == null || topTotals.isEmpty()) {
-            lines.add("Belum ada data.");
-        } else {
-            for (String t : topTotals) lines.add(t);
-        }
-        lines.add("");
-        lines.add("Total: " + formatDuration(totalMinutesAll * 60_000L) + " • " + totalSessionsAll + " sesi");
-        lines.add("created by Tiiezhu");
-        return lines;
-    }
-
-    // ==================== GRAFIK PING (No. 17) ====================
-
-    /** Riwayat ping 30 sampel terakhir (1 sampel per ~3 detik dari dashboard). */
-    public static final class PingHistory {
-        public static final int CAPACITY = 30;
-        public static final int MAX_MS = 200;
-        private final int[] buf = new int[CAPACITY];
-        private int count = 0;
-        private int writeIdx = 0;
-
-        public synchronized void push(int ms) {
-            if (ms < 0) return;
-            buf[writeIdx] = Math.min(MAX_MS, ms);
-            writeIdx = (writeIdx + 1) % CAPACITY;
-            if (count < CAPACITY) count++;
-        }
-
-        public synchronized int size() {
-            return count;
-        }
-
-        public synchronized int last() {
-            if (count == 0) return -1;
-            return buf[(writeIdx - 1 + CAPACITY) % CAPACITY];
-        }
-
-        public synchronized double avg() {
-            if (count == 0) return -1;
-            long sum = 0;
-            for (int i = 0; i < count; i++) sum += buf[i];
-            return sum / (double) count;
-        }
-
-        public synchronized int max() {
-            if (count == 0) return -1;
-            int m = 0;
-            for (int i = 0; i < count; i++) m = Math.max(m, buf[i]);
-            return m;
-        }
-
-        public static String formatStatus(int lastMs, double avgMs, int maxMs, int samples) {
-            if (samples <= 0 || lastMs < 0) return "Belum ada sampel ping — main atau tunggu dashboard mengukur.";
-            String avgStr = avgMs >= 0 ? String.valueOf(Math.round(avgMs)) : "-";
-            return "Ping: " + lastMs + " ms • rata-rata " + avgStr + " ms • maks " + maxMs
-                + " ms (" + samples + " sampel)";
-        }
-    }
-
-    // ==================== MODE TURNAMEN (No. 30) ====================
-
-    public static final class Tournament {
-        public static final String TITLE = "Mode Turnamen";
-        public static final String PREF_ACTIVE = "tournament_active";
-        public static final String PREF_END_MS = "tournament_end_ms";
-        public static final String PREF_PREV_PROFILE = "tournament_prev_profile";
-
-        /** Durasi yang bisa dipilih (menit). */
-        public static final int[] DURATION_OPTIONS_MIN = { 60, 120, 180 };
-        public static final int DEFAULT_DURATION_MIN = 60;
-
-        public static final String HONEST_NOTE =
-            "Performa maksimal (profil Kompetisi), notifikasi mati (Game Mode), "
-            + "dan tombol Profil + Game Mode terkunci sampai turnamen selesai. "
-            + "Stop Booster mengakhiri turnamen lebih awal.";
-
-        public static boolean isActive(long endMs, long nowMs) {
-            return endMs > 0 && nowMs < endMs;
-        }
-
-        /** Sisa waktu: "45 mnt" / "1j 23m". */
-        public static String formatRemaining(long endMs, long nowMs) {
-            long remain = endMs - nowMs;
-            if (remain <= 0) return "0 mnt";
-            return formatDuration(remain);
-        }
-
-        public static int clampDurationMin(int min) {
-            for (int opt : DURATION_OPTIONS_MIN) {
-                if (opt == min) return opt;
-            }
-            return DEFAULT_DURATION_MIN;
-        }
-    }
-
-    // ==================== DPI PER GAME (No. 21) ====================
+    // DPI per Game
 
     public static final class DpiPerGame {
         public static final String TITLE = "DPI per Game";
@@ -253,11 +138,16 @@ public final class GameStats {
         }
     }
 
-    // ==================== BERSIHKAN SAMPAH SEBELUM MAIN (No. 27) ====================
+    // Bersihkan sampah otomatis sebelum main (default aktif)
 
     public static final class JunkClean {
         public static final String TITLE = "Bersihkan Sampah Sebelum Main";
         public static final String PREF_ENABLED = "junk_clean_before_play";
+        public static final boolean DEFAULT_ENABLED = true;
+
+        public static boolean isEnabled(SharedPreferences prefs) {
+            return prefs == null || prefs.getBoolean(PREF_ENABLED, DEFAULT_ENABLED);
+        }
     }
 
     // Warna status ping di panel samping.
@@ -433,101 +323,7 @@ public final class GameStats {
         return verPart + " · update " + upd;
     }
 
-    // Game lama tidak dimainkan (No. 108): stale bila belum pernah dimainkan
-    // atau terakhir dimainkan lebih dari 30 hari lalu.
-    public static final class StaleGames {
-        public static final int STALE_DAYS = 30;
-        public static final long STALE_AGE_MS = 30L * 24L * 60L * 60L * 1000L;
-
-        public static boolean isStale(long lastPlayedMs, long nowMs) {
-            if (nowMs <= 0L) return false;
-            if (lastPlayedMs <= 0L) return true;
-            return (nowMs - lastPlayedMs) > STALE_AGE_MS;
-        }
-
-        /** Hari sejak terakhir dimainkan; -1 bila belum pernah dimainkan. */
-        public static long daysSince(long lastPlayedMs, long nowMs) {
-            if (lastPlayedMs <= 0L || nowMs < lastPlayedMs) return -1L;
-            return (nowMs - lastPlayedMs) / (24L * 60L * 60L * 1000L);
-        }
-
-        public static String formatStaleLine(long lastPlayedMs, long nowMs) {
-            if (lastPlayedMs <= 0L) return "Belum pernah dimainkan";
-            long d = daysSince(lastPlayedMs, nowMs);
-            if (d <= 0L) return "Terakhir dimainkan: hari ini";
-            if (d == 1L) return "Terakhir dimainkan: 1 hari lalu";
-            return "Terakhir dimainkan: " + d + " hari lalu";
-        }
-    }
-
-    // Pencapaian pribadi / milestone (No. 111): hanya dari statistik yang
-    // tercatat sejak v2.5, bukan ditebak.
-    public static final class Milestones {
-        public static final String HONEST_NOTE =
-            "Pencapaian dihitung dari sesi yang tercatat sejak v2.5. Sesi sebelum itu tidak terhitung.";
-
-        public static final class Def {
-            public final String id;
-            public final String title;
-            public final String target;
-            public Def(String id, String title, String target) {
-                this.id = id;
-                this.title = title;
-                this.target = target;
-            }
-        }
-
-        public static final Def[] ALL = new Def[] {
-            new Def("hours_10", "Main 10 Jam", "Total 10 jam main"),
-            new Def("hours_50", "Main 50 Jam", "Total 50 jam main"),
-            new Def("hours_100", "Main 100 Jam", "Total 100 jam main"),
-            new Def("sessions_10", "10 Sesi", "Total 10 sesi"),
-            new Def("sessions_50", "50 Sesi", "Total 50 sesi"),
-            new Def("sessions_100", "100 Sesi", "Total 100 sesi"),
-            new Def("fps_55", "FPS Rata-rata 55", "Satu sesi dengan FPS rata-rata 55 atau lebih"),
-            new Def("longest_2h", "Sesi 2 Jam", "Satu sesi 2 jam atau lebih"),
-            new Def("games_5", "Main 5 Game", "Main di 5 game berbeda"),
-        };
-
-        public static String unlockKey(String id) {
-            return "milestone_unlocked_" + id;
-        }
-
-        public static boolean isUnlocked(String id, long totalMinutes, int totalSessions,
-                                         int bestAvgFps, long longestSessionMs, int distinctGames) {
-            if (id == null) return false;
-            if ("hours_10".equals(id)) return totalMinutes >= 600L;
-            if ("hours_50".equals(id)) return totalMinutes >= 3000L;
-            if ("hours_100".equals(id)) return totalMinutes >= 6000L;
-            if ("sessions_10".equals(id)) return totalSessions >= 10;
-            if ("sessions_50".equals(id)) return totalSessions >= 50;
-            if ("sessions_100".equals(id)) return totalSessions >= 100;
-            if ("fps_55".equals(id)) return bestAvgFps >= 55;
-            if ("longest_2h".equals(id)) return longestSessionMs >= 2L * 60L * 60L * 1000L;
-            if ("games_5".equals(id)) return distinctGames >= 5;
-            return false;
-        }
-
-        /** Progres nyata menuju target, mis. "7j 30m / 10 jam" atau "7 / 10 sesi". */
-        public static String formatProgress(String id, long totalMinutes, int totalSessions,
-                                            int bestAvgFps, long longestSessionMs, int distinctGames) {
-            if (id == null) return "";
-            if ("hours_10".equals(id)) return formatDuration(totalMinutes * 60_000L) + " / 10 jam";
-            if ("hours_50".equals(id)) return formatDuration(totalMinutes * 60_000L) + " / 50 jam";
-            if ("hours_100".equals(id)) return formatDuration(totalMinutes * 60_000L) + " / 100 jam";
-            if ("sessions_10".equals(id)) return totalSessions + " / 10 sesi";
-            if ("sessions_50".equals(id)) return totalSessions + " / 50 sesi";
-            if ("sessions_100".equals(id)) return totalSessions + " / 100 sesi";
-            if ("fps_55".equals(id)) {
-                return bestAvgFps < 0 ? "belum ada sesi dengan FPS tercatat" : bestAvgFps + " / 55 FPS";
-            }
-            if ("longest_2h".equals(id)) return formatDuration(longestSessionMs) + " / 2 jam";
-            if ("games_5".equals(id)) return distinctGames + " / 5 game";
-            return "";
-        }
-    }
-
-    // Penyimpanan dan deteksi game kustom di launcher (No. 49).
+    // Penyimpanan dan deteksi game kustom di launcher.
     public static final class CustomGames {
         public static final String PREF_LIST = "custom_games_v1";
         public static final String PREF_DISMISSED = "detected_games_dismissed";

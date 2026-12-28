@@ -1,6 +1,5 @@
 package com.tiiezhu.gamebooster;
 
-import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -13,9 +12,7 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
-import android.view.animation.PathInterpolator;
 
 /**
  * Cincin energi emas LingXuan (Momen 1):
@@ -58,8 +55,6 @@ public class LingXuanRingView extends View {
     private boolean motionDisabled = false;
 
     private ValueAnimator boostSpinAnim;
-    private ValueAnimator scoreAnim;
-    private ValueAnimator successAnim;
     private long lastTickMs = 0L;
 
     private final Runnable clearSuccessTask = new Runnable() {
@@ -112,13 +107,6 @@ public class LingXuanRingView extends View {
         labelTextPaint.setTextSize(dp(ThemeSpec.TEXT_SMALL_SP));
 
         applyThemePaints();
-    }
-
-    private static TimeInterpolator easeOut() {
-        if (Build.VERSION.SDK_INT >= 21) {
-            return new PathInterpolator(ThemeSpec.EASE_X1, ThemeSpec.EASE_Y1, ThemeSpec.EASE_X2, ThemeSpec.EASE_Y2);
-        }
-        return new DecelerateInterpolator();
     }
 
     private void applyThemePaints() {
@@ -192,8 +180,6 @@ public class LingXuanRingView extends View {
         this.motionDisabled = disabled;
         if (isMotionBlocked()) {
             stopBoostSpin();
-            if (scoreAnim != null) { scoreAnim.cancel(); scoreAnim = null; }
-            if (successAnim != null) { successAnim.cancel(); successAnim = null; }
             if (hasScore && targetScore >= 0) displayScore = targetScore;
             successFrac = 1f;
         } else if (boosting) {
@@ -206,36 +192,20 @@ public class LingXuanRingView extends View {
         return reducedMotion || motionDisabled;
     }
 
-    /** Perbarui skor sistem nyata (0..100), atau < 0 jika metrik tidak tersedia (tampil '-'). */
+    /** Perbarui skor sistem nyata (0..100) secara statis tanpa animator idle. */
     public void setScore(int newScore) {
         if (newScore < 0) {
             hasScore = false;
             targetScore = -1;
-            if (scoreAnim != null) { scoreAnim.cancel(); scoreAnim = null; }
             invalidate();
             return;
         }
         int clamped = Math.max(0, Math.min(100, newScore));
         if (hasScore && clamped == targetScore) return;
-        float start = hasScore ? displayScore : 0f;
         hasScore = true;
         targetScore = clamped;
-        if (isMotionBlocked() || Math.abs(clamped - start) < 0.5f) {
-            displayScore = clamped;
-            invalidate();
-            return;
-        }
-        if (scoreAnim != null) scoreAnim.cancel();
-        scoreAnim = ValueAnimator.ofFloat(start, clamped);
-        scoreAnim.setDuration(ThemeSpec.MOTION_MEDIUM_MS);
-        scoreAnim.setInterpolator(easeOut());
-        scoreAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(ValueAnimator a) {
-                displayScore = ((Float) a.getAnimatedValue()).floatValue();
-                invalidate();
-            }
-        });
-        scoreAnim.start();
+        displayScore = clamped;
+        invalidate();
     }
 
     /** Putar sweep + denyut cincin energi emas hanya saat BOOST benar-benar aktif (tanpa loop idle). */
@@ -258,24 +228,9 @@ public class LingXuanRingView extends View {
         this.boostPulse = 0f;
         stopBoostSpin();
         inSuccess = true;
+        successFrac = 1f;
         removeCallbacks(clearSuccessTask);
-        if (successAnim != null) { successAnim.cancel(); successAnim = null; }
-        if (isMotionBlocked()) {
-            successFrac = 1f;
-            invalidate();
-        } else {
-            successFrac = 0f;
-            successAnim = ValueAnimator.ofFloat(0f, 1f);
-            successAnim.setDuration(ThemeSpec.MOTION_MEDIUM_MS);
-            successAnim.setInterpolator(easeOut());
-            successAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                @Override public void onAnimationUpdate(ValueAnimator a) {
-                    successFrac = ((Float) a.getAnimatedValue()).floatValue();
-                    invalidate();
-                }
-            });
-            successAnim.start();
-        }
+        invalidate();
         postDelayed(clearSuccessTask, 1400L);
     }
 
@@ -291,8 +246,6 @@ public class LingXuanRingView extends View {
 
     public void pauseAnimation() {
         stopBoostSpin();
-        if (scoreAnim != null) { scoreAnim.cancel(); scoreAnim = null; }
-        if (successAnim != null) { successAnim.cancel(); successAnim = null; }
     }
 
     private void startBoostSpin() {

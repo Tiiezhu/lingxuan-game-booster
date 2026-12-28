@@ -1,10 +1,7 @@
 package com.tiiezhu.gamebooster;
 
 import android.Manifest;
-import android.animation.ObjectAnimator;
-import android.animation.PropertyValuesHolder;
 import android.animation.TimeInterpolator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
@@ -26,7 +23,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -47,6 +43,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -59,7 +56,6 @@ import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -111,12 +107,13 @@ public class MainActivity extends Activity {
 
     private static final int REQ_TREE = 1001;
     private static final int REQ_NOTIF = 1002;
-    private static final int REQ_AUDIO = 1003;
     private static final int REQ_MEDIA_PROJECTION = 1004;
     private static final int REQ_AUDIO_RADAR = 1005;
     private static final int REQ_AUDIO_CALIB = 1006;
     private static final int REQ_AUDIO_LIVE_TEST = 1007;
     private static final int REQ_IMPORT_PROFILE = 1008;
+    private static final long DASHBOARD_START_DELAY_MS = 600L;
+    private static final long GAME_DETECT_THROTTLE_MS = 10L * 60L * 1000L;
     private static final int PROJ_TARGET_NONE = 0;
     private static final int PROJ_TARGET_RADAR = 2;
     private static final int PROJ_TARGET_RECORD = 3;
@@ -162,16 +159,15 @@ public class MainActivity extends Activity {
     private SparklineView sparklineView;
     private final ScrollView[] panelScrolls = new ScrollView[PANEL_COUNT];
     private final LinearLayout[] panelRoots = new LinearLayout[PANEL_COUNT];
-    private final boolean[] panelStaggered = new boolean[PANEL_COUNT];
+    private final boolean[] panelBuilt = new boolean[PANEL_COUNT];
+    private final boolean[] panelBuildQueued = new boolean[PANEL_COUNT];
+    private final List<String> bufferedLogs = new ArrayList<String>();
     private final LinearLayout[] navRows = new LinearLayout[SIDEBAR_PANEL_COUNT];
     private final View[] navBars = new View[SIDEBAR_PANEL_COUNT];
     private final NavIconDrawable[] navIcons = new NavIconDrawable[SIDEBAR_PANEL_COUNT];
     private final TextView[] navTexts = new TextView[SIDEBAR_PANEL_COUNT];
-    private ObjectAnimator boostBtnPulseAnim;
     private int activePanel = PANEL_HOME;
     private int guideReturnPanel = PANEL_HOME;
-    private EditText guideSearchInput;
-    private Button guideClearSearchBtn;
     private TextView guideCountView;
     private LinearLayout guidePermCard;
     private LinearLayout guideListHost;
@@ -200,25 +196,17 @@ public class MainActivity extends Activity {
     private final List<AppPolicyEntry> installedAppEntries = new ArrayList<AppPolicyEntry>();
     private boolean appPolicyLoaded = false;
     private boolean appPolicyLoading = false;
-    // v2.5.0 — Statistik & lanjutan (No. 17, 26, 27, 30, 21, 40)
-    private SparklineView pingSparkline;
-    private TextView pingStatusView;
-    private final GameStats.PingHistory pingHistory = new GameStats.PingHistory();
-    private int lastPushedPing = -1;
     private TextView statsStatusView;
     private Switch swJunkClean;
     private boolean updatingJunkCleanUi = false;
-    private TextView tournamentStatusView, tournamentCountdownView;
-    private Button tournamentBtn;
-    private final Button[] tournamentDurBtns = new Button[GameStats.Tournament.DURATION_OPTIONS_MIN.length];
-    private int selectedTournamentDurMin = GameStats.Tournament.DEFAULT_DURATION_MIN;
-    private boolean updatingTournamentUi = false;
-    private volatile boolean tournamentBusy = false;
+    private Switch swAutoFreezeBoost, swAutoFreezeSettings;
+    private TextView autoFreezeBoostSub;
+    private boolean updatingAutoFreezeUi = false;
     private Spinner dpiGameSpinner;
     private final Button[] dpiOptionBtns = new Button[GameStats.DpiPerGame.DPI_OPTIONS.length];
     private TextView dpiStatusView;
     private int selectedDpiGameIdx = 1;
-    // v2.7.0 — Profil kustom, Pulihkan Semua, Pengingat isi daya, Volume media per game
+    // Profil kustom, Pulihkan Semua, Pengingat isi daya, Volume media per game
     private LinearLayout customProfilesBox;
     private TextView boostBatteryNoteView;
     private Button restoreAllBtn;
@@ -232,9 +220,6 @@ public class MainActivity extends Activity {
     private Button gamePingBtn;
     private TextView gamePingResultView;
     private volatile boolean gamePingBusy = false;
-    private Button speedTestBtn;
-    private TextView speedTestResultView;
-    private volatile boolean speedTestBusy = false;
     private Button langIdBtn, langEnBtn;
     private TextView langStatusView;
     private TextView aboutUpdateStatusVal;
@@ -255,6 +240,8 @@ public class MainActivity extends Activity {
     private boolean ramAppsLoaded = false;
     private volatile boolean gameDetectScanBusy = false;
     private boolean gameDetectDialogShowing = false;
+    private boolean gameDetectScannedSession = false;
+    private long lastGameDetectScanMs = 0L;
     private final Set<String> sessionSkippedDetectedPkgs = new HashSet<String>();
     private TextView securityPermListView, securityCheckResultView;
     private Button securityCheckBtn;
@@ -300,7 +287,7 @@ public class MainActivity extends Activity {
     private String lastJunkStatus = "";
     private String lastRamCleanerSummary = "";
 
-    private TextView boostStatus, ramOptStatus, profileStatus, gameModeStatus, overlayStatus, crosshairStatus, voiceStatus, shizukuStatus, launcherStatus;
+    private TextView boostStatus, ramOptStatus, profileStatus, gameModeStatus, overlayStatus, crosshairStatus, shizukuStatus, launcherStatus;
     private TextView ipadViewStatus, ipadModeNote;
     private Button ipadApplyBtn, ipadRestoreBtn, ipadShizukuBtn;
     private final Button[] ipadModeBtns = new Button[IpadView.Spec.MODES.length];
@@ -332,15 +319,6 @@ public class MainActivity extends Activity {
     private Switch swSystemBoost;
     private TextView systemBoostStatusView;
     private boolean updatingSystemBoostUi = false;
-    private TextView milestonesStatusView;
-    private LinearLayout staleGamesBox;
-    private Spinner launcherSortSpinner;
-    private int launcherSortMode = 0; // 0 = Nama (A-Z), 1 = Ukuran (terbesar dulu)
-    private final Map<String, Long> launcherSizeBytesByPkg = new HashMap<String, Long>();
-    private final Map<String, Boolean> launcherSizeTotalByPkg = new HashMap<String, Boolean>();
-    private final Map<String, Long> launcherDataBytesByPkg = new HashMap<String, Long>();
-    private int launcherSizeCacheVersion = 0;
-    private int launcherBuiltWithSizeVersion = -1;
     private TextView liveTestStatusView;
     private Button liveTestRunBtn;
     private LinearLayout liveTestListBox;
@@ -353,22 +331,15 @@ public class MainActivity extends Activity {
     private TextView aboutApkSizeVal, aboutSelfRamVal, aboutAppVerVal;
     private LinearLayout ramAppsBox, fpsActionBox, launcherBox;
     private Button homeBoostBtn, homeAssistantBtn, boostBtn, assistantBtn, crosshairBtn, crosshairEditBtn, shizukuPermBtn, shizukuTestBtn, cacheBtn, ramTrimBtn;
-    private Button voiceRecBtn, voicePlayBtn;
     private SeekBar chSizeSeek, chThickSeek, chAlphaSeek;
     private final Button[] chShapeBtns = new Button[CrosshairView.SHAPE_LABELS.length];
     private final Button[] chColorBtns = new Button[CrosshairView.COLOR_LABELS.length];
     private final Button[] profileBtns = new Button[Games.PROFILES.length];
-    private final Button[] voiceEffectBtns = new Button[VoiceChanger.Dsp.EFFECT_LABELS.length];
     private boolean reducedMotion = false;
     private boolean boostBusy = false;
 
     private final List<SysStats.RamApp> scannedRamApps = new ArrayList<SysStats.RamApp>();
     private final Set<String> selectedRamPkgs = new HashSet<String>();
-    private final VoiceChanger voiceChanger = new VoiceChanger();
-    private short[] recordedPcm = null;
-    private int recordedSampleRate = 44100;
-    private int selectedVoiceEffect = VoiceChanger.EFFECT_CHIPMUNK;
-    private String lastSavedVoiceInfo = "";
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final SysStats.CpuSampler cpuSampler = new SysStats.CpuSampler();
@@ -432,8 +403,19 @@ public class MainActivity extends Activity {
             }
         };
 
+    private void startDashboardTickDelayed() {
+        uiHandler.removeCallbacks(dashboardTick);
+        if (activityDestroyed || isFinishing() || activePanel != PANEL_HOME) return;
+        uiHandler.postDelayed(dashboardTick, DASHBOARD_START_DELAY_MS);
+    }
+
+    private void stopDashboardTick() {
+        uiHandler.removeCallbacks(dashboardTick);
+    }
+
     private final Runnable dashboardTick = new Runnable() {
         @Override public void run() {
+            if (activityDestroyed || isFinishing() || activePanel != PANEL_HOME) return;
             dashTick++;
             SysStats.RamInfo ram = SysStats.readRam(MainActivity.this);
             SysStats.BatteryInfo bat = SysStats.readBattery(MainActivity.this);
@@ -468,12 +450,6 @@ public class MainActivity extends Activity {
             if (homePingVal != null) {
                 setTickerText(homePingVal, cachedPing >= 0 ? (cachedPing + " ms") : "-");
             }
-            if (cachedPing >= 0 && cachedPing != lastPushedPing) {
-                lastPushedPing = cachedPing;
-                pingHistory.push(cachedPing);
-                if (pingSparkline != null) pingSparkline.addSample(cachedPing);
-                refreshPingUi();
-            }
             if (homeCpuVal != null) {
                 homeCpuVal.setText(cachedCpu >= 0 ? (cachedCpu + "%")
                     : (cachedCpu == -2 ? "..." : "-"));
@@ -488,8 +464,6 @@ public class MainActivity extends Activity {
                     homeRamDetail.setText("RAM: -");
                 }
             }
-            // v2.13.0 (No. 128): suhu baterai hanya dibaca segar saat Game Mode aktif;
-            // di luar Game Mode tampilkan nilai terakhir yang dibekukan dengan label jujur.
             boolean gmActiveForTemp = prefs.getBoolean("gm_active", false);
             if (gmActiveForTemp && bat.tempC >= 0f) frozenTempC = bat.tempC;
             if (homeCardTempVal != null && homeCardTempStatus != null) {
@@ -507,7 +481,6 @@ public class MainActivity extends Activity {
                     homeCardTempStatus.setTextColor(C_MUTED);
                 }
             }
-            // Keamanan wajib Bagian D: bila override thermal aktif dan suhu >= 45°C, otomatis reset
             if (gmActiveForTemp && bat.tempC >= 0f && !mainThermalSafetyBusy
                     && Automation.ThermalOverride.shouldSafetyReset(
                         Automation.ThermalOverride.isActive(MainActivity.this), bat.tempC)) {
@@ -534,13 +507,9 @@ public class MainActivity extends Activity {
                     }
                 }).start();
             }
-            updateBypassChargingLive(bat);
-            checkTournamentLive();
-            refreshViewModeUi();
-            refreshSoundRadarUi();
-            refreshRadarCalibrationUi();
-            refreshIpadViewUi();
-            refreshAutoCoolerUi();
+            if (gmActiveForTemp || prefs.getBoolean(BypassCharging.Spec.PREF_ENABLED, false)) {
+                updateBypassChargingLive(bat);
+            }
 
             if (!bgSampleBusy) {
                 bgSampleBusy = true;
@@ -556,7 +525,9 @@ public class MainActivity extends Activity {
                     }
                 }).start();
             }
-            uiHandler.postDelayed(this, 1000);
+            if (!activityDestroyed && activePanel == PANEL_HOME) {
+                uiHandler.postDelayed(this, 1000);
+            }
         }
     };
 
@@ -665,19 +636,12 @@ public class MainActivity extends Activity {
 
         buildSidebar(sidebar);
         buildUi();
-        // Pemulihan legacy satu kali bila update dari versi sebelumnya dengan gm_saved_sys=true.
         String legacyRestoreMsg = OverlayService.restoreLegacyBrightnessOnceSync(this);
         if (legacyRestoreMsg != null) log(legacyRestoreMsg);
         int initialReturn = savedInstanceState != null
             ? savedInstanceState.getInt("guide_return_panel", PANEL_HOME) : PANEL_HOME;
         if (initialReturn < 0 || initialReturn >= SIDEBAR_PANEL_COUNT) initialReturn = PANEL_HOME;
         guideReturnPanel = initialReturn;
-        if (savedInstanceState != null && guideSearchInput != null) {
-            String savedQuery = savedInstanceState.getString("guide_query", "");
-            if (savedQuery != null && !savedQuery.isEmpty()) {
-                guideSearchInput.setText(savedQuery);
-            }
-        }
         int initialPanel = savedInstanceState != null
             ? savedInstanceState.getInt("active_panel", PANEL_HOME) : PANEL_HOME;
         if (initialPanel < 0 || initialPanel >= panelScrolls.length) initialPanel = PANEL_HOME;
@@ -690,11 +654,7 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             log("Inisialisasi listener Shizuku gagal: " + t.getMessage());
         }
-        refreshShizukuUi();
         syncMotionGate();
-        if (activePanel == PANEL_BOOST) {
-            refreshRamAppList();
-        }
     }
 
     @Override
@@ -703,8 +663,6 @@ public class MainActivity extends Activity {
         if (outState != null) {
             outState.putInt("active_panel", activePanel);
             outState.putInt("guide_return_panel", guideReturnPanel);
-            Editable q = guideSearchInput != null ? guideSearchInput.getText() : null;
-            outState.putString("guide_query", q != null ? q.toString() : "");
         }
     }
 
@@ -729,38 +687,7 @@ public class MainActivity extends Activity {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         drainOverlayLogs();
-        refreshLastPlayedUi();
-        refreshOverlayUi();
-        refreshCrosshairUi();
-        refreshViewModeUi();
-        refreshSoundRadarUi();
-        refreshRadarCalibrationUi();
-        refreshIpadViewUi();
-        refreshQsTileUi();
-        refreshGameModeUi();
-        refreshShizukuUi();
-        refreshPermissionAndMotionUi();
-        refreshBypassChargingUi();
-        refreshLangUi();
-        refreshDataSaverUi();
-        refreshThermalOverrideUi();
-        refreshAutoCoolerUi();
-        refreshBoostAppPolicySummary();
-        refreshJunkCleanUi();
-        refreshStatsUi();
-        refreshTournamentUi();
-        refreshDpiUi();
-        refreshMediaVolUi();
-        refreshProfileUi();
-        refreshHomeStateUi();
-        if (activePanel == PANEL_BOOST) {
-            rebuildGameLauncher();
-            if (!ramAppsLoaded) refreshRamAppList();
-        }
-        if (activePanel == PANEL_SETTINGS) {
-            refreshHeavyUsageList();
-            refreshBloatFreezeUi();
-        }
+        refreshActivePanelUi();
         if (!batteryReceiverRegistered) {
             try {
                 IntentFilter bf = new IntentFilter();
@@ -775,10 +702,58 @@ public class MainActivity extends Activity {
                 batteryReceiverRegistered = true;
             } catch (Exception ignored) {}
         }
-        scanForNewInstalledGames();
-        uiHandler.removeCallbacks(dashboardTick);
-        uiHandler.post(dashboardTick);
+        if (activePanel == PANEL_HOME) {
+            startDashboardTickDelayed();
+        } else {
+            stopDashboardTick();
+        }
         handlePendingPanelFeatureRequest();
+    }
+
+    private void refreshActivePanelUi() {
+        if (activePanel == PANEL_HOME) {
+            refreshLastPlayedUi();
+            refreshOverlayUi();
+            refreshHomeStateUi();
+            return;
+        }
+        if (!panelBuilt[activePanel]) return;
+        if (activePanel == PANEL_BOOST) {
+            refreshLastPlayedUi();
+            refreshProfileUi();
+            refreshGameModeUi();
+            refreshBoostAppPolicySummary();
+            refreshJunkCleanUi();
+            refreshAutoFreezeUi();
+            rebuildGameLauncher();
+            if (!ramAppsLoaded) refreshRamAppList();
+            scanForNewInstalledGames();
+        } else if (activePanel == PANEL_TOOLS) {
+            refreshOverlayUi();
+            refreshCrosshairUi();
+            refreshViewModeUi();
+            refreshSoundRadarUi();
+            refreshRadarCalibrationUi();
+            refreshIpadViewUi();
+            refreshStatsUi();
+            refreshDpiUi();
+            refreshMediaVolUi();
+        } else if (activePanel == PANEL_SETTINGS) {
+            refreshShizukuUi();
+            refreshPermissionAndMotionUi();
+            refreshBypassChargingUi();
+            refreshLangUi();
+            refreshDataSaverUi();
+            refreshSystemBoostUi();
+            refreshThermalOverrideUi();
+            refreshAutoCoolerUi();
+            refreshAutoFreezeUi();
+            refreshQsTileUi();
+            refreshHeavyUsageList();
+            refreshBloatFreezeUi();
+        } else if (activePanel == PANEL_ABOUT) {
+            refreshAboutDeviceInfo();
+        }
     }
 
     private boolean rejectIfAppGuardBlocked() {
@@ -806,10 +781,9 @@ public class MainActivity extends Activity {
             try { unregisterReceiver(batteryReceiver); } catch (Exception ignored) {}
             batteryReceiverRegistered = false;
         }
-        stopBoostBtnPulse();
         if (bgView != null) bgView.pauseAnimation();
         if (ringView != null) ringView.pauseAnimation();
-        uiHandler.removeCallbacks(dashboardTick);
+        stopDashboardTick();
     }
 
     @Override
@@ -830,7 +804,8 @@ public class MainActivity extends Activity {
                     || prefs.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false));
             final boolean bypassHeld = BypassCharging.currentState(this)
                 != BypassCharging.Spec.STATE_IDLE;
-            if (ipadActive || dpiActive || sysBoostActive || thermalActive || coolerActive || bypassHeld) {
+            final boolean autoFrozenActive = Automation.BloatwareFreeze.hasAutoFrozenSession(this);
+            if (ipadActive || dpiActive || sysBoostActive || thermalActive || coolerActive || bypassHeld || autoFrozenActive) {
                 try { sendOverlayService(OverlayService.ACTION_IPAD_WATCH_STOP, false, null); }
                 catch (Exception ignored) {}
                 Thread t = new Thread(new Runnable() {
@@ -859,6 +834,10 @@ public class MainActivity extends Activity {
                             List<String> bpLines = BypassCharging.restoreSync(MainActivity.this, "App ditutup");
                             for (String bl : bpLines) OverlayService.recordLog(bl);
                         }
+                        if (autoFrozenActive) {
+                            List<String> ufLines = Automation.BloatwareFreeze.autoUnfreezeOnStopSync(MainActivity.this, "App ditutup");
+                            for (String ul : ufLines) OverlayService.recordLog(ul);
+                        }
                     }
                 });
                 t.start();
@@ -877,7 +856,6 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) {}
             }
         }
-        voiceChanger.release();
         uiHandler.removeCallbacksAndMessages(null);
         try {
             Shizuku.removeBinderReceivedListener(binderReceivedListener);
@@ -1099,7 +1077,7 @@ public class MainActivity extends Activity {
         sidebar.addView(botDiv, bdLp);
 
         TextView footVer = new TextView(this);
-        footVer.setText("LingXuan v2.23.0");
+        footVer.setText("LingXuan v2.24.0");
         footVer.setTextSize(ThemeSpec.TEXT_SMALL_SP);
         footVer.setTypeface(typefaceMedium(false));
         footVer.setTextColor(C_SECONDARY);
@@ -1127,8 +1105,6 @@ public class MainActivity extends Activity {
         }
         if (ringView != null) ringView.setMotionDisabled(off);
         if (sparklineView != null) sparklineView.setMotionDisabled(off);
-        if (pingSparkline != null) pingSparkline.setMotionDisabled(off);
-        if (off) stopBoostBtnPulse();
     }
 
     private void setTickerText(TextView tv, String nextText) {
@@ -1136,117 +1112,99 @@ public class MainActivity extends Activity {
         CharSequence cur = tv.getText();
         if (cur != null && nextText.equals(cur.toString())) return;
         tv.setText(nextText);
-        if (!isMotionDisabled() && activePanel == PANEL_HOME) {
-            tv.animate().cancel();
-            tv.setAlpha(0.72f);
-            tv.setTranslationY(dpF(3.5f));
-            tv.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(130L)
-                .setInterpolator(easeOut())
-                .start();
-        }
-    }
-
-    private void attachPressFeedback(final View v) {
-        if (v == null) return;
-        v.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View view, MotionEvent ev) {
-                if (isMotionDisabled() || !view.isEnabled()) return false;
-                int act = ev.getActionMasked();
-                if (act == MotionEvent.ACTION_DOWN) {
-                    view.animate().cancel();
-                    view.animate()
-                        .scaleX(ThemeSpec.PRESS_SCALE)
-                        .scaleY(ThemeSpec.PRESS_SCALE)
-                        .setDuration(80L)
-                        .setInterpolator(easeOut())
-                        .start();
-                } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-                    view.animate().cancel();
-                    view.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(140L)
-                        .setInterpolator(easeOut())
-                        .start();
-                }
-                return false;
-            }
-        });
-    }
-
-    private void startBoostBtnPulse() {
-        stopBoostBtnPulse();
-        if (isMotionDisabled()) return;
-        Button target = (activePanel == PANEL_HOME && homeBoostBtn != null) ? homeBoostBtn : boostBtn;
-        if (target == null) return;
-        boostBtnPulseAnim = ObjectAnimator.ofPropertyValuesHolder(
-            target,
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.025f, 1f),
-            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.025f, 1f));
-        boostBtnPulseAnim.setDuration(750L);
-        boostBtnPulseAnim.setRepeatCount(ValueAnimator.INFINITE);
-        boostBtnPulseAnim.setInterpolator(easeOut());
-        boostBtnPulseAnim.start();
-    }
-
-    private void stopBoostBtnPulse() {
-        if (boostBtnPulseAnim != null) {
-            boostBtnPulseAnim.cancel();
-            boostBtnPulseAnim = null;
-        }
-        if (homeBoostBtn != null) {
-            homeBoostBtn.setScaleX(1f);
-            homeBoostBtn.setScaleY(1f);
-        }
-        if (boostBtn != null) {
-            boostBtn.setScaleX(1f);
-            boostBtn.setScaleY(1f);
-        }
-    }
-
-    private void staggerPanelCardsOnce(int idx) {
-        if (idx < 0 || idx >= panelRoots.length || panelStaggered[idx]) return;
-        panelStaggered[idx] = true;
-        if (isMotionDisabled()) return;
-        LinearLayout root = panelRoots[idx];
-        if (root == null) return;
-        int n = Math.min(root.getChildCount(), ThemeSpec.MOTION_STAGGER_MAX_ITEMS);
-        for (int i = 0; i < n; i++) {
-            View child = root.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE) continue;
-            child.animate().cancel();
-            child.setAlpha(0f);
-            child.setTranslationY(dpF(10f));
-            child.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setStartDelay(i * ThemeSpec.MOTION_STAGGER_MS)
-                .setDuration(ThemeSpec.MOTION_MEDIUM_MS)
-                .setInterpolator(easeOut())
-                .start();
-        }
     }
 
     private void showAnimatedDialog(android.app.Dialog dlg) {
         if (dlg == null) return;
         dlg.show();
-        if (!isMotionDisabled() && dlg.getWindow() != null) {
-            View decor = dlg.getWindow().getDecorView();
-            if (decor != null) {
-                decor.setAlpha(0f);
-                decor.setScaleX(0.96f);
-                decor.setScaleY(0.96f);
-                decor.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(ThemeSpec.MOTION_SHORT_MS)
-                    .setInterpolator(easeOut())
-                    .start();
+    }
+
+    private void ensurePanelBuiltAsync(final int idx) {
+        if (idx < 0 || idx >= PANEL_COUNT || panelBuilt[idx] || panelBuildQueued[idx]) return;
+        final LinearLayout root = panelRoots[idx];
+        final ScrollView sv = panelScrolls[idx];
+        if (root == null || sv == null) return;
+        if (idx == PANEL_HOME) {
+            buildHomePanel(root);
+            panelBuilt[PANEL_HOME] = true;
+            onPanelBecameVisible(PANEL_HOME);
+            return;
+        }
+        panelBuildQueued[idx] = true;
+        if (root.getChildCount() == 0) {
+            addText(root, "Memuat panel...", C_MUTED, ThemeSpec.TEXT_BODY_SP, false);
+        }
+        // Bangun panel selain Home setelah frame tampil agar main thread tidak jenuh saat klik.
+        sv.post(new Runnable() {
+            @Override public void run() {
+                panelBuildQueued[idx] = false;
+                if (activityDestroyed || isFinishing() || isDestroyed() || panelBuilt[idx]) return;
+                root.removeAllViews();
+                if (idx == PANEL_BOOST) {
+                    buildBoostPanel(root);
+                } else if (idx == PANEL_TOOLS) {
+                    buildToolsPanel(root);
+                } else if (idx == PANEL_SETTINGS) {
+                    buildSettingsPanel(root);
+                } else if (idx == PANEL_ABOUT) {
+                    buildAboutPanel(root);
+                } else if (idx == PANEL_GUIDE) {
+                    buildGuidePanel(root);
+                }
+                panelBuilt[idx] = true;
+                syncMotionGate();
+                onPanelBecameVisible(idx);
             }
+        });
+    }
+
+    private void onPanelBecameVisible(int idx) {
+        if (idx < 0 || idx >= PANEL_COUNT || !panelBuilt[idx]) return;
+        if (idx == PANEL_HOME) {
+            refreshLastPlayedUi();
+            refreshOverlayUi();
+            refreshHomeStateUi();
+        } else if (idx == PANEL_BOOST) {
+            refreshLastPlayedUi();
+            refreshProfileUi();
+            refreshGameModeUi();
+            refreshBoostAppPolicySummary();
+            refreshJunkCleanUi();
+            refreshAutoFreezeUi();
+            if (!ramAppsLoaded) refreshRamAppList();
+            if (!launcherLoaded) rebuildGameLauncher();
+            scanForNewInstalledGames();
+        } else if (idx == PANEL_TOOLS) {
+            refreshOverlayUi();
+            refreshCrosshairUi();
+            refreshViewModeUi();
+            refreshSoundRadarUi();
+            refreshRadarCalibrationUi();
+            refreshIpadViewUi();
+            refreshStatsUi();
+            refreshDpiUi();
+            refreshMediaVolUi();
+        } else if (idx == PANEL_SETTINGS) {
+            drainOverlayLogs();
+            refreshShizukuUi();
+            refreshPermissionAndMotionUi();
+            refreshBypassChargingUi();
+            refreshLangUi();
+            refreshDataSaverUi();
+            refreshSystemBoostUi();
+            refreshThermalOverrideUi();
+            refreshAutoCoolerUi();
+            refreshAutoFreezeUi();
+            refreshQsTileUi();
+            if (!appPolicyLoaded && !appPolicyLoading) {
+                loadInstalledAppsForPolicy();
+            }
+            if (!heavyUsageLoaded && !heavyUsageBusy) {
+                refreshHeavyUsageList();
+            }
+            refreshBloatFreezeUi();
+        } else if (idx == PANEL_ABOUT) {
+            refreshAboutDeviceInfo();
         }
     }
 
@@ -1254,31 +1212,6 @@ public class MainActivity extends Activity {
         if (idx < 0 || idx >= panelScrolls.length) return;
         activePanel = idx;
         if (bgView != null) bgView.setHomeVisible(idx == PANEL_HOME);
-        if (idx == PANEL_ABOUT) refreshAboutDeviceInfo();
-        if (idx == PANEL_BOOST) {
-            if (!ramAppsLoaded) refreshRamAppList();
-            if (!launcherLoaded) rebuildGameLauncher();
-        }
-        if (idx == PANEL_SETTINGS) {
-            if (!appPolicyLoaded && !appPolicyLoading) {
-                loadInstalledAppsForPolicy();
-            }
-            if (!heavyUsageLoaded && !heavyUsageBusy) {
-                refreshHeavyUsageList();
-            }
-            refreshQsTileUi();
-            refreshThermalOverrideUi();
-            refreshAutoCoolerUi();
-            refreshBloatFreezeUi();
-        }
-        if (idx == PANEL_TOOLS) {
-            refreshViewModeUi();
-            refreshRadarCalibrationUi();
-            if (pingSparkline != null && !isMotionDisabled()) pingSparkline.playRevealAnimation();
-        }
-        if (idx == PANEL_HOME && sparklineView != null && !isMotionDisabled()) {
-            sparklineView.playRevealAnimation();
-        }
         int sidebarActive = (idx < SIDEBAR_PANEL_COUNT) ? idx : guideReturnPanel;
         if (sidebarActive < 0 || sidebarActive >= SIDEBAR_PANEL_COUNT) sidebarActive = PANEL_HOME;
         for (int i = 0; i < SIDEBAR_PANEL_COUNT; i++) {
@@ -1298,31 +1231,24 @@ public class MainActivity extends Activity {
             navTexts[i].setTextColor(sel ? C_TEXT : C_SECONDARY);
             navTexts[i].setTypeface(sel ? typefaceMedium(false) : Typeface.DEFAULT);
         }
-        boolean motionOff = isMotionDisabled();
         for (int i = 0; i < panelScrolls.length; i++) {
             boolean sel = (i == idx);
             ScrollView sv = panelScrolls[i];
             if (sv == null) continue;
             sv.animate().cancel();
-            if (sel) {
-                sv.setVisibility(View.VISIBLE);
-                if (animate && !motionOff) {
-                    sv.setAlpha(0f);
-                    sv.setTranslationY(dpF(12f));
-                    sv.animate()
-                        .alpha(1f)
-                        .translationY(0f)
-                        .setDuration(ThemeSpec.MOTION_MEDIUM_MS)
-                        .setInterpolator(easeOut())
-                        .start();
-                } else {
-                    sv.setAlpha(1f);
-                    sv.setTranslationY(0f);
-                }
-                staggerPanelCardsOnce(i);
-            } else {
-                sv.setVisibility(View.GONE);
-            }
+            sv.setAlpha(1f);
+            sv.setTranslationY(0f);
+            sv.setVisibility(sel ? View.VISIBLE : View.GONE);
+        }
+        if (idx == PANEL_HOME) {
+            startDashboardTickDelayed();
+        } else {
+            stopDashboardTick();
+        }
+        if (!panelBuilt[idx]) {
+            ensurePanelBuiltAsync(idx);
+        } else {
+            onPanelBecameVisible(idx);
         }
     }
 
@@ -1343,16 +1269,7 @@ public class MainActivity extends Activity {
     }
 
     private void animateToggleTransition(View v) {
-        if (v == null || isMotionDisabled()) return;
-        v.animate().cancel();
-        v.setScaleX(0.97f);
-        v.setScaleY(0.97f);
-        v.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(120L)
-            .setInterpolator(easeOut())
-            .start();
+        // Umpan balik sentuhan ditangani native oleh RippleDrawable tanpa animasi skala tambahan.
     }
 
     private void tintSeekBar(SeekBar sb) {
@@ -1573,16 +1490,32 @@ public class MainActivity extends Activity {
         lp.setMargins(0, 0, 0, dp(ThemeSpec.SPACE_ITEM_DP));
         b.setLayoutParams(lp);
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
-        attachPressFeedback(b);
         parent.addView(b);
         return b;
+    }
+
+    private void appendLogLineUi(String line) {
+        if (logView != null) {
+            logView.append("\n" + line);
+        } else {
+            if (bufferedLogs.size() >= 200) bufferedLogs.remove(0);
+            bufferedLogs.add(line);
+        }
+    }
+
+    private void flushBufferedLogs() {
+        if (logView == null || bufferedLogs.isEmpty()) return;
+        for (String line : bufferedLogs) {
+            logView.append("\n" + line);
+        }
+        bufferedLogs.clear();
     }
 
     private void log(final String msg) {
         final String ts = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         uiHandler.post(new Runnable() {
             @Override public void run() {
-                if (logView != null) logView.append("\n[" + ts + "] " + msg);
+                appendLogLineUi("[" + ts + "] " + msg);
             }
         });
     }
@@ -1608,9 +1541,9 @@ public class MainActivity extends Activity {
 
     private void drainOverlayLogs() {
         List<String> extra = OverlayService.drainLogs();
-        if (logView == null || extra.isEmpty()) return;
+        if (extra.isEmpty()) return;
         for (String line : extra) {
-            logView.append("\n" + line);
+            appendLogLineUi(line);
         }
     }
 
@@ -1634,32 +1567,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
+        // Hanya bangun panel Home saat cold start; panel lain dibangun malas pada switch pertama.
         buildHomePanel(panelRoots[PANEL_HOME]);
-        buildBoostPanel(panelRoots[PANEL_BOOST]);
-        buildToolsPanel(panelRoots[PANEL_TOOLS]);
-        buildSettingsPanel(panelRoots[PANEL_SETTINGS]);
-        buildAboutPanel(panelRoots[PANEL_ABOUT]);
-        buildGuidePanel(panelRoots[PANEL_GUIDE]);
-
+        panelBuilt[PANEL_HOME] = true;
         refreshLastPlayedUi();
-        refreshProfileUi();
-        refreshGameModeUi();
         refreshOverlayUi();
-        refreshCrosshairUi();
-        refreshViewModeUi();
-        refreshVoiceUi();
-        refreshPermissionAndMotionUi();
-        refreshBypassChargingUi();
-        refreshLangUi();
-        refreshDataSaverUi();
-        refreshThermalOverrideUi();
-        refreshAutoCoolerUi();
-        refreshBoostAppPolicySummary();
-        refreshJunkCleanUi();
-        refreshStatsUi();
-        refreshTournamentUi();
-        refreshDpiUi();
-        refreshMediaVolUi();
         refreshHomeStateUi();
     }
 
@@ -2055,7 +1967,6 @@ public class MainActivity extends Activity {
         cardBox.addView(d);
 
         cardBox.setOnClickListener(onClick);
-        attachPressFeedback(cardBox);
         row.addView(cardBox);
         return st;
     }
@@ -2294,7 +2205,7 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { switchPanel(PANEL_SETTINGS, true); }
         });
         TextView[] junkSub = new TextView[1];
-        swJunkClean = addHomeToggleRow(boost, GameStats.JunkClean.TITLE, "Butuh Shizuku (pm trim-caches).", junkSub);
+        swJunkClean = addHomeToggleRow(boost, GameStats.JunkClean.TITLE, "Otomatis saat Main + Boost via Shizuku (pm trim-caches).", junkSub);
         swJunkClean.setContentDescription("Aktifkan bersihkan sampah sebelum main");
         swJunkClean.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton b, boolean isChecked) {
@@ -2304,6 +2215,23 @@ public class MainActivity extends Activity {
                     : "Bersihkan Sampah Sebelum Main dimatikan.");
                 refreshJunkCleanUi();
             }
+        });
+        TextView[] freezeSub = new TextView[1];
+        swAutoFreezeBoost = addHomeToggleRow(boost, Automation.BloatwareFreeze.AUTO_FREEZE_TITLE,
+            "Otomatis bekukan aplikasi bawaan pilihan saat Main + Boost (Shizuku).", freezeSub);
+        autoFreezeBoostSub = freezeSub[0];
+        swAutoFreezeBoost.setContentDescription("Aktifkan pembekuan otomatis saat mulai main");
+        swAutoFreezeBoost.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean isChecked) {
+                if (updatingAutoFreezeUi) return;
+                prefs.edit().putBoolean(Automation.BloatwareFreeze.PREF_AUTO_FREEZE_ENABLED, isChecked).apply();
+                log(isChecked ? "Pembekuan Aplikasi Saat Mulai Main diaktifkan (pm suspend via Shizuku, cair otomatis saat berhenti)."
+                    : "Pembekuan Aplikasi Saat Mulai Main dimatikan.");
+                refreshAutoFreezeUi();
+            }
+        });
+        addBtn(boost, "Atur Daftar Beku di Settings", BTN_CHARCOAL).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { switchPanel(PANEL_SETTINGS, true); }
         });
         boostBtn = addBtn(boost, "Boost sekarang", BTN_GOLD);
         boostBtn.setTextSize(ThemeSpec.TEXT_SECTION_TITLE_SP);
@@ -2360,11 +2288,6 @@ public class MainActivity extends Activity {
             b.setTextSize(ThemeSpec.TEXT_BODY_SP);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (isTournamentActive()) {
-                        toast("Mode Turnamen aktif — profil terkunci sampai turnamen selesai");
-                        log("[INFO] Ganti profil ditolak: Mode Turnamen aktif.");
-                        return;
-                    }
                     animateToggleTransition(v);
                     prefs.edit()
                         .putString("active_profile", p.id)
@@ -2417,19 +2340,11 @@ public class MainActivity extends Activity {
         addText(gm, "Info jujur: Game Mode mengunci rotasi otomatis, menjaga layar tetap menyala, dan menghentikan sinkronisasi latar. DND tidak lagi dipakai karena menghilangkan suara game di sebagian HP.", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         addBtn(gm, "Aktifkan Game Mode", BTN_GOLD).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (isTournamentActive()) {
-                    toast("Mode Turnamen aktif — Game Mode terkunci sampai turnamen selesai");
-                    return;
-                }
                 animateToggleTransition(v); enableGameMode();
             }
         });
         addBtn(gm, "Matikan Game Mode & Kembalikan", BTN_CHARCOAL).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (isTournamentActive()) {
-                    toast("Mode Turnamen aktif — pakai tombol 'Akhiri Mode Turnamen' atau Stop Booster");
-                    return;
-                }
                 animateToggleTransition(v); disableGameMode();
             }
         });
@@ -2439,9 +2354,8 @@ public class MainActivity extends Activity {
 
         // 9. GAME LAUNCHER
         LinearLayout gl = card(parent, "9. Game Launcher");
-        addText(gl, "Ketuk Main + Boost untuk atur profil, boost, nyalakan asisten, lalu buka game. " + OverlayService.PanelSpec.HONEST_OVERLAY_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
+        addText(gl, "Ketuk Main + Boost untuk atur profil, pembersihan, pembekuan otomatis, Game Mode, asisten, lalu buka game. " + OverlayService.PanelSpec.HONEST_OVERLAY_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         addText(gl, GameStats.LAUNCHER_RAM_HONEST_NOTE + " " + GameStats.CustomGames.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        addText(gl, SysStats.GameDataUsage.HONEST_NOTE + " Ukuran game memakai total (app + data + cache) bila Akses Penggunaan diberikan, bila tidak tampil ukuran file APK saja.", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         launcherStatus = addText(gl, OverlayService.PanelSpec.formatActiveStatus(prefs.getString(OverlayService.PanelSpec.PREF_ACTIVE_GAME, "")), C_MUTED, ThemeSpec.TEXT_BODY_SP, false);
         addBtn(gl, "Cek Ulang Game Terpasang", BTN_CHARCOAL).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -2449,56 +2363,9 @@ public class MainActivity extends Activity {
                 log("Daftar game diperbarui.");
             }
         });
-        // v2.14.0: Urutkan launcher (No. 115) — Nama (A-Z) atau Ukuran (terbesar dulu)
-        LinearLayout sortRow = new LinearLayout(this);
-        sortRow.setOrientation(LinearLayout.HORIZONTAL);
-        sortRow.setGravity(Gravity.CENTER_VERTICAL);
-        gl.addView(sortRow);
-        TextView sortLbl = new TextView(this);
-        sortLbl.setText("Urutkan:");
-        sortLbl.setTextColor(C_MUTED);
-        sortLbl.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        sortLbl.setPadding(0, 0, dp(8), 0);
-        sortRow.addView(sortLbl);
-        launcherSortSpinner = new Spinner(this);
-        String[] sortNames = new String[] { "Nama (A-Z)", "Ukuran (terbesar dulu)" };
-        ArrayAdapter<String> sortAd = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, sortNames);
-        launcherSortSpinner.setAdapter(sortAd);
-        GradientDrawable sortSpBg = new GradientDrawable();
-        sortSpBg.setColor(C_CHARCOAL);
-        sortSpBg.setCornerRadius(dp(ThemeSpec.CORNER_BTN_DP));
-        sortSpBg.setStroke(Math.max(1, dp(1)), C_BORDER);
-        launcherSortSpinner.setBackground(sortSpBg);
-        launcherSortSpinner.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        int savedSort = prefs.getInt("launcher_sort", 0);
-        launcherSortMode = (savedSort == 1) ? 1 : 0;
-        launcherSortSpinner.setSelection(launcherSortMode);
-        launcherSortSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parentView, View view, int pos, long id) {
-                int mode = (pos == 1) ? 1 : 0;
-                if (mode == launcherSortMode) return;
-                launcherSortMode = mode;
-                prefs.edit().putInt("launcher_sort", mode).apply();
-                log("Urutan launcher: " + (mode == 1 ? "Ukuran (terbesar dulu)" : "Nama (A-Z)"));
-                rebuildGameLauncher();
-            }
-            @Override public void onNothingSelected(AdapterView<?> parentView) {}
-        });
-        LinearLayout.LayoutParams sortSpLp = new LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        launcherSortSpinner.setLayoutParams(sortSpLp);
-        sortRow.addView(launcherSortSpinner);
         launcherBox = new LinearLayout(this);
         launcherBox.setOrientation(LinearLayout.VERTICAL);
         gl.addView(launcherBox);
-
-        // v2.14.0: Game lama tidak dimainkan (No. 108) — saran bersih-bersih, tidak pernah hapus otomatis
-        LinearLayout staleCard = card(parent, "Game Lama Tidak Dimainkan");
-        addText(staleCard, "Game yang sudah 30 hari tidak dimainkan atau belum pernah dimainkan. Hanya saran — LingXuan tidak pernah menghapus game otomatis.", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        staleGamesBox = new LinearLayout(this);
-        staleGamesBox.setOrientation(LinearLayout.VERTICAL);
-        staleCard.addView(staleGamesBox);
-        refreshStaleGamesUi();
 
         // 10. FPS UNLOCK
         LinearLayout fps = card(parent, "10. FPS Unlock");
@@ -2639,49 +2506,6 @@ public class MainActivity extends Activity {
         chAlphaSeek = addSeekBar(ch, CrosshairView.MAX_ALPHA_PCT - CrosshairView.MIN_ALPHA_PCT,
             CrosshairView.KEY_ALPHA, CrosshairView.MIN_ALPHA_PCT);
 
-        // 7. VOICE CHANGER (OFFLINE)
-        LinearLayout vc = card(parent, "7. Voice Changer (Offline)");
-        addText(vc, "Info jujur: Fitur ini untuk rekam lalu ubah suara secara offline. Android non-root tidak mengizinkan aplikasi mengubah suara secara live di dalam game lain.", C_RED, ThemeSpec.TEXT_BODY_SP, false);
-        voiceStatus = addText(vc, "", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-        voiceRecBtn = addBtn(vc, "Rekam Suara", BTN_DANGER);
-        voiceRecBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { animateToggleTransition(v); toggleVoiceRecord(); }
-        });
-        addText(vc, "Pilih Efek:", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        LinearLayout effRow1 = new LinearLayout(this);
-        effRow1.setOrientation(LinearLayout.HORIZONTAL);
-        vc.addView(effRow1);
-        LinearLayout effRow2 = new LinearLayout(this);
-        effRow2.setOrientation(LinearLayout.HORIZONTAL);
-        vc.addView(effRow2);
-        for (int i = 0; i < VoiceChanger.Dsp.EFFECT_LABELS.length; i++) {
-            final int idx = i;
-            LinearLayout targetRow = (i < 3) ? effRow1 : effRow2;
-            Button b = makeRowBtn(targetRow, VoiceChanger.Dsp.EFFECT_LABELS[i], 1f);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    animateToggleTransition(v);
-                    selectedVoiceEffect = idx;
-                    refreshVoiceUi();
-                    log("Efek suara dipilih: " + VoiceChanger.Dsp.EFFECT_LABELS[idx]);
-                }
-            });
-            voiceEffectBtns[i] = b;
-        }
-        LinearLayout vcActRow = new LinearLayout(this);
-        vcActRow.setOrientation(LinearLayout.HORIZONTAL);
-        vc.addView(vcActRow);
-        voicePlayBtn = makeRowBtn(vcActRow, "Putar Hasil", 1f);
-        styleBtn(voicePlayBtn, BTN_GOLD_OUTLINE);
-        voicePlayBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { animateToggleTransition(v); toggleVoicePlay(); }
-        });
-        Button voiceSaveBtn = makeRowBtn(vcActRow, "Simpan WAV", 1f);
-        styleBtn(voiceSaveBtn, BTN_CHARCOAL);
-        voiceSaveBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { saveVoiceWav(); }
-        });
-
         // MODE IPAD VIEW (NON-ROOT VIA SHIZUKU wm size + wm density, TANPA TULIS FILE GAME)
         LinearLayout ipadCard = card(parent, IpadView.Spec.TITLE);
         addText(ipadCard, IpadView.Spec.HONEST_WARNING, C_RED, ThemeSpec.TEXT_BODY_SP, false);
@@ -2776,18 +2600,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        // v2.5.0 — Grafik Ping (No. 17)
-        LinearLayout pingCard = card(parent, "Grafik Ping Selama Main");
-        addText(pingCard, "Ping ke 8.8.8.8 diukur dashboard tiap ~3 detik (skala 0–200 ms, 30 sampel terakhir).", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        pingSparkline = new SparklineView(this, GameStats.PingHistory.MAX_MS);
-        LinearLayout.LayoutParams pingSpLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(72));
-        pingSpLp.setMargins(0, dp(4), 0, dp(4));
-        pingSparkline.setLayoutParams(pingSpLp);
-        pingCard.addView(pingSparkline);
-        pingStatusView = addText(pingCard, "Belum ada sampel ping.", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-
-        // v2.9.0: Tes ping ke server game (No. 56)
+        // Tes ping ke server game
         LinearLayout gamePingCard = card(parent, NetworkTools.GamePing.TITLE);
         addText(gamePingCard, NetworkTools.GamePing.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         gamePingResultView = addText(gamePingCard, "Belum dites. Ketuk Mulai Tes Ping.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
@@ -2796,22 +2609,10 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { runGamePingTest(); }
         });
 
-        // v2.9.0: Tes kecepatan internet unduh saja (No. 64)
-        LinearLayout speedCard = card(parent, NetworkTools.SpeedTest.TITLE);
-        addText(speedCard, NetworkTools.SpeedTest.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        speedTestResultView = addText(speedCard, "Belum dites. Ketuk Mulai Tes Unduh.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
-        speedTestBtn = addBtn(speedCard, NetworkTools.SpeedTest.BTN_START, BTN_GOLD_OUTLINE);
-        speedTestBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { runInternetSpeedTest(); }
-        });
-
-        // v2.5.0 — Statistik Game + Bagikan (No. 26 & 40)
+        // Statistik sesi dasar
         LinearLayout statsCard = card(parent, "Statistik Game");
         addText(statsCard, "Sesi tercatat otomatis saat game dibuka lewat Main + Boost dan selesai saat Stop Booster. Total jam & jumlah sesi tersimpan lokal di HP.", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         statsStatusView = addText(statsCard, "Belum ada sesi tercatat.", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-        addBtn(statsCard, "Bagikan Statistik Sesi (Gambar)", BTN_GOLD).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { shareSessionStats(); }
-        });
         addBtn(statsCard, "Hapus Semua Statistik", BTN_CHARCOAL).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 SharedPreferences.Editor ed = prefs.edit();
@@ -2819,56 +2620,14 @@ public class MainActivity extends Activity {
                     ed.remove(GameStats.statsMinutesKey(g.pkg));
                     ed.remove(GameStats.statsSessionsKey(g.pkg));
                 }
-                ed.remove(GameStats.PREF_LAST_SESSION_SUMMARY)
-                    .remove(GameStats.PREF_LAST_SESSION_MS)
-                    .remove(GameStats.PREF_BEST_AVG_FPS)
-                    .remove(GameStats.PREF_LONGEST_SESSION_MS);
-                for (GameStats.Milestones.Def d : GameStats.Milestones.ALL) {
-                    ed.remove(GameStats.Milestones.unlockKey(d.id));
-                }
+                ed.remove(GameStats.PREF_LAST_SESSION_SUMMARY);
                 ed.apply();
                 log("Semua statistik game dihapus.");
                 refreshStatsUi();
-                refreshMilestonesUi();
             }
         });
 
-        // v2.14.0 — Pencapaian Pribadi / milestone (No. 111)
-        LinearLayout milestoneCard = card(parent, "Pencapaian Pribadi");
-        addText(milestoneCard, GameStats.Milestones.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        milestonesStatusView = addText(milestoneCard, "Belum ada pencapaian.", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-        refreshMilestonesUi();
-
-        // v2.5.0 — Mode Turnamen (No. 30)
-        LinearLayout tourneyCard = card(parent, GameStats.Tournament.TITLE);
-        addText(tourneyCard, GameStats.Tournament.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-        tournamentStatusView = addText(tourneyCard, "Mode Turnamen: Nonaktif", C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-        tournamentCountdownView = addText(tourneyCard, "", C_GOLD_GLOW, ThemeSpec.TEXT_BODY_SP, false);
-        LinearLayout tourneyDurRow = new LinearLayout(this);
-        tourneyDurRow.setOrientation(LinearLayout.HORIZONTAL);
-        tourneyCard.addView(tourneyDurRow);
-        for (int i = 0; i < GameStats.Tournament.DURATION_OPTIONS_MIN.length; i++) {
-            final int durMin = GameStats.Tournament.DURATION_OPTIONS_MIN[i];
-            tournamentDurBtns[i] = makeRowBtn(tourneyDurRow, durMin + " mnt", 1f);
-            tournamentDurBtns[i].setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    selectedTournamentDurMin = durMin;
-                    refreshTournamentUi();
-                }
-            });
-        }
-        tournamentBtn = addBtn(tourneyCard, "Mulai Mode Turnamen", BTN_GOLD);
-        tournamentBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (isTournamentActive()) {
-                    endTournament(false);
-                } else {
-                    startTournament();
-                }
-            }
-        });
-
-        // v2.5.0 — DPI per Game (No. 21)
+        // DPI per Game
         LinearLayout dpiCard = card(parent, GameStats.DpiPerGame.TITLE);
         addText(dpiCard, GameStats.DpiPerGame.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         dpiGameSpinner = new Spinner(this);
@@ -2997,10 +2756,10 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { applyCalibratedSensitivity(); }
         });
 
-        // Pemulihan Darurat (No. 44)
+        // Pemulihan Darurat
         LinearLayout restoreCard = card(parent, "Pemulihan Darurat");
         addText(restoreCard,
-            "Akhiri Mode Turnamen, pulihkan DPI, iPad View, Game Mode, dan volume media tersimpan dalam satu ketukan. Mode View dan Sound Radar tidak disentuh.",
+            "Pulihkan DPI, iPad View, Game Mode, aplikasi beku sesi, dan volume media tersimpan dalam satu ketukan. Mode View dan Sound Radar tidak disentuh.",
             C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         restoreAllBtn = addBtn(restoreCard, "Pulihkan Semua", BTN_GOLD_OUTLINE);
         restoreAllBtn.setOnClickListener(new View.OnClickListener() {
@@ -3292,9 +3051,23 @@ public class MainActivity extends Activity {
             autoCoolerThrBtns[i] = tb;
         }
 
-        // v2.16.0 (Bagian E): Bekukan Aplikasi Bawaan (Shizuku, daftar kurasi aman)
+        // Bekukan Aplikasi Bawaan (Shizuku, daftar kurasi aman + otomatis saat mulai main)
         LinearLayout bloatCard = card(parent, Automation.BloatwareFreeze.TITLE);
         addText(bloatCard, Automation.BloatwareFreeze.HONEST_NOTE, C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
+        TextView[] autoFreezeSetSub = new TextView[1];
+        swAutoFreezeSettings = addHomeToggleRow(bloatCard, Automation.BloatwareFreeze.AUTO_FREEZE_TITLE,
+            "Bekukan daftar pilihan saat Main + Boost, cairkan otomatis saat Stop Booster / Game Mode mati.",
+            autoFreezeSetSub);
+        swAutoFreezeSettings.setContentDescription("Aktifkan pembekuan otomatis aplikasi bawaan saat mulai main");
+        swAutoFreezeSettings.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean isChecked) {
+                if (updatingAutoFreezeUi) return;
+                prefs.edit().putBoolean(Automation.BloatwareFreeze.PREF_AUTO_FREEZE_ENABLED, isChecked).apply();
+                log(isChecked ? "Pembekuan Aplikasi Saat Mulai Main diaktifkan (pm suspend via Shizuku, cair otomatis saat berhenti)."
+                    : "Pembekuan Aplikasi Saat Mulai Main dimatikan.");
+                refreshAutoFreezeUi();
+            }
+        });
         bloatFreezeStatusView = addText(bloatCard, "", C_TEXT, ThemeSpec.TEXT_SMALL_SP, false);
         LinearLayout bloatBtnRow = new LinearLayout(this);
         bloatBtnRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -3537,15 +3310,16 @@ public class MainActivity extends Activity {
                 if (logView != null) logView.setText("Log dibersihkan");
             }
         });
-        logView = addText(logCard, "LingXuan (凌玄) v2.23.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
+        logView = addText(logCard, "LingXuan (凌玄) v2.24.0 siap. Semua aksi tercatat di sini.", C_TEXT, ThemeSpec.TEXT_SMALL_SP, true);
         logView.setTextIsSelectable(true);
+        flushBufferedLogs();
     }
 
     private void buildAboutPanel(LinearLayout parent) {
         LinearLayout brandCard = cardHero(parent, LingXuanBackgroundView.Spec.BRAND_TITLE);
         addText(brandCard, LingXuanBackgroundView.Spec.BRAND_TAGLINE, C_SECONDARY, ThemeSpec.TEXT_BODY_SP, false);
         addText(brandCard,
-            "Versi: 2.23.0 (versionCode 38)\n" +
+            "Versi: 2.24.0 (versionCode 39)\n" +
             "Mode: Non-Root + Shizuku | Tema LingXuan", C_TEXT, ThemeSpec.TEXT_BODY_SP, true);
 
         LinearLayout deviceCard = card(parent, "Perangkat Kamu");
@@ -3860,10 +3634,10 @@ public class MainActivity extends Activity {
         boolean flashClamped = Games.clampFpsForGame(Games.LIST[1], 120) == 60;
         boolean noFakeOk = scoreEmptyIsNeg && flashClamped;
 
-        // 2. Cek tidak ada tombol mati pada kontrol utama
+        // 2. Cek tidak ada tombol mati pada kontrol utama yang sudah dibangun
         View[] controls = new View[] {
             homeBoostBtn, homeAssistantBtn, boostBtn, assistantBtn,
-            crosshairBtn, ipadApplyBtn, ipadRestoreBtn, viewModeToggleBtn, soundRadarBtn, voiceRecBtn, voicePlayBtn, securityCheckBtn
+            crosshairBtn, ipadApplyBtn, ipadRestoreBtn, viewModeToggleBtn, soundRadarBtn, securityCheckBtn
         };
         int total = 0, wired = 0;
         for (View v : controls) {
@@ -3956,18 +3730,11 @@ public class MainActivity extends Activity {
             .create());
     }
 
-    private void triggerBoostBurstFrom(View sourceBtn) {
-        if (bgView == null || sourceBtn == null) return;
-        int[] btnLoc = new int[2];
-        int[] bgLoc = new int[2];
-        sourceBtn.getLocationInWindow(btnLoc);
-        bgView.getLocationInWindow(bgLoc);
-        float cx = (btnLoc[0] - bgLoc[0]) + sourceBtn.getWidth() / 2f;
-        float cy = (btnLoc[1] - bgLoc[1]) + sourceBtn.getHeight() / 2f;
-        bgView.triggerGoldBurst(cx, cy);
+    private void runBoost(final String targetGamePkg, final Runnable afterBoost) {
+        runBoost(targetGamePkg, false, afterBoost);
     }
 
-    private void runBoost(final String targetGamePkg, final Runnable afterBoost) {
+    private void runBoost(final String targetGamePkg, final boolean skipTrimCaches, final Runnable afterBoost) {
         boostBusy = true;
         if (boostStatus != null) boostStatus.setText("Menjalankan BOOST");
         if (boostBtn != null) {
@@ -3979,11 +3746,11 @@ public class MainActivity extends Activity {
             homeBoostBtn.setText("Memproses...");
         }
         styleBoostButton(true, false);
-        startBoostBtnPulse();
         if (ringView != null) ringView.setBoosting(true);
         new Thread(new Runnable() {
             @Override public void run() {
-                final String summary = OverlayService.runQuickBoostSync(MainActivity.this, targetGamePkg);
+                final String summary = OverlayService.runQuickBoostSync(
+                    MainActivity.this, targetGamePkg, skipTrimCaches);
                 uiHandler.post(new Runnable() {
                     @Override public void run() {
                         if (activityDestroyed) return;
@@ -3998,7 +3765,6 @@ public class MainActivity extends Activity {
                         }
                         if (boostBtn != null) boostBtn.setText("Boost selesai");
                         if (homeBoostBtn != null) homeBoostBtn.setText("Selesai");
-                        stopBoostBtnPulse();
                         styleBoostButton(false, true);
                         refreshHomeStateUi();
                         refreshSystemBoostUi();
@@ -4322,11 +4088,6 @@ public class MainActivity extends Activity {
                 Button createBtn = addBtn(customProfilesBox, "Buat Profil Kustom " + slot, BTN_GOLD_OUTLINE);
                 createBtn.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        if (isTournamentActive()) {
-                            toast("Mode Turnamen aktif, profil terkunci sampai turnamen selesai");
-                            log("[INFO] Buat profil kustom ditolak: Mode Turnamen aktif.");
-                            return;
-                        }
                         showCustomProfileDialog(slot, null);
                     }
                 });
@@ -4344,11 +4105,6 @@ public class MainActivity extends Activity {
                 styleBtn(selBtn, cp.id.equals(activeId) ? BTN_GOLD : BTN_CHARCOAL);
                 selBtn.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        if (isTournamentActive()) {
-                            toast("Mode Turnamen aktif, profil terkunci sampai turnamen selesai");
-                            log("[INFO] Ganti profil kustom ditolak: Mode Turnamen aktif.");
-                            return;
-                        }
                         animateToggleTransition(v);
                         prefs.edit()
                             .putString("active_profile", cp.id)
@@ -4365,11 +4121,6 @@ public class MainActivity extends Activity {
                 styleBtn(editBtn, BTN_GOLD_OUTLINE);
                 editBtn.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        if (isTournamentActive()) {
-                            toast("Mode Turnamen aktif, profil terkunci sampai turnamen selesai");
-                            log("[INFO] Ubah profil kustom ditolak: Mode Turnamen aktif.");
-                            return;
-                        }
                         showCustomProfileDialog(slot, cp);
                     }
                 });
@@ -4379,11 +4130,6 @@ public class MainActivity extends Activity {
                 styleBtn(delBtn, BTN_DANGER);
                 delBtn.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        if (isTournamentActive()) {
-                            toast("Mode Turnamen aktif, profil terkunci sampai turnamen selesai");
-                            log("[INFO] Hapus profil kustom ditolak: Mode Turnamen aktif.");
-                            return;
-                        }
                         confirmDeleteCustomProfile(slot, cp);
                     }
                 });
@@ -4531,10 +4277,14 @@ public class MainActivity extends Activity {
         }
     }
 
-    // Pindai app kategori GAME yang baru terpasang di thread latar saat onResume.
+    // Pindai app kategori GAME di thread latar dengan throttle (maks sekali per sesi / 10 menit).
     private void scanForNewInstalledGames() {
+        long now = SystemClock.uptimeMillis();
         if (gameDetectScanBusy || gameDetectDialogShowing) return;
+        if (gameDetectScannedSession && (now - lastGameDetectScanMs) < GAME_DETECT_THROTTLE_MS) return;
         gameDetectScanBusy = true;
+        gameDetectScannedSession = true;
+        lastGameDetectScanMs = now;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
@@ -4547,7 +4297,8 @@ public class MainActivity extends Activity {
                     if (!candidates.isEmpty()) {
                         uiHandler.post(new Runnable() {
                             @Override public void run() {
-                                if (!isFinishing() && !isDestroyed() && !gameDetectDialogShowing) {
+                                if (!activityDestroyed && !isFinishing() && !isDestroyed()
+                                        && activePanel == PANEL_BOOST && !gameDetectDialogShowing) {
                                     showDetectedGameOfferDialog(candidates, 0);
                                 }
                             }
@@ -4665,42 +4416,6 @@ public class MainActivity extends Activity {
                         }
                     });
                 }
-            }
-        }).start();
-    }
-
-    private void runInternetSpeedTest() {
-        if (speedTestBusy) return;
-        speedTestBusy = true;
-        if (speedTestBtn != null) {
-            speedTestBtn.setEnabled(false);
-            speedTestBtn.setText(Strings.t("Mengukur unduh..."));
-            styleBtn(speedTestBtn, BTN_DISABLED);
-        }
-        if (speedTestResultView != null) {
-            speedTestResultView.setText("Mengunduh sampel dari Cloudflare (timeout 15 dtk)...");
-        }
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final NetworkTools.SpeedTest.Result res = NetworkTools.SpeedTest.runDownloadTest(
-                    NetworkTools.SpeedTest.DOWNLOAD_URL, NetworkTools.SpeedTest.TIMEOUT_MS);
-                final String summary = NetworkTools.SpeedTest.formatResult(res);
-                uiHandler.post(new Runnable() {
-                    @Override public void run() {
-                        speedTestBusy = false;
-                        if (activityDestroyed) return;
-                        if (speedTestResultView != null) {
-                            speedTestResultView.setText(summary);
-                            speedTestResultView.setTextColor(res.ok ? C_GOLD_GLOW : C_RED);
-                        }
-                        if (speedTestBtn != null) {
-                            speedTestBtn.setEnabled(true);
-                            speedTestBtn.setText(Strings.t(NetworkTools.SpeedTest.BTN_START));
-                            styleBtn(speedTestBtn, BTN_GOLD_OUTLINE);
-                        }
-                        log((res.ok ? "[OK] " : "[GAGAL] ") + "Tes kecepatan internet: " + summary);
-                    }
-                });
             }
         }).start();
     }
@@ -5052,21 +4767,30 @@ public class MainActivity extends Activity {
         refreshBoostAppPolicySummary();
     }
 
-    // ==================== STATISTIK & LANJUTAN v2.5.0 (No. 17, 26, 27, 30, 21, 40) ====================
-
-    private void refreshPingUi() {
-        if (pingStatusView != null) {
-            pingStatusView.setText(GameStats.PingHistory.formatStatus(
-                pingHistory.last(), pingHistory.avg(), pingHistory.max(), pingHistory.size()));
-        }
-    }
-
     private void refreshJunkCleanUi() {
         if (swJunkClean == null) return;
         if (!updatingJunkCleanUi) {
             updatingJunkCleanUi = true;
-            swJunkClean.setChecked(prefs.getBoolean(GameStats.JunkClean.PREF_ENABLED, false));
+            swJunkClean.setChecked(GameStats.JunkClean.isEnabled(prefs));
             updatingJunkCleanUi = false;
+        }
+    }
+
+    private void refreshAutoFreezeUi() {
+        if (prefs == null) return;
+        boolean enabled = Automation.BloatwareFreeze.isAutoFreezeEnabled(prefs);
+        int selectedCount = Automation.BloatwareFreeze.loadAutoFreezeSelected(prefs).size();
+        int frozenCount = Automation.BloatwareFreeze.loadFrozen(prefs).size();
+        if (!updatingAutoFreezeUi) {
+            updatingAutoFreezeUi = true;
+            if (swAutoFreezeBoost != null) swAutoFreezeBoost.setChecked(enabled);
+            if (swAutoFreezeSettings != null) swAutoFreezeSettings.setChecked(enabled);
+            updatingAutoFreezeUi = false;
+        }
+        if (autoFreezeBoostSub != null) {
+            String shInfo = ShizukuHelper.isGranted() ? "Shizuku siap" : "butuh Shizuku (dilewati bila mati)";
+            autoFreezeBoostSub.setText(
+                "Dipilih: " + selectedCount + " | Beku: " + frozenCount + " · " + shInfo);
         }
     }
 
@@ -5099,226 +4823,6 @@ public class MainActivity extends Activity {
         sb.append("\nTotal: ").append(GameStats.formatDuration(totalMin * 60_000L))
             .append(" • ").append(totalSessions).append(" sesi");
         statsStatusView.setText(sb.toString());
-    }
-
-    // v2.14.0 — Pencapaian Pribadi / milestone (No. 111): hitung dari statistik tercatat.
-    private void refreshMilestonesUi() {
-        if (milestonesStatusView == null) return;
-        long totalMin = 0;
-        int totalSessions = 0;
-        int distinctGames = 0;
-        for (Games.Game g : GameStats.CustomGames.allLauncherGames(prefs)) {
-            long m = prefs.getLong(GameStats.statsMinutesKey(g.pkg), 0);
-            int s = prefs.getInt(GameStats.statsSessionsKey(g.pkg), 0);
-            if (m > 0 || s > 0) {
-                totalMin += m;
-                totalSessions += s;
-                distinctGames++;
-            }
-        }
-        int bestAvgFps = prefs.getInt(GameStats.PREF_BEST_AVG_FPS, -1);
-        long longestMs = prefs.getLong(GameStats.PREF_LONGEST_SESSION_MS, 0L);
-        StringBuilder sb = new StringBuilder();
-        SharedPreferences.Editor ed = null;
-        for (GameStats.Milestones.Def d : GameStats.Milestones.ALL) {
-            boolean unlocked = GameStats.Milestones.isUnlocked(
-                d.id, totalMin, totalSessions, bestAvgFps, longestMs, distinctGames);
-            String status;
-            if (unlocked) {
-                String date = prefs.getString(GameStats.Milestones.unlockKey(d.id), "");
-                if (date.isEmpty()) {
-                    date = GameStats.formatDateId(System.currentTimeMillis());
-                    if (ed == null) ed = prefs.edit();
-                    ed.putString(GameStats.Milestones.unlockKey(d.id), date);
-                }
-                status = "[Terbuka] " + d.title + " · " + d.target + " · " + date;
-            } else {
-                status = "[Terkunci] " + d.title + " · "
-                    + GameStats.Milestones.formatProgress(
-                        d.id, totalMin, totalSessions, bestAvgFps, longestMs, distinctGames);
-            }
-            if (sb.length() > 0) sb.append("\n");
-            sb.append(status);
-        }
-        if (ed != null) ed.apply();
-        milestonesStatusView.setText(sb.toString());
-    }
-
-    // v2.14.0 — Game lama tidak dimainkan (No. 108): daftar + Buka / Hapus Instalasi.
-    private void refreshStaleGamesUi() {
-        if (staleGamesBox == null) return;
-        staleGamesBox.removeAllViews();
-        final long nowMs = System.currentTimeMillis();
-        List<Games.Game> stale = new ArrayList<Games.Game>();
-        for (Games.Game g : GameStats.CustomGames.allLauncherGames(prefs)) {
-            if (GameStats.StaleGames.isStale(prefs.getLong(GameStats.lastPlayedKey(g.pkg), 0L), nowMs)) {
-                stale.add(g);
-            }
-        }
-        if (stale.isEmpty()) {
-            addText(staleGamesBox, "Tidak ada game yang sudah 30 hari tidak dimainkan.", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            return;
-        }
-        Collections.sort(stale, new Comparator<Games.Game>() {
-            @Override public int compare(Games.Game a, Games.Game b) {
-                long da = GameStats.StaleGames.daysSince(prefs.getLong(GameStats.lastPlayedKey(a.pkg), 0L), nowMs);
-                long db = GameStats.StaleGames.daysSince(prefs.getLong(GameStats.lastPlayedKey(b.pkg), 0L), nowMs);
-                long ra = da < 0L ? Long.MAX_VALUE : da;
-                long rb = db < 0L ? Long.MAX_VALUE : db;
-                int c = Long.compare(rb, ra);
-                if (c != 0) return c;
-                return a.name.compareToIgnoreCase(b.name);
-            }
-        });
-        for (final Games.Game g : stale) {
-            final boolean inst = isInstalled(g.pkg);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(dp(12), dp(12), dp(12), dp(12));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(ThemeSpec.SUB_ROW);
-            bg.setCornerRadius(dp(ThemeSpec.CORNER_BTN_DP));
-            bg.setStroke(Math.max(1, dp(1)), ThemeSpec.HAIRLINE);
-            row.setBackground(bg);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.setMargins(0, 0, 0, dp(ThemeSpec.SPACE_ITEM_DP));
-            row.setLayoutParams(rlp);
-            staleGamesBox.addView(row);
-            addText(row, g.name + (g.isCustom() ? " (Kustom)" : ""), C_TEXT, ThemeSpec.TEXT_BODY_SP, false);
-            long lastPlayedMs = prefs.getLong(GameStats.lastPlayedKey(g.pkg), 0L);
-            addText(row, GameStats.StaleGames.formatStaleLine(lastPlayedMs, nowMs),
-                C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            Long sizeBytes = launcherSizeBytesByPkg.get(g.pkg);
-            Boolean sizeTotal = launcherSizeTotalByPkg.get(g.pkg);
-            long sb = sizeBytes != null ? sizeBytes : -1L;
-            boolean tot = sizeTotal != null && sizeTotal;
-            addText(row, "Ukuran: " + SysStats.GameSize.formatSizeLine(sb, tot),
-                C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            if (inst) {
-                LinearLayout btns = new LinearLayout(this);
-                btns.setOrientation(LinearLayout.HORIZONTAL);
-                row.addView(btns);
-                Button openBtn = makeRowBtn(btns, "Buka", 1f);
-                openBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-                styleBtn(openBtn, BTN_GOLD_OUTLINE);
-                openBtn.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) { launchGamePlain(g); }
-                });
-                Button uninstallBtn = makeRowBtn(btns, "Hapus Instalasi", 1f);
-                uninstallBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-                styleBtn(uninstallBtn, BTN_DANGER);
-                uninstallBtn.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        try {
-                            Intent del = new Intent(Intent.ACTION_DELETE,
-                                Uri.parse("package:" + g.pkg));
-                            del.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            startActivity(del);
-                            log("Membuka halaman hapus instalasi: " + g.name + " (sistem yang menghapus).");
-                        } catch (Exception e) {
-                            log("[GAGAL] Buka halaman hapus instalasi " + g.name + ": " + e.getMessage());
-                            toast("Gagal membuka halaman hapus instalasi");
-                        }
-                    }
-                });
-            } else {
-                addText(row, "Belum terpasang", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            }
-        }
-    }
-
-    private boolean isTournamentActive() {
-        long endMs = prefs.getLong(GameStats.Tournament.PREF_END_MS, 0);
-        return prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-            && GameStats.Tournament.isActive(endMs, System.currentTimeMillis());
-    }
-
-    private void startTournament() {
-        if (tournamentBusy || isTournamentActive()) return;
-        tournamentBusy = true;
-        final String prevProfile = prefs.getString("active_profile", "seimbang");
-        final Games.Profile kompetisi = Games.profileById("kompetisi");
-        long endMs = System.currentTimeMillis() + selectedTournamentDurMin * 60_000L;
-        prefs.edit()
-            .putBoolean(GameStats.Tournament.PREF_ACTIVE, true)
-            .putLong(GameStats.Tournament.PREF_END_MS, endMs)
-            .putString(GameStats.Tournament.PREF_PREV_PROFILE, prevProfile)
-            .putString("active_profile", kompetisi.id)
-            .apply();
-        log("Mode Turnamen dimulai (" + selectedTournamentDurMin + " mnt): profil Kompetisi + Game Mode, pengaturan terkunci.");
-        applyProfile(kompetisi, Games.LIST[selectedFpsGameIdx].pkg, false, new Runnable() {
-            @Override public void run() {
-                enableGameMode();
-                tournamentBusy = false;
-                refreshTournamentUi();
-                refreshProfileUi();
-                toast("Mode Turnamen aktif sampai " + GameStats.Tournament.formatRemaining(
-                    prefs.getLong(GameStats.Tournament.PREF_END_MS, 0), System.currentTimeMillis()) + " lagi");
-            }
-        });
-    }
-
-    private void endTournament(boolean auto) {
-        endTournament(auto, true, null);
-    }
-
-    private void endTournament(boolean auto, final boolean chainDisableGm, final Runnable onDone) {
-        if (!prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)) {
-            if (onDone != null) onDone.run();
-            return;
-        }
-        final Games.Profile prev = resolveProfile(
-            prefs.getString(GameStats.Tournament.PREF_PREV_PROFILE, "seimbang"));
-        prefs.edit()
-            .putBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-            .putLong(GameStats.Tournament.PREF_END_MS, 0)
-            .putString("active_profile", prev.id)
-            .apply();
-        log((auto ? "[OK] Mode Turnamen selesai (waktu habis)" : "[OK] Mode Turnamen diakhiri manual")
-            + ", profil dikembalikan ke " + prev.label + ".");
-        applyProfile(prev, Games.LIST[selectedFpsGameIdx].pkg, false, new Runnable() {
-            @Override public void run() {
-                if (chainDisableGm) disableGameMode();
-                refreshTournamentUi();
-                refreshProfileUi();
-                if (onDone != null) onDone.run();
-            }
-        });
-    }
-
-    private void checkTournamentLive() {
-        if (tournamentBusy) return;
-        if (!prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)) return;
-        long endMs = prefs.getLong(GameStats.Tournament.PREF_END_MS, 0);
-        if (endMs > 0 && System.currentTimeMillis() >= endMs) {
-            endTournament(true);
-        } else {
-            refreshTournamentUi();
-        }
-    }
-
-    private void refreshTournamentUi() {
-        boolean active = isTournamentActive();
-        long endMs = prefs.getLong(GameStats.Tournament.PREF_END_MS, 0);
-        for (int i = 0; i < GameStats.Tournament.DURATION_OPTIONS_MIN.length; i++) {
-            if (tournamentDurBtns[i] != null) {
-                styleBtn(tournamentDurBtns[i],
-                    GameStats.Tournament.DURATION_OPTIONS_MIN[i] == selectedTournamentDurMin ? BTN_GOLD : BTN_CHARCOAL);
-            }
-        }
-        if (tournamentBtn != null) {
-            tournamentBtn.setText(active ? "Akhiri Mode Turnamen" : "Mulai Mode Turnamen");
-        }
-        if (tournamentStatusView != null) {
-            tournamentStatusView.setText("Mode Turnamen: " + (active ? "AKTIF" : "Nonaktif")
-                + " • Durasi dipilih: " + selectedTournamentDurMin + " mnt");
-        }
-        if (tournamentCountdownView != null) {
-            tournamentCountdownView.setText(active
-                ? ("Sisa waktu: " + GameStats.Tournament.formatRemaining(endMs, System.currentTimeMillis()))
-                : "");
-        }
     }
 
     private void refreshDpiUi() {
@@ -5360,64 +4864,55 @@ public class MainActivity extends Activity {
             restoreAllBtn.setText("Memulihkan...");
             styleBtn(restoreAllBtn, BTN_DISABLED);
         }
-        log("Memulai Pulihkan Semua (5 langkah)...");
-        final Runnable steps2to5 = new Runnable() {
-            @Override public void run() {
-                if (OverlayService.ipadWatchRunning) {
-                    try { sendOverlayService(OverlayService.ACTION_IPAD_WATCH_STOP, false, null); }
-                    catch (Exception ignored) {}
-                }
-                new Thread(new Runnable() {
-                    @Override public void run() {
-                        final List<String> lines = new ArrayList<String>();
-                        try {
-                            String dpiMsg = OverlayService.restoreDpiOverrideSync(MainActivity.this, "Pulihkan Semua");
-                            lines.add(dpiMsg != null && !dpiMsg.isEmpty()
-                                ? dpiMsg : "[OK] Pulihkan Semua (2/5): DPI sudah asli.");
-                            IpadView.RestoreResult ipadRes = IpadView.restoreSync(MainActivity.this, "Pulihkan Semua", false);
-                            lines.add(ipadRes.message != null && !ipadRes.message.isEmpty()
-                                ? ipadRes.message : "[OK] Pulihkan Semua (3/5): Mode iPad View tidak aktif.");
-                            lines.addAll(OverlayService.restoreGameModeSync(MainActivity.this));
-                            String volMsg = OverlayService.restoreMediaVolumeSync(MainActivity.this, "Pulihkan Semua");
-                            lines.add(volMsg != null && !volMsg.isEmpty()
-                                ? volMsg : "[OK] Pulihkan Semua (5/5): volume media sudah dipulihkan.");
-                        } finally {
-                            uiHandler.post(new Runnable() {
-                                @Override public void run() {
-                                    if (activityDestroyed) return;
-                                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                                    for (String l : lines) log(l);
-                                    log("[OK] Pulihkan Semua selesai.");
-                                    restoreAllBusy = false;
-                                    if (restoreAllBtn != null) {
-                                        restoreAllBtn.setEnabled(true);
-                                        restoreAllBtn.setText("Pulihkan Semua");
-                                        styleBtn(restoreAllBtn, BTN_GOLD_OUTLINE);
-                                    }
-                                    refreshProfileUi();
-                                    refreshGameModeUi();
-                                    refreshTournamentUi();
-                                    refreshDpiUi();
-                                    refreshIpadViewUi();
-                                    refreshMediaVolUi();
-                                    refreshSystemBoostUi();
-                                    refreshThermalOverrideUi();
-                                    refreshAutoCoolerUi();
-                                    refreshLastPlayedUi();
-                                    toast("Semua pengaturan dipulihkan");
-                                }
-                            });
-                        }
-                    }
-                }).start();
-            }
-        };
-        if (prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)) {
-            endTournament(false, false, steps2to5);
-        } else {
-            log("[OK] Pulihkan Semua (1/5): Mode Turnamen tidak aktif.");
-            steps2to5.run();
+        log("Memulai Pulihkan Semua (4 langkah)...");
+        if (OverlayService.ipadWatchRunning) {
+            try { sendOverlayService(OverlayService.ACTION_IPAD_WATCH_STOP, false, null); }
+            catch (Exception ignored) {}
         }
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final List<String> lines = new ArrayList<String>();
+                try {
+                    String dpiMsg = OverlayService.restoreDpiOverrideSync(MainActivity.this, "Pulihkan Semua");
+                    lines.add(dpiMsg != null && !dpiMsg.isEmpty()
+                        ? dpiMsg : "[OK] Pulihkan Semua (1/4): DPI sudah asli.");
+                    IpadView.RestoreResult ipadRes = IpadView.restoreSync(MainActivity.this, "Pulihkan Semua", false);
+                    lines.add(ipadRes.message != null && !ipadRes.message.isEmpty()
+                        ? ipadRes.message : "[OK] Pulihkan Semua (2/4): Mode iPad View tidak aktif.");
+                    lines.addAll(OverlayService.restoreGameModeSync(MainActivity.this));
+                    String volMsg = OverlayService.restoreMediaVolumeSync(MainActivity.this, "Pulihkan Semua");
+                    lines.add(volMsg != null && !volMsg.isEmpty()
+                        ? volMsg : "[OK] Pulihkan Semua (4/4): volume media sudah dipulihkan.");
+                } finally {
+                    uiHandler.post(new Runnable() {
+                        @Override public void run() {
+                            if (activityDestroyed) return;
+                            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                            for (String l : lines) log(l);
+                            log("[OK] Pulihkan Semua selesai.");
+                            restoreAllBusy = false;
+                            if (restoreAllBtn != null) {
+                                restoreAllBtn.setEnabled(true);
+                                restoreAllBtn.setText("Pulihkan Semua");
+                                styleBtn(restoreAllBtn, BTN_GOLD_OUTLINE);
+                            }
+                            refreshProfileUi();
+                            refreshGameModeUi();
+                            refreshDpiUi();
+                            refreshIpadViewUi();
+                            refreshMediaVolUi();
+                            refreshSystemBoostUi();
+                            refreshThermalOverrideUi();
+                            refreshAutoCoolerUi();
+                            refreshAutoFreezeUi();
+                            if (activePanel == PANEL_SETTINGS) refreshBloatFreezeUi();
+                            refreshLastPlayedUi();
+                            toast("Semua pengaturan dipulihkan");
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     // v2.14.0 — Bagikan / impor profil kustom sebagai file teks (No. 107).
@@ -5585,113 +5080,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void shareSessionStats() {
-        String last = prefs.getString(GameStats.PREF_LAST_SESSION_SUMMARY, "");
-        List<String> totals = new ArrayList<String>();
-        long totalMin = 0;
-        int totalSessions = 0;
-        List<long[]> ranked = new ArrayList<long[]>();
-        for (int i = 0; i < Games.LIST.length; i++) {
-            Games.Game g = Games.LIST[i];
-            long m = prefs.getLong(GameStats.statsMinutesKey(g.pkg), 0);
-            int s = prefs.getInt(GameStats.statsSessionsKey(g.pkg), 0);
-            if (m > 0 || s > 0) ranked.add(new long[] { m, i });
-        }
-        Collections.sort(ranked, new Comparator<long[]>() {
-            @Override public int compare(long[] a, long[] b) { return Long.compare(b[0], a[0]); }
-        });
-        for (long[] r : ranked) {
-            Games.Game g = Games.LIST[(int) r[1]];
-            long m = r[0];
-            int s = prefs.getInt(GameStats.statsSessionsKey(g.pkg), 0);
-            totals.add(GameStats.formatTotalsLine(g.name, m, s));
-            totalMin += m;
-            totalSessions += s;
-        }
-        final List<String> lines = GameStats.buildShareLines(last, totals, totalMin, totalSessions);
-        // Gambar kartu statistik (Bitmap Canvas) — simpan via MediaStore lalu bagikan
-        new Thread(new Runnable() {
-            @Override public void run() {
-                Bitmap bmp = null;
-                java.io.OutputStream os = null;
-                try {
-                    final int W = 1080;
-                    final int H = 1350;
-                    bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-                    Canvas cv = new Canvas(bmp);
-                    cv.drawColor(0xFF111111);
-                    Paint gold = new Paint();
-                    gold.setColor(0xFFC6A46A);
-                    gold.setAntiAlias(true);
-                    gold.setTextSize(64f);
-                    gold.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-                    Paint body = new Paint();
-                    body.setColor(0xFFD6D3CE);
-                    body.setAntiAlias(true);
-                    body.setTextSize(40f);
-                    Paint muted = new Paint();
-                    muted.setColor(0xFF777777);
-                    muted.setAntiAlias(true);
-                    muted.setTextSize(36f);
-                    int y = 140;
-                    cv.drawText("LingXuan", 72, y, gold);
-                    y += 90;
-                    cv.drawText("Statistik Sesi", 72, y, gold);
-                    y += 110;
-                    for (String ln : lines) {
-                        if (ln.isEmpty()) { y += 40; continue; }
-                        if (ln.equals("LingXuan — Statistik Sesi")) continue;
-                        Paint use = ln.endsWith(":") ? muted : body;
-                        String draw = ln.length() > 52 ? ln.substring(0, 52) + "…" : ln;
-                        cv.drawText(draw, 72, y, use);
-                        y += 64;
-                        if (y > H - 100) break;
-                    }
-                    cv.drawText("created by Tiiezhu", 72, H - 72, muted);
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME,
-                        "lingxuan_stats_" + System.currentTimeMillis() + ".png");
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/GameBooster");
-                    Uri uri = getContentResolver().insert(
-                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new Exception("MediaStore insert gagal");
-                    os = getContentResolver().openOutputStream(uri);
-                    if (os == null) throw new Exception("Tidak bisa menulis gambar");
-                    bmp.compress(Bitmap.CompressFormat.PNG, 100, os);
-                    os.close();
-                    os = null;
-                    final Uri shareUri = uri;
-                    uiHandler.post(new Runnable() {
-                        @Override public void run() {
-                            StringBuilder text = new StringBuilder();
-                            for (String ln : lines) text.append(ln).append("\n");
-                            Intent share = new Intent(Intent.ACTION_SEND);
-                            share.setType("image/png");
-                            share.putExtra(Intent.EXTRA_STREAM, shareUri);
-                            share.putExtra(Intent.EXTRA_TEXT, text.toString());
-                            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(Intent.createChooser(share, "Bagikan Statistik Sesi"));
-                            log("[OK] Statistik sesi dibagikan sebagai gambar (Pictures/GameBooster).");
-                        }
-                    });
-                } catch (final Exception e) {
-                    uiHandler.post(new Runnable() {
-                        @Override public void run() {
-                            log("[GAGAL] Bagikan statistik sesi: " + e.getMessage());
-                            toast("Gagal membuat gambar statistik");
-                        }
-                    });
-                } finally {
-                    if (os != null) {
-                        try { os.close(); } catch (Exception ignored) {}
-                    }
-                    if (bmp != null) bmp.recycle();
-                }
-            }
-        }).start();
-    }
-
     private void refreshGameModeUi() {
         boolean active = prefs.getBoolean("gm_active", false);
         String syncStr;
@@ -5815,7 +5203,7 @@ public class MainActivity extends Activity {
     }
 
     private void enableGameModeForBoost(final Games.Profile prof, final Runnable onDone) {
-        log("Langkah 3/5 (Game Mode): kunci rotasi otomatis + keep screen on...");
+        log("Langkah 4/6 (Game Mode): kunci rotasi otomatis + keep screen on...");
         log(OverlayService.disableAutoRotateForGameModeSync(this));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         log("[OK] Game Mode: FLAG_KEEP_SCREEN_ON aktif.");
@@ -5848,6 +5236,8 @@ public class MainActivity extends Activity {
                         for (String l : lines) log(l);
                         log("[OK] FLAG_KEEP_SCREEN_ON dilepas.");
                         refreshGameModeUi();
+                        refreshAutoFreezeUi();
+                        if (activePanel == PANEL_SETTINGS) refreshBloatFreezeUi();
                         refreshLastPlayedUi();
                     }
                 });
@@ -6053,21 +5443,23 @@ public class MainActivity extends Activity {
         if (prefs == null || bloatFreezeListBox == null) return;
         boolean shOk = ShizukuHelper.isGranted();
         Set<String> frozen = Automation.BloatwareFreeze.loadFrozen(prefs);
+        final Set<String> autoSelected = Automation.BloatwareFreeze.loadAutoFreezeSelected(prefs);
         if (bloatFreezeStatusView != null) {
             if (!shOk) {
                 bloatFreezeStatusView.setText(
-                    "Shizuku belum aktif (tombol dinonaktifkan). Terdeteksi " + installed.size()
-                    + " aplikasi bawaan kurasi, " + frozen.size() + " tercatat dibekukan.");
+                    "Shizuku belum aktif (tombol manual nonaktif). Terdeteksi " + installed.size()
+                    + " aplikasi bawaan kurasi, " + autoSelected.size() + " dipilih otomatis, "
+                    + frozen.size() + " tercatat dibekukan.");
                 bloatFreezeStatusView.setTextColor(C_MUTED);
             } else {
                 bloatFreezeStatusView.setText(
                     "Shizuku siap. Terdeteksi " + installed.size() + " aplikasi bawaan kurasi, "
-                    + frozen.size() + " dibekukan.");
+                    + autoSelected.size() + " dipilih otomatis saat main, " + frozen.size() + " dibekukan.");
                 bloatFreezeStatusView.setTextColor(C_GREEN);
             }
         }
         if (bloatUnfreezeAllBtn != null) {
-            boolean canUnfreeze = shOk && !frozen.isEmpty() && !bloatFreezeBusy;
+            boolean canUnfreeze = shOk && (!frozen.isEmpty() || Automation.BloatwareFreeze.hasAutoFrozenSession(this)) && !bloatFreezeBusy;
             bloatUnfreezeAllBtn.setEnabled(canUnfreeze);
             styleBtn(bloatUnfreezeAllBtn, canUnfreeze ? BTN_GOLD_OUTLINE : BTN_DISABLED);
         }
@@ -6110,6 +5502,28 @@ public class MainActivity extends Activity {
             txtCol.addView(tvPkg);
             row.addView(txtCol);
 
+            CheckBox autoCb = new CheckBox(this);
+            autoCb.setText("Auto");
+            autoCb.setTextSize(ThemeSpec.TEXT_SMALL_SP);
+            autoCb.setTextColor(C_SECONDARY);
+            autoCb.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
+            autoCb.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
+            autoCb.setPadding(dp(4), 0, dp(8), 0);
+            autoCb.setChecked(autoSelected.contains(item.pkg));
+            autoCb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    Set<String> cur = Automation.BloatwareFreeze.loadAutoFreezeSelected(prefs);
+                    if (isChecked) cur.add(item.pkg);
+                    else cur.remove(item.pkg);
+                    Automation.BloatwareFreeze.saveAutoFreezeSelected(prefs, cur);
+                    log((isChecked ? "[OK] Ditambahkan ke pembekuan otomatis: "
+                        : "[OK] Dihapus dari pembekuan otomatis: ") + item.label + " (" + item.pkg + ").");
+                    refreshAutoFreezeUi();
+                    renderBloatFreezeRows(cachedCuratedBloat);
+                }
+            });
+            row.addView(autoCb);
+
             Button actBtn = new Button(this);
             actBtn.setText(isFrozen ? "Cairkan" : "Bekukan");
             actBtn.setAllCaps(false);
@@ -6119,7 +5533,6 @@ public class MainActivity extends Activity {
             actBtn.setPadding(dp(12), dp(8), dp(12), dp(8));
             actBtn.setEnabled(shOk && !bloatFreezeBusy);
             styleBtn(actBtn, !shOk || bloatFreezeBusy ? BTN_DISABLED : (isFrozen ? BTN_GOLD_OUTLINE : BTN_CHARCOAL));
-            attachPressFeedback(actBtn);
             actBtn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     toggleBloatFreezePkg(item.pkg, !isFrozen);
@@ -6128,6 +5541,7 @@ public class MainActivity extends Activity {
             row.addView(actBtn);
             bloatFreezeListBox.addView(row);
         }
+        refreshAutoFreezeUi();
     }
 
     private void toggleBloatFreezePkg(final String pkg, final boolean freeze) {
@@ -6400,7 +5814,6 @@ public class MainActivity extends Activity {
         lp.setMargins(dp(4), 0, dp(4), dp(ThemeSpec.SPACE_ITEM_DP));
         b.setLayoutParams(lp);
         b.setPadding(dp(8), dp(8), dp(8), dp(8));
-        attachPressFeedback(b);
         row.addView(b);
         return b;
     }
@@ -6447,6 +5860,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateCrosshairSliderLabels() {
+        if (chSizeLabel == null || chThickLabel == null || chAlphaLabel == null) return;
         int size = CrosshairView.clamp(prefs.getInt(CrosshairView.KEY_SIZE, CrosshairView.DEFAULT_SIZE_DP),
             CrosshairView.MIN_SIZE_DP, CrosshairView.MAX_SIZE_DP);
         int thick = CrosshairView.clamp(prefs.getInt(CrosshairView.KEY_THICK, CrosshairView.DEFAULT_THICK_DP),
@@ -6459,6 +5873,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshCrosshairUi() {
+        if (crosshairStatus == null) return;
         boolean on = OverlayService.crosshairRunning;
         boolean edit = on && OverlayService.crosshairEditMode;
         int ox = prefs.getInt(CrosshairView.KEY_OFFSET_X, 0);
@@ -6545,104 +5960,10 @@ public class MainActivity extends Activity {
         }, 150);
     }
 
-    // ==================== 7. VOICE CHANGER (OFFLINE) ====================
-
-    private void refreshVoiceUi() {
-        boolean rec = voiceChanger.isRecording();
-        boolean play = voiceChanger.isPlaying();
-        boolean hasPcm = recordedPcm != null && recordedPcm.length > 0;
-        String effLabel = VoiceChanger.Dsp.EFFECT_LABELS[selectedVoiceEffect];
-
-        StringBuilder sb = new StringBuilder();
-        if (rec) {
-            sb.append("Status: MEREKAM...");
-        } else if (play) {
-            sb.append("Status: MEMUTAR efek ").append(effLabel).append("...");
-        } else if (hasPcm) {
-            double dur = VoiceChanger.Dsp.durationSec(recordedPcm.length, recordedSampleRate);
-            sb.append(String.format(Locale.US, "Rekaman siap: %.2f dtk (%d Hz)  •  Efek: %s",
-                dur, recordedSampleRate, effLabel));
-        } else {
-            sb.append("Belum ada rekaman. Ketuk Rekam Suara lalu Berhenti. Efek dipilih: ").append(effLabel);
-        }
-        if (lastSavedVoiceInfo != null && !lastSavedVoiceInfo.isEmpty()) {
-            sb.append("\nTerakhir disimpan: ").append(lastSavedVoiceInfo);
-        }
-        voiceStatus.setText(sb.toString());
-        voiceStatus.setTextColor(rec ? C_RED : (hasPcm ? C_GREEN : C_MUTED));
-
-        voiceRecBtn.setText(rec ? "Berhenti Rekam" : "Rekam Suara");
-        styleBtn(voiceRecBtn, rec ? BTN_GOLD : BTN_DANGER);
-
-        voicePlayBtn.setText(play ? "Hentikan Putar" : "Putar Hasil");
-        styleBtn(voicePlayBtn, play ? BTN_GOLD : BTN_GOLD_OUTLINE);
-
-        for (int i = 0; i < voiceEffectBtns.length; i++) {
-            boolean sel = (i == selectedVoiceEffect);
-            styleBtn(voiceEffectBtns[i], sel ? BTN_GOLD : BTN_CHARCOAL);
-        }
-    }
-
-    private void toggleVoiceRecord() {
-        if (voiceChanger.isRecording()) {
-            voiceChanger.stopRecording();
-            log("Menghentikan rekaman suara...");
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 23
-            && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            log("Meminta izin mikrofon (RECORD_AUDIO)...");
-            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_AUDIO);
-            return;
-        }
-        startVoiceRecordingNow();
-    }
-
-    private void startVoiceRecordingNow() {
-        log("Mulai merekam suara (AudioRecord PCM 16-bit mono)...");
-        voiceChanger.startRecording(new VoiceChanger.RecordListener() {
-            @Override public void onProgress(final double seconds) {
-                uiHandler.post(new Runnable() {
-                    @Override public void run() {
-                        if (voiceChanger.isRecording()) {
-                            voiceStatus.setText(String.format(Locale.US, "Status: MEREKAM (%.1f dtk)...", seconds));
-                        }
-                    }
-                });
-            }
-            @Override public void onStopped(final short[] pcm, final int sampleRate, final String err) {
-                uiHandler.post(new Runnable() {
-                    @Override public void run() {
-                        if (err != null) {
-                            log("[GAGAL] Rekam suara: " + err);
-                            toast("Gagal rekam: " + err);
-                        } else {
-                            recordedPcm = pcm;
-                            recordedSampleRate = sampleRate;
-                            double dur = VoiceChanger.Dsp.durationSec(pcm.length, sampleRate);
-                            log(String.format(Locale.US, "[OK] Rekaman selesai: %.2f dtk (%d sampel @ %d Hz).",
-                                dur, pcm.length, sampleRate));
-                        }
-                        refreshVoiceUi();
-                    }
-                });
-            }
-        });
-        refreshVoiceUi();
-    }
-
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_AUDIO) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                log("[OK] Izin RECORD_AUDIO diberikan.");
-                startVoiceRecordingNow();
-            } else {
-                log("[GAGAL] Izin RECORD_AUDIO ditolak — tidak bisa merekam suara.");
-                toast("Izin mikrofon ditolak");
-            }
-        } else if (requestCode == REQ_AUDIO_RADAR) {
+        if (requestCode == REQ_AUDIO_RADAR) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 log("[OK] Izin RECORD_AUDIO untuk AudioPlaybackCapture diberikan.");
                 launchSoundRadarAfterAudioPerm();
@@ -6670,84 +5991,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void toggleVoicePlay() {
-        if (voiceChanger.isPlaying()) {
-            voiceChanger.stopPlayback();
-            log("Pemutaran suara dihentikan.");
-            refreshVoiceUi();
-            return;
-        }
-        if (recordedPcm == null || recordedPcm.length == 0) {
-            toast("Rekam suara dulu sebelum memutar");
-            log("[GAGAL] Putar Hasil: belum ada rekaman suara.");
-            return;
-        }
-        final int eff = selectedVoiceEffect;
-        final short[] src = recordedPcm;
-        final int rate = recordedSampleRate;
-        final String effLabel = VoiceChanger.Dsp.EFFECT_LABELS[eff];
-        log("Memproses efek " + effLabel + " dan memutar via AudioTrack...");
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final short[] processed = VoiceChanger.Dsp.applyEffect(src, rate, eff);
-                final double dur = VoiceChanger.Dsp.durationSec(processed.length, rate);
-                uiHandler.post(new Runnable() {
-                    @Override public void run() {
-                        log(String.format(Locale.US, "[OK] Memutar efek %s (durasi hasil: %.2f dtk).", effLabel, dur));
-                        voiceChanger.play(processed, rate, new VoiceChanger.PlayListener() {
-                            @Override public void onDone(final String err) {
-                                uiHandler.post(new Runnable() {
-                                    @Override public void run() {
-                                        if (err != null) log("[GAGAL] AudioTrack: " + err);
-                                        refreshVoiceUi();
-                                    }
-                                });
-                            }
-                        });
-                        refreshVoiceUi();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    private void saveVoiceWav() {
-        if (recordedPcm == null || recordedPcm.length == 0) {
-            toast("Rekam suara dulu sebelum menyimpan");
-            log("[GAGAL] Simpan WAV: belum ada rekaman suara.");
-            return;
-        }
-        final int eff = selectedVoiceEffect;
-        final short[] src = recordedPcm;
-        final int rate = recordedSampleRate;
-        final String effLabel = VoiceChanger.Dsp.EFFECT_LABELS[eff];
-        new Thread(new Runnable() {
-            @Override public void run() {
-                try {
-                    short[] processed = VoiceChanger.Dsp.applyEffect(src, rate, eff);
-                    final double dur = VoiceChanger.Dsp.durationSec(processed.length, rate);
-                    final String path = VoiceChanger.saveWav(MainActivity.this, processed, rate, eff);
-                    uiHandler.post(new Runnable() {
-                        @Override public void run() {
-                            lastSavedVoiceInfo = path + String.format(Locale.US, " (%.2f dtk, %s)", dur, effLabel);
-                            log("[OK] WAV tersimpan: " + lastSavedVoiceInfo);
-                            toast("Tersimpan: " + path);
-                            refreshVoiceUi();
-                        }
-                    });
-                } catch (final Exception e) {
-                    uiHandler.post(new Runnable() {
-                        @Override public void run() {
-                            log("[GAGAL] Simpan WAV: " + e.getMessage() + " — izinkan 'All Files Access' jika perlu.");
-                            toast("Gagal simpan WAV");
-                        }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    // ==================== 7e. MODE IPAD VIEW (SHIZUKU wm size + wm density) ====================
+    // Mode iPad View (Shizuku wm size + wm density)
 
     private void openShizukuPanelWithGuide() {
         log(ShizukuHelper.pairingGuide());
@@ -6904,28 +6148,43 @@ public class MainActivity extends Activity {
         ShizukuHelper.State st = ShizukuHelper.getState(this);
         String extra = ShizukuHelper.pingUserServiceInfo();
         String txt = "Status: " + ShizukuHelper.statusText(this) + (extra != null ? ("\n" + extra) : "");
-        shizukuStatus.setText(txt);
-        shizukuStatus.setTextColor(st == ShizukuHelper.State.GRANTED ? C_GREEN : C_GOLD);
+        if (shizukuStatus != null) {
+            shizukuStatus.setText(txt);
+            shizukuStatus.setTextColor(st == ShizukuHelper.State.GRANTED ? C_GREEN : C_GOLD);
+        }
 
         boolean canAsk = (st == ShizukuHelper.State.RUNNING_NO_PERMISSION);
         boolean granted = (st == ShizukuHelper.State.GRANTED);
-        shizukuPermBtn.setEnabled(canAsk);
-        styleBtn(shizukuPermBtn, canAsk ? BTN_GOLD : BTN_DISABLED);
-        shizukuTestBtn.setEnabled(granted);
-        styleBtn(shizukuTestBtn, granted ? BTN_GOLD_OUTLINE : BTN_DISABLED);
-        styleBtn(cacheBtn, granted ? BTN_GOLD_OUTLINE : BTN_DISABLED);
-        cacheBtn.setText(granted ? "Bersihkan Cache Sistem" : "Bersihkan Cache (Butuh Shizuku)");
+        if (shizukuPermBtn != null) {
+            shizukuPermBtn.setEnabled(canAsk);
+            styleBtn(shizukuPermBtn, canAsk ? BTN_GOLD : BTN_DISABLED);
+        }
+        if (shizukuTestBtn != null) {
+            shizukuTestBtn.setEnabled(granted);
+            styleBtn(shizukuTestBtn, granted ? BTN_GOLD_OUTLINE : BTN_DISABLED);
+        }
+        if (cacheBtn != null) {
+            styleBtn(cacheBtn, granted ? BTN_GOLD_OUTLINE : BTN_DISABLED);
+            cacheBtn.setText(granted ? "Bersihkan Cache Sistem" : "Bersihkan Cache (Butuh Shizuku)");
+        }
         if (ramTrimBtn != null) {
             styleBtn(ramTrimBtn, granted ? BTN_GOLD_OUTLINE : BTN_DISABLED);
             ramTrimBtn.setText(granted ? "Hapus Cache (Shizuku)" : "Hapus Cache (Butuh Shizuku)");
         }
-        refreshPermissionAndMotionUi();
         refreshHomeStateUi();
-        refreshIpadViewUi();
-        refreshSystemBoostUi();
-        refreshThermalOverrideUi();
-        if (activePanel == PANEL_SETTINGS || bloatScanLoaded) {
-            refreshBloatFreezeUi();
+        if (panelBuilt[PANEL_SETTINGS]) {
+            refreshPermissionAndMotionUi();
+            refreshSystemBoostUi();
+            refreshThermalOverrideUi();
+            if (activePanel == PANEL_SETTINGS || bloatScanLoaded) {
+                refreshBloatFreezeUi();
+            }
+        }
+        if (panelBuilt[PANEL_BOOST] || panelBuilt[PANEL_SETTINGS]) {
+            refreshAutoFreezeUi();
+        }
+        if (panelBuilt[PANEL_TOOLS]) {
+            refreshIpadViewUi();
         }
     }
 
@@ -7181,24 +6440,11 @@ public class MainActivity extends Activity {
         final int buildGen = ++launcherBuildGen;
         launcherLoaded = true;
         final List<Games.Game> allGames = GameStats.CustomGames.allLauncherGames(prefs);
-        launcherBuiltWithSizeVersion = launcherSizeCacheVersion;
-        if (launcherSortMode == 1) {
-            Collections.sort(allGames, new Comparator<Games.Game>() {
-                @Override public int compare(Games.Game a, Games.Game b) {
-                    long sa = launcherSizeBytesByPkg.containsKey(a.pkg) ? launcherSizeBytesByPkg.get(a.pkg) : -1L;
-                    long sb = launcherSizeBytesByPkg.containsKey(b.pkg) ? launcherSizeBytesByPkg.get(b.pkg) : -1L;
-                    int c = Long.compare(sb, sa);
-                    if (c != 0) return c;
-                    return a.name.compareToIgnoreCase(b.name);
-                }
-            });
-        } else {
-            Collections.sort(allGames, new Comparator<Games.Game>() {
-                @Override public int compare(Games.Game a, Games.Game b) {
-                    return a.name.compareToIgnoreCase(b.name);
-                }
-            });
-        }
+        Collections.sort(allGames, new Comparator<Games.Game>() {
+            @Override public int compare(Games.Game a, Games.Game b) {
+                return a.name.compareToIgnoreCase(b.name);
+            }
+        });
         new Thread(new Runnable() {
             @Override public void run() {
                 final Map<String, SysStats.GamePkgInfo> infoByPkg = new HashMap<String, SysStats.GamePkgInfo>();
@@ -7221,8 +6467,6 @@ public class MainActivity extends Activity {
         if (launcherBox == null) return;
         launcherBox.removeAllViews();
         final Map<String, TextView> ramViewsByPkg = new HashMap<String, TextView>();
-        final Map<String, TextView> sizeViewsByPkg = new HashMap<String, TextView>();
-        final Map<String, TextView> dataViewsByPkg = new HashMap<String, TextView>();
         final Set<String> installedPkgs = new HashSet<String>();
         for (int i = 0; i < allGames.size(); i++) {
             final Games.Game g = allGames.get(i);
@@ -7245,12 +6489,10 @@ public class MainActivity extends Activity {
             rlp.setMargins(0, 0, 0, dp(ThemeSpec.SPACE_ITEM_DP));
             row.setLayoutParams(rlp);
 
-            // Ketuk baris game langsung menjalankan urutan Main + Boost
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { playAndBoostGame(g); }
             });
 
-            // v2.14.0 (No. 118): label dukungan 120fps di samping nama (Flash = 60 FPS, game lain tanpa label).
             String fpsLabel = Games.fpsSupportLabel(g.pkg);
             String titleText = g.name + (g.isCustom() ? " (Kustom)" : "")
                 + (fpsLabel.isEmpty() ? "" : " · " + fpsLabel)
@@ -7271,14 +6513,6 @@ public class MainActivity extends Activity {
                 C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
             if (Build.VERSION.SDK_INT >= 21) ramView.setFontFeatureSettings("tnum");
             if (inst) ramViewsByPkg.put(g.pkg, ramView);
-
-            // v2.14.0 (No. 115 ukuran game, No. 105 pemakaian data): diisi thread latar bersama RAM.
-            TextView sizeView = addText(row, "Ukuran: —", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            if (Build.VERSION.SDK_INT >= 21) sizeView.setFontFeatureSettings("tnum");
-            if (inst) sizeViewsByPkg.put(g.pkg, sizeView);
-            TextView dataView = addText(row, "Data: —", C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
-            if (Build.VERSION.SDK_INT >= 21) dataView.setFontFeatureSettings("tnum");
-            if (inst) dataViewsByPkg.put(g.pkg, dataView);
 
             final TextView profLine = addText(row,
                 "Profil: " + prof.label + " (" + prof.peakHz + "Hz)"
@@ -7367,20 +6601,10 @@ public class MainActivity extends Activity {
             launcherBox.addView(row);
         }
 
-        // Baca RAM PSS + ukuran + data game saat launcher direfresh saja (bukan polling tiap detik).
         if (!installedPkgs.isEmpty()) {
             new Thread(new Runnable() {
                 @Override public void run() {
                     final Map<String, Integer> pssMap = SysStats.queryGamesRamPssKb(MainActivity.this, installedPkgs);
-                    final Map<String, Long> sizeMap = new HashMap<String, Long>();
-                    final Map<String, Boolean> sizeTotalMap = new HashMap<String, Boolean>();
-                    final Map<String, Long> dataMap = new HashMap<String, Long>();
-                    for (String pkg : installedPkgs) {
-                        SysStats.GameSize.Result sz = SysStats.GameSize.queryGameSize(MainActivity.this, pkg);
-                        sizeMap.put(pkg, sz.bytes);
-                        sizeTotalMap.put(pkg, sz.isTotal);
-                        dataMap.put(pkg, SysStats.GameDataUsage.readGameDataBytes(MainActivity.this, pkg));
-                    }
                     uiHandler.post(new Runnable() {
                         @Override public void run() {
                             if (buildGen != launcherBuildGen || isFinishing() || isDestroyed()) return;
@@ -7388,35 +6612,6 @@ public class MainActivity extends Activity {
                                 Integer kb = pssMap.get(e.getKey());
                                 String fmt = GameStats.formatGameRamPss(kb != null ? kb : 0);
                                 e.getValue().setText("RAM: " + fmt);
-                            }
-                            boolean sizesChanged = false;
-                            for (Map.Entry<String, TextView> e : sizeViewsByPkg.entrySet()) {
-                                Long bytes = sizeMap.get(e.getKey());
-                                Boolean isTotal = sizeTotalMap.get(e.getKey());
-                                long b = bytes != null ? bytes : -1L;
-                                boolean tot = isTotal != null && isTotal;
-                                e.getValue().setText("Ukuran: " + SysStats.GameSize.formatSizeLine(b, tot));
-                                Long prev = launcherSizeBytesByPkg.get(e.getKey());
-                                Boolean prevTot = launcherSizeTotalByPkg.get(e.getKey());
-                                if (prev == null || prev.longValue() != b
-                                    || prevTot == null || prevTot.booleanValue() != tot) {
-                                    launcherSizeBytesByPkg.put(e.getKey(), b);
-                                    launcherSizeTotalByPkg.put(e.getKey(), tot);
-                                    sizesChanged = true;
-                                }
-                            }
-                            for (Map.Entry<String, TextView> e : dataViewsByPkg.entrySet()) {
-                                Long bytes = dataMap.get(e.getKey());
-                                long b = bytes != null ? bytes : -1L;
-                                launcherDataBytesByPkg.put(e.getKey(), b);
-                                e.getValue().setText("Data: " + SysStats.GameDataUsage.formatDataBytes(b)
-                                    + " (" + SysStats.GameDataUsage.HONEST_LABEL + ")");
-                            }
-                            if (sizesChanged) launcherSizeCacheVersion++;
-                            refreshStaleGamesUi();
-                            if (launcherSortMode == 1
-                                && launcherSizeCacheVersion != launcherBuiltWithSizeVersion) {
-                                rebuildGameLauncher();
                             }
                         }
                     });
@@ -7426,8 +6621,13 @@ public class MainActivity extends Activity {
     }
 
     private void runJunkCleanBeforePlay(final Runnable onDone) {
+        if (!GameStats.JunkClean.isEnabled(prefs)) {
+            log("[INFO] Bersihkan Sampah Sebelum Main: nonaktif, trim-caches dilewati.");
+            onDone.run();
+            return;
+        }
         if (!ShizukuHelper.isGranted()) {
-            log("[INFO] Bersihkan Sampah Sebelum Main: Shizuku tidak aktif — trim-caches dilewati, lanjut buka game.");
+            log("[INFO] Bersihkan Sampah Sebelum Main: Shizuku tidak aktif, trim-caches dilewati (lanjut kill app latar & buka game).");
             onDone.run();
             return;
         }
@@ -7439,12 +6639,31 @@ public class MainActivity extends Activity {
                 final long delta = (freeBefore >= 0 && freeAfter >= 0) ? (freeAfter - freeBefore) : 0;
                 uiHandler.post(new Runnable() {
                     @Override public void run() {
+                        if (activityDestroyed) return;
                         if (r.ok) {
-                            log("[OK] Bersihkan sampah sebelum main: storage bebas " + freeBefore + " MB -> " +
+                            log("[OK] Pembersihan otomatis (trim-caches): storage bebas " + freeBefore + " MB -> " +
                                 freeAfter + " MB (" + (delta >= 0 ? "+" : "") + delta + " MB).");
                         } else {
-                            log("[GAGAL] Bersihkan sampah sebelum main: " + r.summary() + " — lanjut buka game.");
+                            log("[GAGAL] Pembersihan otomatis (trim-caches): " + r.summary() + " — lanjut langkah berikutnya.");
                         }
+                        onDone.run();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void runAutoFreezeBeforePlay(final String targetGamePkg, final Runnable onDone) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final List<String> lines = Automation.BloatwareFreeze.autoFreezeBeforePlaySync(
+                    MainActivity.this, targetGamePkg);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        if (activityDestroyed) return;
+                        for (String l : lines) log(l);
+                        refreshAutoFreezeUi();
+                        if (activePanel == PANEL_SETTINGS) refreshBloatFreezeUi();
                         onDone.run();
                     }
                 });
@@ -7540,79 +6759,81 @@ public class MainActivity extends Activity {
             return;
         }
         checkLowBatteryReminderOnPlay();
-        if (prefs.getBoolean(GameStats.JunkClean.PREF_ENABLED, false)) {
-            runJunkCleanBeforePlay(new Runnable() {
-                @Override public void run() { startBoostFlow(g, launchIntent); }
-            });
-            return;
-        }
         startBoostFlow(g, launchIntent);
     }
 
     private void runBoostChain(final Games.Game g, final Intent launchIntent) {
         final Games.Profile prof = resolveProfileForGame(g);
+        final boolean willTrimBeforeBoost = GameStats.JunkClean.isEnabled(prefs) && ShizukuHelper.isGranted();
         log("=== Main + Boost: " + g.name + " (Profil: " + prof.label + ") ===");
-        log("Langkah 1/5: Menerapkan profil " + prof.label + "...");
+        log("Langkah 1/6: Menerapkan profil " + prof.label + "...");
         applyProfile(prof, g.pkg, false, new Runnable() {
             @Override public void run() {
-                log("Langkah 2/5: Menjalankan BOOST (kill app latar + trim-caches Shizuku bila ada)...");
-                runBoost(g.pkg, new Runnable() {
+                log("Langkah 2/6: Pembersihan otomatis (trim-caches Shizuku bila ada + BOOST kill app latar)...");
+                runJunkCleanBeforePlay(new Runnable() {
                     @Override public void run() {
-                        enableGameModeForBoost(prof, new Runnable() {
+                        runBoost(g.pkg, willTrimBeforeBoost, new Runnable() {
                             @Override public void run() {
-                                // Simpan status game aktif sebelum overlay menyala agar judul panel langsung tampil
-                                prefs.edit()
-                                    .putString(OverlayService.PanelSpec.PREF_LAST_GAME, g.name)
-                                    .putString(OverlayService.PanelSpec.PREF_LAST_PKG, g.pkg)
-                                    .putString(OverlayService.PanelSpec.PREF_LAST_PROFILE, prof.label)
-                                    .putString(OverlayService.PanelSpec.PREF_ACTIVE_GAME, g.name)
-                                    .apply();
+                                log("Langkah 3/6: Pembekuan otomatis aplikasi bawaan pilihan (Shizuku pm suspend)...");
+                                runAutoFreezeBeforePlay(g.pkg, new Runnable() {
+                                    @Override public void run() {
+                                        enableGameModeForBoost(prof, new Runnable() {
+                                            @Override public void run() {
+                                                prefs.edit()
+                                                    .putString(OverlayService.PanelSpec.PREF_LAST_GAME, g.name)
+                                                    .putString(OverlayService.PanelSpec.PREF_LAST_PKG, g.pkg)
+                                                    .putString(OverlayService.PanelSpec.PREF_LAST_PROFILE, prof.label)
+                                                    .putString(OverlayService.PanelSpec.PREF_ACTIVE_GAME, g.name)
+                                                    .apply();
 
-                                // Langkah 4/5: Nyalakan tab tepi panel asisten in-game
-                                if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this)) {
-                                    try {
-                                        Intent svc = new Intent(MainActivity.this, OverlayService.class);
-                                        svc.setAction(OverlayService.ACTION_ASSISTANT_ON);
-                                        svc.putExtra(OverlayService.EXTRA_REASSERT_AFTER_LAUNCH, true);
-                                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
-                                        else startService(svc);
-                                        log("[OK] Langkah 4/5: Tab tepi Asisten Game dinyalakan (ketuk/geser tab 'GB' di tepi kanan saat main).");
-                                    } catch (Exception e) {
-                                        log("[GAGAL] Langkah 4/5: Asisten Game gagal dinyalakan: " + e.getMessage());
-                                    }
-                                } else {
-                                    log("[GAGAL] Langkah 4/5: Asisten Game butuh izin 'Tampilkan di atas aplikasi lain' (aktifkan di bagian 5).");
-                                }
+                                                if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this)) {
+                                                    try {
+                                                        Intent svc = new Intent(MainActivity.this, OverlayService.class);
+                                                        svc.setAction(OverlayService.ACTION_ASSISTANT_ON);
+                                                        svc.putExtra(OverlayService.EXTRA_REASSERT_AFTER_LAUNCH, true);
+                                                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+                                                        else startService(svc);
+                                                        log("[OK] Langkah 5/6: Tab tepi Asisten Game dinyalakan (ketuk/geser tab 'GB' di tepi kanan saat main).");
+                                                    } catch (Exception e) {
+                                                        log("[GAGAL] Langkah 5/6: Asisten Game gagal dinyalakan: " + e.getMessage());
+                                                    }
+                                                } else {
+                                                    log("[GAGAL] Langkah 5/6: Asisten Game butuh izin 'Tampilkan di atas aplikasi lain' (aktifkan di bagian 5).");
+                                                }
 
-                                // Langkah 5/5: Terapkan volume media per game (bila diatur) lalu buka game
-                                String volMsg = OverlayService.applyMediaVolumeForGameSync(MainActivity.this, g.pkg, g.name);
-                                if (volMsg != null && !volMsg.isEmpty()) log(volMsg);
-                                refreshLastPlayedUi();
-                                refreshOverlayUi();
-                                String activeMsg = OverlayService.PanelSpec.formatActiveStatus(g.name);
-                                try {
-                                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                    startActivity(launchIntent);
-                                    long nowMs = System.currentTimeMillis();
-                                    prefs.edit()
-                                        .putLong(GameStats.PREF_SESSION_START_MS, nowMs)
-                                        .putString(GameStats.PREF_SESSION_PKG, g.pkg)
-                                        .putString(GameStats.PREF_SESSION_PROFILE, prof.label)
-                                        .putLong(GameStats.lastPlayedKey(g.pkg), nowMs)
-                                        .apply();
-                                    if (GameStats.DpiPerGame.loadDpi(prefs, g.pkg) > 0
-                                            || Automation.SystemBoost.isActive(MainActivity.this)) {
-                                        Intent watch = new Intent(MainActivity.this, OverlayService.class);
-                                        watch.setAction(OverlayService.ACTION_IPAD_WATCH_START);
-                                        watch.putExtra(OverlayService.EXTRA_GAME_PKG, g.pkg);
-                                        try { startService(watch); } catch (Exception ignored) {}
+                                                String volMsg = OverlayService.applyMediaVolumeForGameSync(MainActivity.this, g.pkg, g.name);
+                                                if (volMsg != null && !volMsg.isEmpty()) log(volMsg);
+                                                refreshLastPlayedUi();
+                                                refreshOverlayUi();
+                                                String activeMsg = OverlayService.PanelSpec.formatActiveStatus(g.name);
+                                                try {
+                                                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                                    startActivity(launchIntent);
+                                                    long nowMs = System.currentTimeMillis();
+                                                    prefs.edit()
+                                                        .putLong(GameStats.PREF_SESSION_START_MS, nowMs)
+                                                        .putString(GameStats.PREF_SESSION_PKG, g.pkg)
+                                                        .putString(GameStats.PREF_SESSION_PROFILE, prof.label)
+                                                        .putLong(GameStats.lastPlayedKey(g.pkg), nowMs)
+                                                        .apply();
+                                                    if (GameStats.DpiPerGame.loadDpi(prefs, g.pkg) > 0
+                                                            || Automation.SystemBoost.isActive(MainActivity.this)
+                                                            || Automation.BloatwareFreeze.hasAutoFrozenSession(MainActivity.this)) {
+                                                        Intent watch = new Intent(MainActivity.this, OverlayService.class);
+                                                        watch.setAction(OverlayService.ACTION_IPAD_WATCH_START);
+                                                        watch.putExtra(OverlayService.EXTRA_GAME_PKG, g.pkg);
+                                                        try { startService(watch); } catch (Exception ignored) {}
+                                                    }
+                                                    log("[OK] Langkah 6/6: Membuka " + g.name + " (" + g.pkg + "). " + activeMsg + ".");
+                                                    toast(activeMsg);
+                                                } catch (Exception e) {
+                                                    log("[GAGAL] Langkah 6/6: Gagal membuka " + g.name + ": " + e.getMessage());
+                                                    toast("Gagal membuka " + g.name);
+                                                }
+                                            }
+                                        });
                                     }
-                                    log("[OK] Langkah 5/5: Membuka " + g.name + " (" + g.pkg + "). " + activeMsg + ".");
-                                    toast(activeMsg);
-                                } catch (Exception e) {
-                                    log("[GAGAL] Langkah 5/5: Gagal membuka " + g.name + ": " + e.getMessage());
-                                    toast("Gagal membuka " + g.name);
-                                }
+                                });
                             }
                         });
                     }
@@ -8061,57 +7282,6 @@ public class MainActivity extends Activity {
         headerRow.addView(guideCountView);
         parent.addView(headerRow);
 
-        LinearLayout searchRow = new LinearLayout(this);
-        searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        srLp.setMargins(0, 0, 0, dp(ThemeSpec.SPACE_GROUP_DP));
-        searchRow.setLayoutParams(srLp);
-
-        guideSearchInput = new EditText(this);
-        guideSearchInput.setHint(Strings.t(FeatureGuide.SEARCH_HINT));
-        guideSearchInput.setTextSize(ThemeSpec.TEXT_BODY_SP);
-        guideSearchInput.setTextColor(C_TEXT);
-        guideSearchInput.setHintTextColor(C_MUTED);
-        guideSearchInput.setSingleLine(true);
-        guideSearchInput.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        guideSearchInput.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        guideSearchInput.setPadding(dp(ThemeSpec.SPACE_CARD_PAD_DP), dp(8), dp(ThemeSpec.SPACE_CARD_PAD_DP), dp(8));
-        GradientDrawable searchBg = new GradientDrawable();
-        searchBg.setColor(ThemeSpec.SUB_ROW);
-        searchBg.setCornerRadius(dp(ThemeSpec.CORNER_BTN_DP));
-        searchBg.setStroke(Math.max(1, dp(1)), ThemeSpec.HAIRLINE);
-        guideSearchInput.setBackground(searchBg);
-        guideSearchInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        guideSearchInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) { rebuildGuideList(); }
-        });
-        searchRow.addView(guideSearchInput);
-
-        guideClearSearchBtn = new Button(this);
-        guideClearSearchBtn.setText(Strings.t("Hapus"));
-        guideClearSearchBtn.setAllCaps(false);
-        guideClearSearchBtn.setTextSize(ThemeSpec.TEXT_SMALL_SP);
-        guideClearSearchBtn.setMinHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        guideClearSearchBtn.setMinimumHeight(dp(ThemeSpec.TOUCH_TARGET_MIN_DP));
-        guideClearSearchBtn.setPadding(dp(12), dp(8), dp(12), dp(8));
-        styleBtn(guideClearSearchBtn, BTN_CHARCOAL);
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cLp.setMargins(dp(ThemeSpec.SPACE_ITEM_DP), 0, 0, 0);
-        guideClearSearchBtn.setLayoutParams(cLp);
-        guideClearSearchBtn.setVisibility(View.GONE);
-        guideClearSearchBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                if (guideSearchInput != null) guideSearchInput.setText("");
-            }
-        });
-        searchRow.addView(guideClearSearchBtn);
-        parent.addView(searchRow);
-
         guidePermCard = card(parent, FeatureGuide.PERM_SECTION_TITLE);
         LinearLayout.LayoutParams permLp = (LinearLayout.LayoutParams) guidePermCard.getLayoutParams();
         if (permLp != null) {
@@ -8119,7 +7289,7 @@ public class MainActivity extends Activity {
             guidePermCard.setLayoutParams(permLp);
         }
         addText(guidePermCard,
-            "Ketuk baris izin di bawah untuk melihat langkah pengaktifan. Di Android 13-16, aktifkan setelan terbatas lebih dulu untuk Akses Penggunaan dan Akses Notifikasi.",
+            "Ketuk baris izin di bawah untuk melihat langkah pengaktifan. Di Android 13-16, aktifkan setelan terbatas lebih dulu untuk Akses Penggunaan.",
             C_MUTED, ThemeSpec.TEXT_SMALL_SP, false);
         for (int i = 0; i < FeatureGuide.PERMISSION_GUIDES.size(); i++) {
             addGuidePermissionRow(guidePermCard, FeatureGuide.PERMISSION_GUIDES.get(i));
@@ -8349,51 +7519,16 @@ public class MainActivity extends Activity {
 
     private void rebuildGuideList() {
         if (guideListHost == null) return;
-        Editable ed = guideSearchInput != null ? guideSearchInput.getText() : null;
-        String raw = ed != null ? ed.toString().trim() : "";
-        boolean hasQuery = !raw.isEmpty();
-
-        if (guideClearSearchBtn != null) {
-            guideClearSearchBtn.setVisibility(hasQuery ? View.VISIBLE : View.GONE);
-        }
         if (guidePermCard != null) {
-            guidePermCard.setVisibility(hasQuery ? View.GONE : View.VISIBLE);
+            guidePermCard.setVisibility(View.VISIBLE);
         }
-
-        List<FeatureGuide.Entry> matched;
-        if (!hasQuery) {
-            matched = FeatureGuide.ALL;
-        } else if (!Strings.isEnglish()) {
-            matched = FeatureGuide.filterByQuery(raw);
-        } else {
-            String needle = raw.toLowerCase(Locale.US);
-            matched = new ArrayList<FeatureGuide.Entry>();
-            for (int i = 0; i < FeatureGuide.ALL.size(); i++) {
-                FeatureGuide.Entry item = FeatureGuide.ALL.get(i);
-                if (item.title.toLowerCase(Locale.US).contains(needle)
-                        || Strings.t(item.title).toLowerCase(Locale.US).contains(needle)) {
-                    matched.add(item);
-                }
-            }
-        }
-
+        List<FeatureGuide.Entry> matched = FeatureGuide.ALL;
         if (guideCountView != null) {
             int total = FeatureGuide.ALL.size();
             String unit = Strings.isEnglish() ? "features" : "fitur";
-            guideCountView.setText(hasQuery
-                ? (matched.size() + " / " + total + " " + unit)
-                : (total + " " + unit));
+            guideCountView.setText(total + " " + unit);
         }
-
         guideListHost.removeAllViews();
-        if (matched.isEmpty()) {
-            LinearLayout emptyBox = makeAngularBox(false, false);
-            addText(emptyBox, Strings.t(FeatureGuide.SEARCH_EMPTY), C_MUTED, ThemeSpec.TEXT_BODY_SP, false);
-            guideListHost.addView(emptyBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            return;
-        }
-
         for (int gIdx = 0; gIdx < FeatureGuide.GROUPS.size(); gIdx++) {
             FeatureGuide.Group grp = FeatureGuide.GROUPS.get(gIdx);
             List<FeatureGuide.Entry> items = FeatureGuide.entriesInGroup(grp.id, matched);

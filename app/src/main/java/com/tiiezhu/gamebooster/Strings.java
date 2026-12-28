@@ -58,6 +58,7 @@ public final class Strings {
         m.put("10. FPS Unlock (12 Game)", "10. FPS Unlock (12 Games)");
         m.put("Atur App Tutup & Lindungi", "Manage Close & Protect Apps");
         m.put("Bersihkan Sampah Sebelum Main", "Clean Junk Before Playing");
+        m.put("Bekukan Aplikasi Saat Mulai Main", "Auto-Freeze Apps Before Playing");
         m.put("Boost sekarang", "Boost Now");
         m.put("Pilih App Berat untuk Dihentikan", "Pick Heavy Apps to Stop");
         m.put("Bersihkan Cache Sistem", "Clean System Cache");
@@ -79,26 +80,15 @@ public final class Strings {
         // Tools panel cards and buttons
         m.put("5. Asisten Game", "5. Game Assistant");
         m.put("6. Crosshair Overlay", "6. Crosshair Overlay");
-        m.put("7. Voice Changer (Offline)", "7. Voice Changer (Offline)");
         m.put("Tampilkan Crosshair", "Show Crosshair");
         m.put("Atur Posisi (Geser)", "Adjust Position (Drag)");
-        m.put("Rekam Suara", "Record Voice");
-        m.put("Putar Hasil", "Play Result");
-        m.put("Simpan WAV", "Save WAV");
         m.put("Mode iPad View", "iPad View Mode");
         m.put("Pulihkan Layar", "Restore Display");
-        m.put("Grafik Ping Selama Main", "In-Game Ping Graph");
         m.put("Tes Ping ke Server Game", "Game Server Ping Test");
         m.put("Mulai Tes Ping", "Start Ping Test");
         m.put("Menguji ping...", "Testing ping...");
-        m.put("Tes Kecepatan Internet", "Internet Speed Test");
-        m.put("Mulai Tes Unduh", "Start Download Test");
-        m.put("Mengukur unduh...", "Measuring download...");
         m.put("Statistik Game", "Game Statistics");
-        m.put("Bagikan Statistik Sesi (Gambar)", "Share Session Stats (Image)");
         m.put("Hapus Semua Statistik", "Clear All Statistics");
-        m.put("Mode Turnamen", "Tournament Mode");
-        m.put("Mulai Mode Turnamen", "Start Tournament Mode");
         m.put("DPI per Game", "DPI per Game");
         m.put("Volume Media per Game", "Media Volume per Game");
         m.put("Hapus", "Remove");
@@ -171,8 +161,6 @@ public final class Strings {
         m.put("Panduan Fitur", "Feature Guide");
         m.put("Buka Panduan Fitur", "Open Feature Guide");
         m.put("Kembali", "Back");
-        m.put("Cari fitur...", "Search features...");
-        m.put("Tidak ada fitur yang cocok dengan kata kunci tersebut.", "No features match your search.");
         m.put("Cara Mengaktifkan Izin", "How to Enable Permissions");
         m.put("Izinkan Setelan Terbatas (Android 13-16)", "Allow Restricted Settings (Android 13-16)");
         m.put("Overlay (Tampilkan di atas aplikasi lain)", "Overlay (Display over other apps)");
@@ -193,7 +181,6 @@ public final class Strings {
         m.put("Pengingat Isi Daya", "Charging Reminder");
         m.put("Panel Asisten In-Game (tab GB)", "In-Game Assistant Panel (GB tab)");
         m.put("Crosshair Overlay", "Crosshair Overlay");
-        m.put("Voice Changer Offline", "Offline Voice Changer");
         m.put("Sound Radar Langkah Kaki", "Footstep Sound Radar");
         m.put("Tangkap Layar (Panel)", "Screenshot (Panel)");
         m.put("Rekam Gameplay (Panel)", "Record Gameplay (Panel)");
@@ -214,10 +201,6 @@ public final class Strings {
         m.put("Aplikasi LingXuan (Ukuran APK & RAM)", "LingXuan App (APK Size & RAM)");
         m.put("Bagikan Profil Kustom", "Share Custom Profiles");
         m.put("Impor Profil Kustom", "Import Custom Profiles");
-        m.put("Game Lama Tidak Dimainkan", "Games Not Played in a While");
-        m.put("Pencapaian Pribadi", "Personal Achievements");
-        m.put("Ukuran Game di Launcher", "Game Size in Launcher");
-        m.put("Pemakaian Data per Game", "Data Usage per Game");
         m.put("Label Dukungan 120fps per Game", "120fps Support Label per Game");
         m.put("Warna FPS di Panel", "FPS Color in Panel");
         m.put("Status Koneksi di Panel", "Connection Status in Panel");

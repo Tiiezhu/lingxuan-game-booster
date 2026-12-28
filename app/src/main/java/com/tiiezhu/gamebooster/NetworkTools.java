@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 
 /**
  * Pure-Java specs, formatters, and network helpers:
- * Game Server Ping, Download Speed Test, LingXuan Update Check, and Top Foreground Usage Apps.
+ * Game Server Ping, LingXuan Update Check, and Top Foreground Usage Apps.
  */
 public final class NetworkTools {
 
@@ -70,54 +70,18 @@ public final class NetworkTools {
         }
     }
 
-    // 64. Tes kecepatan internet (Unduh saja)
+    // Pengingat update LingXuan
 
-    public static final class SpeedTest {
-        public static final String TITLE = "Tes Kecepatan Internet";
-        public static final String BTN_START = "Mulai Tes Unduh";
-        public static final String DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=5000000";
-        public static final int TIMEOUT_MS = 15_000;
-        public static final int MAX_BYTES = 5 * 1024 * 1024;
-        public static final String HONEST_NOTE =
-            "Hanya mengukur kecepatan unduh dari endpoint publik Cloudflare (maks 5 MB, timeout 15 dtk). "
-            + "Kecepatan unggah tidak diukur.";
+    public static final class UpdateCheck {
+        public static final String TITLE = "Pembaruan LingXuan";
+        public static final String BTN_CHECK = "Periksa Update";
+        public static final String INSTALLED_VERSION = "2.24.0";
+        public static final int INSTALLED_VERSION_CODE = 39;
+        public static final String STATUS_UNAVAILABLE = "belum dapat memeriksa";
+        public static final int TIMEOUT_MS = 6000;
 
-        public static final class Result {
-            public final boolean ok;
-            public final double downloadMbps;
-            public final long bytesRead;
-            public final long elapsedMs;
-            public final long testedAtMs;
-            public final String error;
-
-            public Result(boolean ok, double downloadMbps, long bytesRead, long elapsedMs,
-                          long testedAtMs, String error) {
-                this.ok = ok;
-                this.downloadMbps = downloadMbps;
-                this.bytesRead = bytesRead;
-                this.elapsedMs = elapsedMs;
-                this.testedAtMs = testedAtMs;
-                this.error = error;
-            }
-        }
-
-        public static double computeMbps(long bytesRead, long elapsedMs) {
-            if (bytesRead <= 0L || elapsedMs <= 0L) return -1.0;
-            return (bytesRead * 8.0) / (elapsedMs * 1000.0);
-        }
-
-        public static String formatResult(Result r) {
-            if (r == null || !r.ok || r.downloadMbps < 0.0) {
-                String reason = (r != null && r.error != null && !r.error.isEmpty())
-                    ? r.error : "tidak ada koneksi atau timeout";
-                return "Gagal mengukur unduh (" + reason + ")";
-            }
-            String ts = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(r.testedAtMs));
-            double mb = r.bytesRead / (1024.0 * 1024.0);
-            double sec = r.elapsedMs / 1000.0;
-            return String.format(Locale.US, "Unduh: %.1f Mbps (%.1f MB dalam %.1f dtk) · %s",
-                r.downloadMbps, mb, sec, ts);
-        }
+        // Empty default reports "belum dapat memeriksa" honestly without fabricating updates.
+        public static final String VERSION_CHECK_URL = "";
 
         public static boolean isSafeHttpsUrl(String urlStr) {
             if (urlStr == null) return false;
@@ -131,70 +95,6 @@ public final class NetworkTools {
                 return false;
             }
         }
-
-        public static Result runDownloadTest(String urlStr, int timeoutMs) {
-            long now = System.currentTimeMillis();
-            if (!isSafeHttpsUrl(urlStr)) {
-                return new Result(false, -1.0, 0L, 0L, now, "endpoint HTTPS tidak valid");
-            }
-            int effTimeout = timeoutMs > 0 ? timeoutMs : TIMEOUT_MS;
-            HttpURLConnection conn = null;
-            InputStream is = null;
-            try {
-                URL url = new URL(urlStr.trim());
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(false);
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(effTimeout);
-                conn.setReadTimeout(effTimeout);
-                conn.setUseCaches(false);
-                conn.setRequestProperty("User-Agent", "LingXuan/" + UpdateCheck.INSTALLED_VERSION);
-                int code = conn.getResponseCode();
-                if (code < 200 || code >= 300) {
-                    return new Result(false, -1.0, 0L, 0L, System.currentTimeMillis(), "HTTP " + code);
-                }
-                is = conn.getInputStream();
-                byte[] buf = new byte[16 * 1024];
-                long startNs = System.nanoTime();
-                long deadlineNs = startNs + (effTimeout * 1_000_000L);
-                long total = 0L;
-                int n;
-                while ((n = is.read(buf)) > 0) {
-                    total += n;
-                    if (total >= MAX_BYTES || System.nanoTime() > deadlineNs) break;
-                }
-                long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
-                if (total <= 0L) {
-                    return new Result(false, -1.0, 0L, elapsedMs, System.currentTimeMillis(), "data kosong");
-                }
-                double mbps = computeMbps(total, elapsedMs);
-                return new Result(true, mbps, total, elapsedMs, System.currentTimeMillis(), null);
-            } catch (Exception e) {
-                return new Result(false, -1.0, 0L, 0L, System.currentTimeMillis(), "tidak ada internet atau timeout");
-            } finally {
-                if (is != null) {
-                    try { is.close(); } catch (Exception ignored) {}
-                }
-                if (conn != null) {
-                    try { conn.disconnect(); } catch (Exception ignored) {}
-                }
-            }
-        }
-    }
-
-    // Pengingat update LingXuan
-
-    public static final class UpdateCheck {
-        public static final String TITLE = "Pembaruan LingXuan";
-        public static final String BTN_CHECK = "Periksa Update";
-        public static final String INSTALLED_VERSION = "2.23.0";
-        public static final int INSTALLED_VERSION_CODE = 38;
-        public static final String STATUS_UNAVAILABLE = "belum dapat memeriksa";
-        public static final int TIMEOUT_MS = 6000;
-
-        // Maintainer must publish a GitHub Releases API JSON or plain version file URL here.
-        // Empty default reports "belum dapat memeriksa" honestly without fabricating updates.
-        public static final String VERSION_CHECK_URL = "";
 
         private static final Pattern JSON_VER_PAT =
             Pattern.compile("\"(?:tag_name|version)\"\\s*:\\s*\"[vV]?([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)\"");
@@ -256,7 +156,7 @@ public final class NetworkTools {
         public static Result checkSync(String urlStr, String installedVersion, int timeoutMs) {
             String inst = (installedVersion != null && !installedVersion.trim().isEmpty())
                 ? installedVersion.trim() : INSTALLED_VERSION;
-            if (!SpeedTest.isSafeHttpsUrl(urlStr)) {
+            if (!isSafeHttpsUrl(urlStr)) {
                 return new Result(false, inst, null, false, STATUS_UNAVAILABLE);
             }
             int effTimeout = timeoutMs > 0 ? timeoutMs : TIMEOUT_MS;

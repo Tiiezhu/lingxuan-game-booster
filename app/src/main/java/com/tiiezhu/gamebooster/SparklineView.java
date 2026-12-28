@@ -1,21 +1,15 @@
 package com.tiiezhu.gamebooster;
 
-import android.animation.TimeInterpolator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
-import android.os.Build;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.PathInterpolator;
 
 /**
- * Grafik garis kecil (sparkline Canvas) dari riwayat 30 titik terakhir metrik nyata.
- * Murni Canvas tanpa library.
+ * Grafik garis kecil (sparkline Canvas) statis dari riwayat 30 titik terakhir metrik nyata.
  */
 public class SparklineView extends View {
 
@@ -66,9 +60,6 @@ public class SparklineView extends View {
     private final Path linePath = new Path();
     private final Path fillPath = new Path();
     private final float density;
-    private boolean motionDisabled = false;
-    private float drawProgress = 1f;
-    private ValueAnimator revealAnim;
 
     public SparklineView(Context context) {
         this(context, 100);
@@ -76,9 +67,10 @@ public class SparklineView extends View {
 
     public SparklineView(Context context, int maxValue) {
         super(context);
+        setClickable(false);
+        setFocusable(false);
         this.history = new History(maxValue);
         density = context.getResources().getDisplayMetrics().density;
-        motionDisabled = LingXuanBackgroundView.checkReducedMotion(context);
 
         gridPaint.setStyle(Paint.Style.STROKE);
         gridPaint.setStrokeWidth(Math.max(1f, 0.75f * density));
@@ -93,47 +85,8 @@ public class SparklineView extends View {
         applyThemePaints();
     }
 
-    private static TimeInterpolator easeOut() {
-        if (Build.VERSION.SDK_INT >= 21) {
-            return new PathInterpolator(ThemeSpec.EASE_X1, ThemeSpec.EASE_Y1, ThemeSpec.EASE_X2, ThemeSpec.EASE_Y2);
-        }
-        return new DecelerateInterpolator();
-    }
-
     public void setMotionDisabled(boolean disabled) {
-        this.motionDisabled = disabled;
-        if (disabled) {
-            if (revealAnim != null) { revealAnim.cancel(); revealAnim = null; }
-            drawProgress = 1f;
-            invalidate();
-        }
-    }
-
-    /** Animasi gambar garis singkat saat panel dibuka atau grafik muncul pertama kali. */
-    public void playRevealAnimation() {
-        if (motionDisabled || history.size() < 2) {
-            drawProgress = 1f;
-            invalidate();
-            return;
-        }
-        if (revealAnim != null) revealAnim.cancel();
-        drawProgress = 0.08f;
-        revealAnim = ValueAnimator.ofFloat(0.08f, 1f);
-        revealAnim.setDuration(ThemeSpec.MOTION_MEDIUM_MS);
-        revealAnim.setInterpolator(easeOut());
-        revealAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override public void onAnimationUpdate(ValueAnimator a) {
-                drawProgress = ((Float) a.getAnimatedValue()).floatValue();
-                invalidate();
-            }
-        });
-        revealAnim.start();
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        if (revealAnim != null) { revealAnim.cancel(); revealAnim = null; }
-        super.onDetachedFromWindow();
+        // Sparkline selalu dirender statis tanpa animasi terus-menerus.
     }
 
     private void applyThemePaints() {
@@ -164,13 +117,8 @@ public class SparklineView extends View {
 
     public void addSample(int value) {
         if (value < 0) return;
-        int prevSize = history.size();
         history.push(value);
-        if (prevSize == 1 && !motionDisabled) {
-            playRevealAnimation();
-        } else {
-            invalidate();
-        }
+        invalidate();
     }
 
     @Override
@@ -201,7 +149,6 @@ public class SparklineView extends View {
         float plotW = Math.max(1f, w - padX * 2f);
         float plotH = Math.max(1f, h - padY * 2f);
 
-        // Garis bantu horizontal tipis (0%, 50%, 100%)
         canvas.drawLine(padX, padY, w - padX, padY, gridPaint);
         canvas.drawLine(padX, padY + plotH * 0.5f, w - padX, padY + plotH * 0.5f, gridPaint);
         canvas.drawLine(padX, padY + plotH, w - padX, padY + plotH, gridPaint);
@@ -239,20 +186,8 @@ public class SparklineView extends View {
         fillPath.lineTo(lastX, padY + plotH);
         fillPath.close();
 
-        if (drawProgress < 0.999f) {
-            float clipRight = startX + (lastX - startX) * drawProgress + 4f * density;
-            canvas.save();
-            canvas.clipRect(0f, 0f, Math.max(startX, clipRight), h);
-            canvas.drawPath(fillPath, fillPaint);
-            canvas.drawPath(linePath, linePaint);
-            canvas.restore();
-            if (drawProgress > 0.85f) {
-                canvas.drawCircle(lastX, lastY, 2.6f * density, dotPaint);
-            }
-        } else {
-            canvas.drawPath(fillPath, fillPaint);
-            canvas.drawPath(linePath, linePaint);
-            canvas.drawCircle(lastX, lastY, 2.6f * density, dotPaint);
-        }
+        canvas.drawPath(fillPath, fillPaint);
+        canvas.drawPath(linePath, linePaint);
+        canvas.drawCircle(lastX, lastY, 2.6f * density, dotPaint);
     }
 }

@@ -2,8 +2,6 @@ package com.tiiezhu.gamebooster;
 
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
-import android.app.usage.StorageStats;
-import android.app.usage.StorageStatsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
@@ -13,7 +11,6 @@ import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.net.TrafficStats;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Debug;
@@ -21,7 +18,6 @@ import android.os.Environment;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.StatFs;
-import android.os.storage.StorageManager;
 import android.view.Display;
 import android.view.WindowManager;
 import java.io.BufferedReader;
@@ -207,6 +203,26 @@ public final class SysStats {
         }
     }
 
+    public static Set<String> resolveLauncherPackages(Context ctx) {
+        Set<String> launchers = new HashSet<String>();
+        if (ctx == null) return launchers;
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            if (pm == null) return launchers;
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            List<ResolveInfo> ris = pm.queryIntentActivities(home, 0);
+            if (ris != null) {
+                for (ResolveInfo ri : ris) {
+                    if (ri != null && ri.activityInfo != null && ri.activityInfo.packageName != null) {
+                        launchers.add(ri.activityInfo.packageName);
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return launchers;
+    }
+
     /**
      * Daftar app latar yang benar-benar sedang jalan + PSS nyata (maks maxCount, urut terbesar).
      * Sumber utama: ActivityManager.getRunningAppProcesses + getProcessMemoryInfo.
@@ -221,19 +237,7 @@ public final class SysStats {
         Set<String> protectedPkgs = Automation.AppPolicy.loadProtected(
             ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE));
 
-        Set<String> launchers = new HashSet<String>();
-        try {
-            Intent home = new Intent(Intent.ACTION_MAIN);
-            home.addCategory(Intent.CATEGORY_HOME);
-            List<ResolveInfo> ris = pm.queryIntentActivities(home, 0);
-            if (ris != null) {
-                for (ResolveInfo ri : ris) {
-                    if (ri.activityInfo != null && ri.activityInfo.packageName != null) {
-                        launchers.add(ri.activityInfo.packageName);
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
+        Set<String> launchers = resolveLauncherPackages(ctx);
 
         Map<String, Integer> pssByPkg = new HashMap<String, Integer>();
         String source = "ActivityManager.getRunningAppProcesses + getProcessMemoryInfo";
@@ -542,19 +546,7 @@ public final class SysStats {
                 fgByPkg.put(us.getPackageName(), (prev == null ? 0L : prev) + fg);
             }
 
-            Set<String> launchers = new HashSet<String>();
-            try {
-                Intent home = new Intent(Intent.ACTION_MAIN);
-                home.addCategory(Intent.CATEGORY_HOME);
-                List<ResolveInfo> ris = pm.queryIntentActivities(home, 0);
-                if (ris != null) {
-                    for (ResolveInfo ri : ris) {
-                        if (ri != null && ri.activityInfo != null && ri.activityInfo.packageName != null) {
-                            launchers.add(ri.activityInfo.packageName);
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
+            Set<String> launchers = resolveLauncherPackages(ctx);
 
             List<NetworkTools.HeavyUsage.UsageApp> raw = new ArrayList<NetworkTools.HeavyUsage.UsageApp>();
             for (Map.Entry<String, Long> e : fgByPkg.entrySet()) {
@@ -968,105 +960,6 @@ public final class SysStats {
                 if (br != null) {
                     try { br.close(); } catch (Exception ignored) {}
                 }
-            }
-        }
-    }
-
-    // Pemakaian data per game (No. 105): TrafficStats per UID.
-    // Counter reset tiap HP dinyalakan, jadi labelnya jujur "sejak HP dinyalakan",
-    // bukan total bulanan atau total selamanya.
-    public static final class GameDataUsage {
-        public static final String HONEST_LABEL = "Data sejak HP dinyalakan";
-        public static final String HONEST_NOTE =
-            "Counter data TrafficStats reset setiap HP dinyalakan, jadi angka ini "
-            + "bukan total bulanan atau total selamanya.";
-
-        public static String formatDataBytes(long bytes) {
-            if (bytes < 0L) return "—";
-            if (bytes < 1024L) return bytes + " B";
-            if (bytes < 1024L * 1024L) {
-                return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
-            }
-            if (bytes < 1024L * 1024L * 1024L) {
-                return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
-            }
-            return String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
-        }
-
-        /** Total rx+tx sejak boot untuk satu paket; -1 bila UID tidak terbaca atau tidak didukung. */
-        public static long readGameDataBytes(Context ctx, String pkg) {
-            if (ctx == null || pkg == null || pkg.isEmpty()) return -1L;
-            try {
-                PackageManager pm = ctx.getPackageManager();
-                if (pm == null) return -1L;
-                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                if (ai == null) return -1L;
-                int uid = ai.uid;
-                long rx = TrafficStats.getUidRxBytes(uid);
-                long tx = TrafficStats.getUidTxBytes(uid);
-                if (rx < 0L && tx < 0L) return -1L;
-                return Math.max(0L, rx) + Math.max(0L, tx);
-            } catch (Exception e) {
-                return -1L;
-            }
-        }
-    }
-
-    // Ukuran game di launcher (No. 115): total via StorageStatsManager bila izin
-    // Akses Penggunaan diberikan, fallback ke ukuran file APK saja.
-    public static final class GameSize {
-        public static final String LABEL_TOTAL = "Total";
-        public static final String LABEL_APK_ONLY = "APK saja";
-
-        public static final class Result {
-            public final long bytes;
-            public final boolean isTotal;
-            public Result(long bytes, boolean isTotal) {
-                this.bytes = bytes;
-                this.isTotal = isTotal;
-            }
-        }
-
-        public static String formatGameSizeBytes(long bytes) {
-            if (bytes < 0L) return "—";
-            return GameDataUsage.formatDataBytes(bytes);
-        }
-
-        public static String formatSizeLine(long bytes, boolean isTotal) {
-            if (bytes < 0L) return "—";
-            return formatGameSizeBytes(bytes) + " (" + (isTotal ? LABEL_TOTAL : LABEL_APK_ONLY) + ")";
-        }
-
-        /** Ukuran total (app + data + cache) atau fallback ukuran APK; -1 bila keduanya gagal. */
-        public static Result queryGameSize(Context ctx, String pkg) {
-            if (ctx == null || pkg == null || pkg.isEmpty()) return new Result(-1L, false);
-            if (Build.VERSION.SDK_INT >= 26 && hasUsageStatsPermission(ctx)) {
-                try {
-                    StorageManager sm = (StorageManager) ctx.getSystemService(Context.STORAGE_SERVICE);
-                    StorageStatsManager ssm = (StorageStatsManager) ctx.getSystemService(Context.STORAGE_STATS_SERVICE);
-                    if (sm != null && ssm != null) {
-                        StorageStats st = ssm.queryStatsForPackage(
-                            StorageManager.UUID_DEFAULT, pkg, Process.myUserHandle());
-                        if (st != null) {
-                            long total = st.getAppBytes() + st.getDataBytes() + st.getCacheBytes();
-                            if (total >= 0L) return new Result(total, true);
-                        }
-                    }
-                } catch (Exception ignored) {}
-            }
-            try {
-                PackageManager pm = ctx.getPackageManager();
-                if (pm == null) return new Result(-1L, false);
-                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                if (ai == null || ai.sourceDir == null || ai.sourceDir.isEmpty()) {
-                    return new Result(-1L, false);
-                }
-                File apk = new File(ai.sourceDir);
-                if (!apk.exists() || !apk.isFile()) return new Result(-1L, false);
-                long len = apk.length();
-                return len > 0L ? new Result(len, false) : new Result(-1L, false);
-            } catch (Exception e) {
-                return new Result(-1L, false);
             }
         }
     }

@@ -591,13 +591,20 @@ public final class Automation {
         }
     }
 
-    // ==================== 16. BEKUKAN APLIKASI BAWAAN (SHIZUKU, v2.16.0) ====================
+    // Bekukan aplikasi bawaan (Shizuku): manual + otomatis saat mulai main
 
     public static final class BloatwareFreeze {
         public static final String TITLE = "Bekukan Aplikasi Bawaan (Shizuku)";
+        public static final String AUTO_FREEZE_TITLE = "Bekukan Aplikasi Saat Mulai Main";
         public static final String PREF_FROZEN_PKGS = "frozen_bloat_pkgs";
+        public static final String PREF_AUTO_FREEZE_ENABLED = "auto_freeze_before_play";
+        public static final String PREF_AUTO_FREEZE_SELECTED = "auto_freeze_selected_pkgs";
+        public static final String PREF_AUTO_FROZEN_SESSION = "auto_frozen_session_pkgs";
+        public static final boolean DEFAULT_AUTO_FREEZE_ENABLED = true;
         public static final String HONEST_NOTE =
             "Hanya menampilkan aplikasi bawaan/promosi aman dari daftar kurasi yang benar-benar terpasang di HP ini. "
+            + "Aplikasi yang dipilih dapat dibekukan otomatis (pm suspend) saat Main + Boost dan dicairkan otomatis "
+            + "(pm unsuspend) saat Stop Booster atau Game Mode dimatikan. "
             + "Aplikasi yang dibekukan tidak bisa dibuka sampai dicairkan kembali. "
             + "Membutuhkan Shizuku (pm suspend / pm unsuspend). Tidak mencakup aplikasi sistem inti.";
 
@@ -741,6 +748,168 @@ public final class Automation {
             prefs.edit().putStringSet(PREF_FROZEN_PKGS, new HashSet<String>(frozen)).apply();
         }
 
+        public static boolean isAutoFreezeEnabled(SharedPreferences prefs) {
+            return prefs == null || prefs.getBoolean(PREF_AUTO_FREEZE_ENABLED, DEFAULT_AUTO_FREEZE_ENABLED);
+        }
+
+        public static Set<String> loadAutoFreezeSelected(SharedPreferences prefs) {
+            if (prefs == null) return new HashSet<String>();
+            Set<String> s = prefs.getStringSet(PREF_AUTO_FREEZE_SELECTED, null);
+            return s != null ? new HashSet<String>(s) : new HashSet<String>();
+        }
+
+        public static void saveAutoFreezeSelected(SharedPreferences prefs, Set<String> selected) {
+            if (prefs == null) return;
+            Set<String> clean = new HashSet<String>();
+            if (selected != null) {
+                for (String pkg : selected) {
+                    if (isSafeToFreeze(pkg)) clean.add(pkg);
+                }
+            }
+            prefs.edit().putStringSet(PREF_AUTO_FREEZE_SELECTED, clean).apply();
+        }
+
+        public static Set<String> loadAutoFrozenSession(SharedPreferences prefs) {
+            if (prefs == null) return new HashSet<String>();
+            Set<String> s = prefs.getStringSet(PREF_AUTO_FROZEN_SESSION, null);
+            return s != null ? new HashSet<String>(s) : new HashSet<String>();
+        }
+
+        private static void saveAutoFrozenSession(SharedPreferences prefs, Set<String> session) {
+            if (prefs == null) return;
+            prefs.edit().putStringSet(PREF_AUTO_FROZEN_SESSION, new HashSet<String>(session)).apply();
+        }
+
+        public static boolean hasAutoFrozenSession(Context ctx) {
+            if (ctx == null) return false;
+            SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
+            return !loadAutoFrozenSession(prefs).isEmpty();
+        }
+
+        /**
+         * Saring kandidat pembekuan otomatis murni Java (dapat diuji SelfCheck):
+         * hormati pilihan user + daftar beku tersimpan, dan tolak keras paket kritis,
+         * launcher, game target, daftar lindungi, Shizuku, app sendiri, dan nama paket tidak aman.
+         */
+        public static List<String> filterSafeAutoFreezeTargets(Set<String> selectedPkgs,
+                                                               Set<String> savedFrozenPkgs,
+                                                               String selfPkg,
+                                                               String targetGamePkg,
+                                                               Set<String> protectedPkgs,
+                                                               Set<String> launcherPkgs) {
+            Set<String> merged = new HashSet<String>();
+            if (selectedPkgs != null) merged.addAll(selectedPkgs);
+            if (savedFrozenPkgs != null) merged.addAll(savedFrozenPkgs);
+            List<String> out = new ArrayList<String>();
+            for (String pkg : merged) {
+                if (!isSafeToFreeze(pkg)) continue;
+                if (selfPkg != null && pkg.equals(selfPkg)) continue;
+                if (ShizukuHelper.MANAGER_PKG.equals(pkg)) continue;
+                if (targetGamePkg != null && !targetGamePkg.isEmpty() && pkg.equals(targetGamePkg)) continue;
+                if (AppPolicy.isProtected(pkg, protectedPkgs)) continue;
+                if (launcherPkgs != null && launcherPkgs.contains(pkg)) continue;
+                out.add(pkg);
+            }
+            Collections.sort(out);
+            return out;
+        }
+
+        private static final Object AUTO_FREEZE_LOCK = new Object();
+
+        /**
+         * Bekukan otomatis daftar aplikasi bawaan kurasi pilihan user via Shizuku sebelum game dibuka.
+         * Menjalankan di thread pemanggil (harus thread latar), timeout per perintah 4000ms.
+         */
+        public static List<String> autoFreezeBeforePlaySync(Context ctx, String targetGamePkg) {
+            List<String> lines = new ArrayList<String>();
+            if (ctx == null) return lines;
+            synchronized (AUTO_FREEZE_LOCK) {
+                SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
+                if (!isAutoFreezeEnabled(prefs)) {
+                    lines.add("[INFO] Pembekuan otomatis: nonaktif, dilewati.");
+                    return lines;
+                }
+                if (!ShizukuHelper.isGranted()) {
+                    lines.add("[INFO] Pembekuan otomatis: Shizuku tidak aktif, dilewati (game tetap dibuka).");
+                    return lines;
+                }
+                Set<String> selected = loadAutoFreezeSelected(prefs);
+                Set<String> savedFrozen = loadFrozen(prefs);
+                Set<String> protectedPkgs = AppPolicy.loadProtected(prefs);
+                Set<String> launchers = SysStats.resolveLauncherPackages(ctx);
+                List<String> targets = filterSafeAutoFreezeTargets(
+                    selected, savedFrozen, ctx.getPackageName(), targetGamePkg, protectedPkgs, launchers);
+                if (targets.isEmpty()) {
+                    lines.add("[INFO] Pembekuan otomatis: belum ada aplikasi bawaan kurasi yang dipilih di kartu Bekukan, dilewati.");
+                    return lines;
+                }
+                PackageManager pm = ctx.getPackageManager();
+                Set<String> frozenNow = loadFrozen(prefs);
+                Set<String> sessionFrozen = loadAutoFrozenSession(prefs);
+                int okCount = 0;
+                int failCount = 0;
+                for (String pkg : targets) {
+                    if (!isSafeToFreeze(pkg)) continue;
+                    try {
+                        ApplicationInfo ai = pm != null ? pm.getApplicationInfo(pkg, 0) : null;
+                        if (ai == null || !isPreinstalled(ai.flags)) {
+                            lines.add("[INFO] Pembekuan otomatis lewati " + pkg + ": bukan aplikasi bawaan terpasang.");
+                            continue;
+                        }
+                    } catch (Exception e) {
+                        lines.add("[INFO] Pembekuan otomatis lewati " + pkg + ": paket tidak ditemukan.");
+                        continue;
+                    }
+                    ShizukuHelper.Result r = ShizukuHelper.exec("pm suspend " + pkg, 4000);
+                    if (r.ok) {
+                        okCount++;
+                        frozenNow.add(pkg);
+                        sessionFrozen.add(pkg);
+                        lines.add("[OK] Pembekuan otomatis: pm suspend " + pkg);
+                    } else {
+                        failCount++;
+                        lines.add("[GAGAL] Pembekuan otomatis pm suspend " + pkg + ": " + r.summary());
+                    }
+                }
+                saveFrozen(prefs, frozenNow);
+                saveAutoFrozenSession(prefs, sessionFrozen);
+                lines.add("[INFO] Ringkasan pembekuan otomatis: " + okCount + " dibekukan, " + failCount + " gagal.");
+                return lines;
+            }
+        }
+
+        /** Cairkan otomatis aplikasi yang dibekukan untuk sesi main saat Stop Booster / Game Mode mati. */
+        public static List<String> autoUnfreezeOnStopSync(Context ctx, String reason) {
+            List<String> lines = new ArrayList<String>();
+            if (ctx == null) return lines;
+            synchronized (AUTO_FREEZE_LOCK) {
+                SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
+                Set<String> sessionFrozen = loadAutoFrozenSession(prefs);
+                if (sessionFrozen.isEmpty()) return lines;
+                String tag = (reason != null && !reason.isEmpty()) ? (" (" + reason + ")") : "";
+                if (!ShizukuHelper.isGranted()) {
+                    lines.add("[GAGAL] Pencairan otomatis" + tag + ": Shizuku tidak aktif, aplikasi beku belum bisa dicairkan.");
+                    return lines;
+                }
+                Set<String> allFrozen = loadFrozen(prefs);
+                Set<String> remainingSession = new HashSet<String>();
+                for (String pkg : sessionFrozen) {
+                    if (!SysStats.isSafePackageName(pkg) || isCriticalPackage(pkg)) continue;
+                    ShizukuHelper.Result r = ShizukuHelper.exec("pm unsuspend " + pkg, 4000);
+                    if (r.ok) {
+                        allFrozen.remove(pkg);
+                        lines.add("[OK] Pencairan otomatis" + tag + ": pm unsuspend " + pkg);
+                    } else {
+                        remainingSession.add(pkg);
+                        lines.add("[GAGAL] Pencairan otomatis" + tag + " pm unsuspend " + pkg + ": " + r.summary());
+                    }
+                }
+                saveFrozen(prefs, allFrozen);
+                saveAutoFrozenSession(prefs, remainingSession);
+                return lines;
+            }
+        }
+
         /** Kembalikan daftar kurasi yang benar-benar terpasang di perangkat saat ini. */
         public static List<Item> scanInstalledCurated(Context ctx) {
             List<Item> out = new ArrayList<Item>();
@@ -801,6 +970,10 @@ public final class Automation {
                 Set<String> frozen = loadFrozen(prefs);
                 frozen.remove(pkg);
                 saveFrozen(prefs, frozen);
+                Set<String> sessionFrozen = loadAutoFrozenSession(prefs);
+                if (sessionFrozen.remove(pkg)) {
+                    saveAutoFrozenSession(prefs, sessionFrozen);
+                }
                 return "[OK] Cairkan aplikasi: pm unsuspend " + pkg;
             }
             return "[GAGAL] pm unsuspend " + pkg + ": " + r.summary();
@@ -811,6 +984,7 @@ public final class Automation {
             if (ctx == null) return lines;
             SharedPreferences prefs = ctx.getSharedPreferences("gamebooster", Context.MODE_PRIVATE);
             Set<String> frozen = loadFrozen(prefs);
+            frozen.addAll(loadAutoFrozenSession(prefs));
             if (frozen.isEmpty()) {
                 lines.add("[INFO] Cairkan Semua: tidak ada aplikasi yang tercatat dibekukan.");
                 return lines;
@@ -831,6 +1005,7 @@ public final class Automation {
                 }
             }
             saveFrozen(prefs, remaining);
+            saveAutoFrozenSession(prefs, remaining);
             return lines;
         }
     }

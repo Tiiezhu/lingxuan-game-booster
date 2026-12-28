@@ -25,7 +25,7 @@ public final class SecurityCenter {
             { "Tulis Pengaturan", "android.permission.WRITE_SETTINGS",
               "Mengatur rotasi otomatis dan refresh rate layar" },
             { "Rekam Audio", "android.permission.RECORD_AUDIO",
-              "Merekam suara di Voice Changer offline atau tangkap audio internal Sound Radar" },
+              "Menangkap audio internal Sound Radar (AudioPlaybackCapture Android 10 ke atas)" },
             { "Shizuku", "moe.shizuku.manager.permission.API_V23",
               "Menjalankan perintah shell non-root (uid 2000) hanya bila diizinkan pengguna" }
         };
@@ -52,7 +52,7 @@ public final class SecurityCenter {
         };
 
         public static final String[] HONEST_STATEMENTS = {
-            "Data pribadi tidak dikirim ke mana pun (koneksi internet hanya untuk ping 8.8.8.8, tes ping/unduh, dan cek update saat diminta user)",
+            "Data pribadi tidak dikirim ke mana pun (koneksi internet hanya untuk ping 8.8.8.8, tes ping server, dan cek update saat diminta user)",
             "Tanpa login, tanpa akun, dan tanpa menyimpan kata sandi",
             "Shizuku hanya berjalan bila user memasang dan memberi izin secara langsung",
             "Bypass Charging adalah kontrol pengisian best-effort lewat Shizuku dengan nilai dari tabel tetap, bukan bypass perangkat keras",

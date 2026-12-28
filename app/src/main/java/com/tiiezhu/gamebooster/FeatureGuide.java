@@ -3,10 +3,9 @@ package com.tiiezhu.gamebooster;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.23.0.
+ * Katalog terpusat Panduan Fitur dan cara mengaktifkan izin untuk LingXuan v2.24.0.
  * Pure Java (tanpa import android.*) agar dapat diuji langsung oleh SelfCheck.
  */
 public final class FeatureGuide {
@@ -16,8 +15,6 @@ public final class FeatureGuide {
     public static final String TITLE = "Panduan Fitur";
     public static final String BTN_OPEN = "Buka Panduan Fitur";
     public static final String BTN_BACK = "Kembali";
-    public static final String SEARCH_HINT = "Cari fitur...";
-    public static final String SEARCH_EMPTY = "Tidak ada fitur yang cocok dengan kata kunci tersebut.";
     public static final String PERM_SECTION_TITLE = "Cara Mengaktifkan Izin";
 
     public static final String GROUP_UTAMA = "utama";
@@ -94,7 +91,7 @@ public final class FeatureGuide {
             + "2. Buka Setelan HP > Aplikasi > LingXuan.\n"
             + "3. Ketuk titik tiga (⋮) di kanan atas, lalu pilih Izinkan setelan terbatas.\n"
             + "4. Kembali ke Akses Penggunaan, lalu nyalakan toggle LingXuan.",
-            "Akses Penggunaan (Aplikasi Paling Boros dan Ukuran Game Total di launcher)."
+            "Akses Penggunaan (Aplikasi Paling Boros di Settings)."
         ));
         p.add(new PermGuide(
             "perm_overlay",
@@ -119,7 +116,7 @@ public final class FeatureGuide {
 
         List<Entry> e = new ArrayList<Entry>();
 
-        // 1. Utama & Boost (20 entri)
+        // 1. Utama & Boost
         e.add(new Entry(
             GROUP_UTAMA,
             "Dashboard Live",
@@ -150,7 +147,7 @@ public final class FeatureGuide {
             "Tiga preset pengaturan layar dan sistem: Hemat (60Hz, hemat baterai), Seimbang (90Hz, game driver aktif), dan Kompetisi (120Hz, animasi 0.0, blokir update).",
             "Buka Boost > 3. Profil Performa lalu ketuk Hemat, Seimbang, atau Kompetisi. Profil juga bisa diganti langsung dari Panel Asisten In-Game.",
             "Izin Ubah Pengaturan Sistem untuk refresh rate; Shizuku untuk animasi dan game driver.",
-            "Terkunci sementara saat Mode Turnamen aktif. PUBG Mobile Flash tetap dibatasi 60Hz."
+            "PUBG Mobile Flash tetap dibatasi 60Hz."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
@@ -158,7 +155,7 @@ public final class FeatureGuide {
             "Membuat hingga 2 profil sendiri dengan nama bebas (maks 20 karakter) dan refresh rate 60/90/120Hz.",
             "Buka Boost > 3. Profil Performa > tambah atau ubah slot Profil Kustom, lalu pilih dari Dashboard, Main + Boost, atau panel in-game.",
             "Izin Ubah Pengaturan Sistem untuk menerapkan refresh rate.",
-            "Hanya mengatur nama dan refresh rate; blokir update hanya mengikuti profil Kompetisi bila profil itu dipilih. Terkunci saat Mode Turnamen."
+            "Hanya mengatur nama dan refresh rate; blokir update hanya mengikuti profil Kompetisi bila profil itu dipilih."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
@@ -179,18 +176,10 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_UTAMA,
             "Game Launcher + Main + Boost",
-            "Daftar 12 game bawaan dan game kustom yang menjalankan 5 langkah otomatis: terapkan profil, BOOST, Game Mode, Asisten Game (tab tepi), lalu buka game.",
+            "Daftar 12 game bawaan dan game kustom yang menjalankan urutan otomatis sebelum membuka game: terapkan profil, pembersihan sampah dan BOOST latar, pembekuan otomatis aplikasi bawaan pilihan, Game Mode, Asisten Game (tab tepi), lalu buka game.",
             "Buka Boost > 9. Game Launcher, atur profil per game bila perlu, lalu ketuk Main + Boost. Gunakan Buka Biasa bila ingin membuka game tanpa boost.",
-            "Izin Overlay untuk tab tepi Asisten Game; izin lain mengikuti fitur yang aktif.",
+            "Izin Overlay untuk tab tepi Asisten Game; Shizuku opsional untuk trim cache, Boost Sistem, dan pembekuan otomatis.",
             "Game yang belum terpasang tidak akan dijalankan. Game kustom tidak mendukung patch file FPS config karena strukturnya tidak dikenal."
-        ));
-        e.add(new Entry(
-            GROUP_UTAMA,
-            "Game Lama Tidak Dimainkan",
-            "Menampilkan game yang sudah 30 hari tidak dimainkan atau belum pernah dimainkan, lengkap dengan ukuran game dan tombol Buka serta Hapus Instalasi.",
-            "Buka Boost > kartu Game Lama Tidak Dimainkan di bawah Game Launcher. Ketuk Buka untuk membuka game biasa, atau Hapus Instalasi untuk membuka halaman hapus sistem.",
-            "",
-            "Hanya saran bersih-bersih. LingXuan tidak pernah menghapus game otomatis; penghapusan selalu dilakukan lewat halaman sistem Android."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
@@ -211,18 +200,10 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_UTAMA,
             "Bersihkan Sampah Sebelum Main",
-            "Menjalankan pembersihan cache sistem (pm trim-caches) otomatis tepat sebelum game diluncurkan lewat Main + Boost.",
-            "Nyalakan toggle Bersihkan Sampah Sebelum Main di kartu 2. One-Tap BOOST, lalu buka game lewat Main + Boost. Jumlah MB yang dibebaskan dicatat di Log.",
+            "Menjalankan pembersihan cache sistem (pm trim-caches) otomatis tepat sebelum game diluncurkan lewat Main + Boost (default aktif).",
+            "Toggle Bersihkan Sampah Sebelum Main di kartu 2. One-Tap BOOST aktif secara bawaan. Jalankan game lewat Main + Boost dan lihat hasil MB dibebaskan di Log.",
             "Shizuku aktif dan berizin.",
-            "Tanpa Shizuku, langkah ini dilewati dan dicatat di Log sementara game tetap dibuka normal."
-        ));
-        e.add(new Entry(
-            GROUP_UTAMA,
-            "Mode Turnamen",
-            "Mengaktifkan profil Kompetisi dan Game Mode lalu mengunci tombol Profil serta Game Mode selama durasi pilihan (1, 2, atau 3 jam).",
-            "Buka Tools > Mode Turnamen, pilih durasi 1, 2, atau 3 jam, lalu ketuk Mulai Mode Turnamen. Bisa diakhiri lebih awal lewat tombol akhiri, Stop Booster, atau Pulihkan Semua.",
-            "Izin Ubah Pengaturan Sistem untuk profil Kompetisi serta Game Mode.",
-            "Pengembalian otomatis saat waktu habis berjalan ketika LingXuan atau layanan overlay masih aktif."
+            "Tanpa Shizuku, langkah ini dilewati dan dicatat jujur di Log sementara game tetap dibuka normal."
         ));
         e.add(new Entry(
             GROUP_UTAMA,
@@ -259,9 +240,9 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_UTAMA,
             "Pulihkan Semua",
-            "Tombol pemulihan darurat yang mengembalikan Mode Turnamen, DPI override, iPad View, Game Mode, Boost Sistem, dan volume media dalam satu ketuk.",
+            "Tombol pemulihan darurat yang mengembalikan DPI override, iPad View, Game Mode, Boost Sistem, aplikasi beku sesi, dan volume media dalam satu ketuk.",
             "Ketuk Pulihkan Semua di kartu Pemulihan Darurat (panel Tools) atau langsung dari Panel Asisten In-Game.",
-            "Shizuku dibutuhkan bila memulihkan DPI override, Mode iPad View, atau Boost Sistem.",
+            "Shizuku dibutuhkan bila memulihkan DPI override, Mode iPad View, Boost Sistem, atau pencairan aplikasi beku.",
             "Tidak mematikan Mode View atau Sound Radar; hentikan kedua fitur itu secara terpisah bila sedang aktif."
         ));
         e.add(new Entry(
@@ -297,14 +278,6 @@ public final class FeatureGuide {
             "Buka Tools > 6. Crosshair Overlay > Tampilkan Crosshair, atau nyalakan dari Panel Asisten In-Game. Gunakan Atur Posisi (Geser) lalu Kunci Posisi agar tembus sentuhan.",
             "Izin Overlay (Tampilkan di atas aplikasi lain).",
             "Hanya gambar statis, bukan aimbot atau ESP. Beberapa game kompetitif melarang overlay pihak ketiga; uji di akun percobaan dulu."
-        ));
-        e.add(new Entry(
-            GROUP_ALAT,
-            "Voice Changer Offline",
-            "Merekam suara lewat mikrofon lalu memproses efek Chipmunk, Suara Dalam, Robot, Cepat, atau Lambat secara offline dan menyimpannya ke file WAV.",
-            "Buka Tools > 7. Voice Changer (Offline) > Rekam Suara > Berhenti Rekam > pilih efek > Putar Hasil atau Simpan WAV ke Download/GameBooster/Voice/.",
-            "Izin Mikrofon (RECORD_AUDIO).",
-            "Hanya bekerja offline untuk rekaman lokal, tidak mengubah suara secara live ke voice chat game."
         ));
         e.add(new Entry(
             GROUP_ALAT,
@@ -399,13 +372,13 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_OTOMATISASI,
             "Pulihkan Otomatis bila Game Crash",
-            "Memulihkan pengaturan penuh (Mode Turnamen, DPI, iPad View, Game Mode, Boost Sistem, volume media) secara otomatis saat game yang diluncurkan lewat Main + Boost tertutup tiba-tiba.",
+            "Memulihkan pengaturan penuh (DPI, iPad View, Game Mode, Boost Sistem, pencairan aplikasi beku sesi, dan volume media) secara otomatis saat game yang diluncurkan lewat Main + Boost tertutup tiba-tiba.",
             "Berjalan otomatis saat watcher keluar game aktif; tidak ada tombol yang perlu ditekan. Log mencatat: Game tertutup tiba-tiba, pengaturan dipulihkan.",
-            "Minimal satu dari Mode iPad View, DPI per Game, atau Boost Sistem aktif (Boost Sistem aktif secara bawaan).",
+            "Minimal satu dari Mode iPad View, DPI per Game, Boost Sistem, atau pembekuan otomatis sesi aktif.",
             "Aplikasi tidak bisa membedakan crash dengan pengguna menutup paksa game; keduanya memicu pemulihan dan itu aman karena hanya mengembalikan pengaturan ke semula."
         ));
 
-        // 4. Statistik (9 entri)
+        // 4. Statistik
         e.add(new Entry(
             GROUP_STATISTIK,
             "Statistik Game",
@@ -413,22 +386,6 @@ public final class FeatureGuide {
             "Mainkan game lewat Main + Boost lalu tekan Stop Booster selesai main. Lihat ringkasan dan daftar game di Tools > Statistik Game.",
             "Buka Panel Asisten In-Game saat bermain bila ingin sampel FPS sesi ikut tercatat.",
             "Data tersimpan lokal di SharedPreferences dan tidak disinkronkan ke server mana pun."
-        ));
-        e.add(new Entry(
-            GROUP_STATISTIK,
-            "Bagikan Statistik Sesi (Gambar)",
-            "Membuat kartu gambar statistik sesi (1080x1350 PNG) bergaya LingXuan, menyimpannya ke Pictures/GameBooster, lalu membuka menu bagikan Android.",
-            "Buka Tools > Statistik Game > ketuk Bagikan Statistik Sesi (Gambar) setelah menyelesaikan minimal satu sesi.",
-            "Minimal satu sesi tercatat di Statistik Game.",
-            ""
-        ));
-        e.add(new Entry(
-            GROUP_STATISTIK,
-            "Pencapaian Pribadi",
-            "Menampilkan 9 pencapaian yang dihitung dari statistik tercatat: total jam main 10, 50, dan 100 jam, jumlah sesi 10, 50, dan 100 sesi, FPS rata-rata sesi 55, sesi terpanjang 2 jam, dan main di 5 game berbeda.",
-            "Buka Tools > kartu Pencapaian Pribadi di bawah Statistik Game. Pencapaian yang terbuka menampilkan tanggal pertama kali tercapai; yang terkunci menampilkan progres nyata.",
-            "Minimal satu sesi tercatat di Statistik Game.",
-            "Pencapaian dihitung dari sesi yang tercatat sejak v2.5. Sesi sebelum itu tidak terhitung. Menghapus semua statistik juga menghapus tanggal pencapaian."
         ));
         e.add(new Entry(
             GROUP_STATISTIK,
@@ -448,22 +405,6 @@ public final class FeatureGuide {
         ));
         e.add(new Entry(
             GROUP_STATISTIK,
-            "Ukuran Game di Launcher",
-            "Menampilkan ukuran tiap game pada kartu Game Launcher beserta label Total atau APK saja, dan menyediakan pilihan urutan Nama (A-Z) atau Ukuran (terbesar dulu).",
-            "Buka Boost > 9. Game Launcher; ukuran dibaca di latar saat daftar disegarkan. Gunakan pemilih Urutkan di atas daftar untuk mengubah urutan.",
-            "Izin Akses Penggunaan untuk ukuran total (app + data + cache); tanpa izin, tampil ukuran file APK saja.",
-            "Ukuran total memakai StorageStatsManager Android; bila izin belum diberikan atau pembacaan gagal, tampil ukuran file APK dengan label APK saja, atau tanda garis kosong bila keduanya gagal."
-        ));
-        e.add(new Entry(
-            GROUP_STATISTIK,
-            "Pemakaian Data per Game",
-            "Menampilkan total data yang dipakai tiap game (unduh + unggah) pada kartu Game Launcher sejak HP dinyalakan.",
-            "Buka Boost > 9. Game Launcher; pemakaian data dibaca di latar saat daftar disegarkan.",
-            "",
-            "Counter TrafficStats reset setiap HP dinyalakan, jadi angka ini bukan total bulanan atau total selamanya. Bila UID game tidak terbaca, tampil tanda garis kosong."
-        ));
-        e.add(new Entry(
-            GROUP_STATISTIK,
             "Versi Game Terpasang",
             "Menampilkan nomor versi dan tanggal pembaruan terakhir asli dari PackageManager pada tiap kartu Game Launcher.",
             "Buka Boost > 9. Game Launcher untuk melihat versi dan tanggal update di bawah nama masing-masing game.",
@@ -478,7 +419,7 @@ public final class FeatureGuide {
             "Izin Akses Penggunaan (di Android 13-16 aktifkan dulu Izinkan setelan terbatas); Shizuku opsional untuk force-stop.",
             "Data adalah durasi pemakaian layar (foreground) dari UsageStats Android, bukan pengukuran mAh baterai per aplikasi."
         ));
-        // 5. Jaringan (6 entri; satu grup per fitur, tidak duplikat dengan Alat)
+        // 5. Jaringan
         e.add(new Entry(
             GROUP_JARINGAN,
             "Tes Ping ke Server Game",
@@ -486,22 +427,6 @@ public final class FeatureGuide {
             "Buka Tools > Tes Ping ke Server Game > ketuk Mulai Tes Ping dan tunggu hasil tiap host selesai diukur.",
             "Koneksi internet aktif.",
             "Endpoint yang diuji adalah host web publik terkait game, bukan server pertandingan resmi. Host yang timeout atau memblokir ICMP/TCP tampil tidak merespons."
-        ));
-        e.add(new Entry(
-            GROUP_JARINGAN,
-            "Tes Kecepatan Internet",
-            "Mengukur kecepatan unduh nyata (Mbps) dengan mengunduh sampel hingga 5 MB dari endpoint publik Cloudflare (timeout 15 detik).",
-            "Buka Tools > Tes Kecepatan Internet > ketuk Mulai Tes Unduh dan tunggu hasil Mbps muncul.",
-            "Koneksi internet aktif.",
-            "Hanya mengukur kecepatan unduh; kecepatan unggah tidak diukur dan menggunakan kuota data hingga 5 MB per tes."
-        ));
-        e.add(new Entry(
-            GROUP_JARINGAN,
-            "Grafik Ping Selama Main",
-            "Grafik garis real-time latensi ke 8.8.8.8 (skala 0-200 ms, 30 sampel terakhir) beserta nilai ping terakhir, rata-rata, dan maksimum.",
-            "Buka Tools > Grafik Ping Selama Main (berada di panel Alat/Tools) untuk melihat tren ping yang diperbarui tiap sekitar 3 detik.",
-            "Koneksi internet aktif.",
-            "Mengukur latensi ke 8.8.8.8 sebagai indikator kestabilan jaringan, bukan ping langsung ke server match game."
         ));
         e.add(new Entry(
             GROUP_JARINGAN,
@@ -581,10 +506,10 @@ public final class FeatureGuide {
         e.add(new Entry(
             GROUP_ALAT,
             "Bekukan Aplikasi Bawaan (Shizuku)",
-            "Menampilkan aplikasi bawaan/promosi dari daftar kurasi yang benar-benar terpasang sebagai aplikasi sistem di HP ini, lalu membekukannya dengan pm suspend agar tidak berjalan di latar.",
-            "Buka Settings > kartu Bekukan Aplikasi Bawaan (Shizuku), ketuk Bekukan pada aplikasi yang dipilih, atau Cairkan Semua untuk memulihkan semuanya sekaligus.",
+            "Menampilkan aplikasi bawaan/promosi dari daftar kurasi yang benar-benar terpasang sebagai aplikasi sistem di HP ini, membekukannya otomatis saat Main + Boost (default aktif), dan mencairkannya otomatis saat Stop Booster atau Game Mode mati.",
+            "Buka Settings > kartu Bekukan Aplikasi Bawaan (Shizuku) untuk memilih aplikasi bawaan yang akan dibekukan otomatis saat mulai main, atau ketuk Bekukan dan Cairkan Semua secara manual. Toggle pembekuan otomatis juga tersedia di Boost > One-Tap BOOST.",
             "Shizuku aktif dan berizin.",
-            "Aplikasi yang dibekukan tidak bisa dibuka sampai dicairkan kembali dengan pm unsuspend. Hanya paket kurasi yang terpasang sebagai aplikasi bawaan yang ditampilkan; aplikasi sistem inti dan instalasi pengguna tidak pernah disentuh."
+            "Tanpa Shizuku, langkah pembekuan otomatis dilewati dengan log jujur dan game tetap dibuka. Hanya paket kurasi yang terpasang sebagai aplikasi bawaan yang ditampilkan; aplikasi sistem inti, launcher, game target, dan daftar lindungi tidak pernah dibekukan."
         ));
         e.add(new Entry(
             GROUP_OTOMATISASI,
@@ -596,20 +521,6 @@ public final class FeatureGuide {
         ));
 
         ALL = Collections.unmodifiableList(e);
-    }
-
-    /** Filter entri berdasarkan nama (contains, case-insensitive). Query kosong mengembalikan semua entri. */
-    public static List<Entry> filterByQuery(String query) {
-        if (query == null) return ALL;
-        String needle = query.trim().toLowerCase(Locale.US);
-        if (needle.isEmpty()) return ALL;
-        List<Entry> out = new ArrayList<Entry>();
-        for (Entry item : ALL) {
-            if (item.title.toLowerCase(Locale.US).contains(needle)) {
-                out.add(item);
-            }
-        }
-        return out;
     }
 
     /** Ambil daftar entri milik satu grup dari daftar sumber. */

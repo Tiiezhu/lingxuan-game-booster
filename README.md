@@ -8,8 +8,8 @@ LingXuan bekerja murni sebagai overlay dan layanan sistem di luar game. Aplikasi
 
 - Nama aplikasi: `LingXuan (凌玄)`
 - Paket: `com.tiiezhu.gamebooster`
-- Versi: `2.23.0` (`versionCode 38`)
-- Ukuran APK: sekitar 0,5 MB, ringan tanpa library berat
+- Versi: `2.24.0` (`versionCode 39`)
+- Ukuran APK: sekitar 0,45 MB, ringan tanpa library berat
 - APK siap pasang tersedia di halaman **Releases**
 
 ## Kompatibilitas Universal
@@ -22,43 +22,49 @@ LingXuan dirancang untuk seluruh smartphone Android. Tidak ada syarat merek, chi
 | Android 10 (API 29) ke atas | Fitur penuh: Sound Radar, rekam gameplay, tangkap layar, status thermal sistem |
 | Izin overlay (tampil di atas aplikasi lain) | Untuk tab tepi dan panel asisten in-game, crosshair, Mode View, dan Sound Radar |
 | Izin ubah pengaturan sistem | Untuk refresh rate layar (60/90/120Hz) dan kunci rotasi otomatis saat Game Mode |
-| Shizuku (opsional) | Untuk fitur tingkat sistem: Mode iPad View, DPI per game, boost sistem, nonaktifkan batas thermal, bekukan aplikasi bawaan |
+| Shizuku (opsional) | Untuk fitur tingkat sistem: pembersihan cache otomatis, pembekuan aplikasi bawaan otomatis, Mode iPad View, DPI per game, boost sistem, nonaktifkan batas thermal |
 | Layar berapa pun | Profil refresh rate 60/90/120Hz diterapkan mengikuti kemampuan layar perangkat |
 
 Semua fitur yang butuh izin atau perangkat lunak tambahan akan memberi tahu dengan jujur bila belum tersedia, tanpa memblokir fitur lain.
 
 ## Fitur Utama
 
-- **Dashboard performa live**: CPU, RAM, suhu baterai, refresh rate, ping, dan cincin skor performa nyata, tanpa angka palsu.
-- **One-Tap BOOST**: menghentikan aplikasi latar, membersihkan cache, dan mengoptimalkan RAM sebelum bermain, dengan hasil sebelum dan sesudah yang jujur.
-- **Profil performa**: Hemat (60Hz), Seimbang (90Hz), Kompetisi (120Hz), plus 2 profil kustom (nama dan refresh rate), termasuk profil per game dan Mode Turnamen.
+- **Dashboard performa live**: CPU, RAM, suhu baterai, refresh rate, ping, dan cincin skor performa nyata tanpa angka palsu, hanya aktif saat panel Home terlihat.
+- **One-Tap BOOST dan pembersihan otomatis**: menghentikan aplikasi latar, membersihkan cache sistem (`pm trim-caches` via Shizuku bila tersedia), dan mengoptimalkan RAM sebelum bermain dengan hasil sebelum dan sesudah yang jujur.
+- **Pembekuan otomatis aplikasi bawaan (Shizuku)**: membekukan daftar aplikasi bawaan kurasi pilihan pengguna (`pm suspend`) otomatis saat Main + Boost dan mencairkannya otomatis (`pm unsuspend`) saat Stop Booster atau Game Mode dimatikan, dilengkapi tombol Cairkan Semua manual.
+- **Profil performa**: Hemat (60Hz), Seimbang (90Hz), Kompetisi (120Hz), plus 2 profil kustom (nama dan refresh rate) dengan ekspor/impor dan pengaturan per game.
 - **Game Mode manual**: layar tetap menyala, rotasi otomatis terkunci, blokir update dan sinkronisasi latar, lalu pulihkan semuanya otomatis saat berhenti. Kecerahan layar tidak pernah diubah oleh aplikasi.
 - **Panel asisten in-game**: tab tepi yang bisa digeser, membuka panel samping berisi statistik FPS/CPU/RAM/suhu/ping live (sampling hanya saat panel terbuka), Boost Cepat, ganti profil, crosshair, Mode View, Sound Radar, tangkap layar, rekam gameplay, dan Stop Booster.
-- **Launcher game**: 12 game populer bawaan plus game kustom pilihan sendiri, dengan Main + Boost satu ketuk, statistik per game, dan info versi/ukuran/data.
+- **Launcher game**: 12 game populer bawaan plus game kustom pilihan sendiri, dengan Main + Boost satu ketuk, status versi, terakhir dimainkan, dan pembacaan RAM PSS.
 - **Crosshair overlay**: bentuk, warna, ukuran, ketebalan, dan posisi yang bisa diatur, dengan preset per jenis game.
 - **Mode View**: filter visual layar 4 preset (Jelas, Terang, Vivid, Malam) dengan intensitas 0-100%. Ini filter visual, bukan deteksi musuh.
 - **Sound Radar langkah kaki**: membaca audio game secara stereo untuk memperkirakan arah dan jarak suara langkah (Dekat/Sedang/Jauh), dengan kalibrasi per pita frekuensi. Batasan jujur: tidak bisa memilah langkah sendiri, tembakan dan kendaraan bisa salah baca, dan hening bila game memblokir tangkap audio.
 - **Mode iPad View dan DPI per game**: mengubah resolusi dan kepadatan layar sementara lewat Shizuku, dipulihkan otomatis saat game ditutup.
 - **Pendingin Otomatis**: menurunkan refresh rate bertahap (maks 90Hz di tahap 1, 60Hz + tutup hingga 3 aplikasi latar berat via Shizuku di tahap 2) dan memberi peringatan suhu tinggi serta pemulihan batas thermal di 45°C, lalu memulihkannya saat suhu normal.
 - **Nonaktifkan Batas Thermal (Shizuku)**: opsi lanjutan dengan reset keselamatan otomatis di 45°C. Perangkat keras tetap melindungi diri; gunakan dengan bijak.
-- **Bekukan Aplikasi Bawaan (Shizuku)**: membekukan aplikasi bawaan yang aman dibekukan agar perangkat lebih ringan, bisa dicairkan kapan saja.
 - **Bypass Charging**: pengingat batas isi daya (70/80/90%) dan pantau panas, ditambah kontrol pengisian best-effort lewat Shizuku: uji dukungan HP, hentikan ngecas di batas, jeda saat suhu 45°C, pulihkan otomatis.
-- **Statistik dan pencapaian**: durasi main, FPS rata-rata, suhu tertinggi, grafik ping, pencapaian pribadi, dan bagikan statistik sesi sebagai gambar.
-- **Panduan Fitur**: 58 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur, lengkap dengan pencarian.
-- **Pusat Keamanan**: daftar izin dan fungsinya, Tes Live Terpadu (6 pemeriksaan), dan pemeriksaan keamanan mandiri. Data tidak dikirim ke mana pun; aplikasi bekerja offline selain pemeriksaan ping, tes unduh, dan cek update yang kamu jalankan sendiri.
-- **Bahasa Indonesia dan Inggris**, animasi halus yang menghormati Reduced Motion, dan tampilan landscape dengan palet LingXuan: obsidian, arang, abu, dan emas antik.
+- **Statistik sesi dasar**: durasi main, FPS rata-rata, suhu tertinggi, dan total jam/sesi per game tersimpan lokal.
+- **Panduan Fitur**: 49 entri penjelasan fitur, cara pakai, kebutuhan izin, dan batasan jujur yang tersusun per kategori.
+- **Pusat Keamanan**: daftar izin dan fungsinya, Tes Live Terpadu (6 pemeriksaan), dan pemeriksaan keamanan mandiri. Data tidak dikirim ke mana pun; aplikasi bekerja offline selain pemeriksaan ping, tes ping server, dan cek update yang dijalankan pengguna sendiri.
+- **Bahasa Indonesia dan Inggris**, tampilan landscape yang tenang tanpa loop animasi latar, dan palet LingXuan: obsidian, arang, abu, dan emas antik.
+
+## Catatan Versi 2.24.0
+
+- **Perbaikan respons klik saat pertama dibuka**: panel selain Home (Boost, Tools, Settings, About, Panduan Fitur) kini dibangun secara lazy setelah frame pertama tampil dengan guard lifecycle; `onResume()` hanya menyegarkan panel yang aktif; `dashboardTick` ditunda 600 ms dan hanya berjalan saat panel Home terlihat; pemindaian game baru dipindah ke thread latar ber-throttle saat membuka panel Boost tanpa dialog otomatis saat startup; latar `LingXuanBackgroundView` dibuat statis tanpa loop `invalidate` 33 ms, serta cincin/sparkline/tombol tidak lagi menjalankan animasi terus-menerus saat idle.
+- **Pembersihan dan pembekuan otomatis di rantai Main + Boost**: kedua toggle kini aktif secara bawaan (`Bersihkan Sampah Sebelum Main` dan `Bekukan Aplikasi Saat Mulai Main`). Sebelum game dibuka, rantai berjalan berurutan di thread latar dengan log jujur per langkah: pembersihan cache (`pm trim-caches`) + kill app latar BOOST, lalu pembekuan otomatis (`pm suspend`) daftar aplikasi bawaan kurasi pilihan pengguna (menolak paket sistem kritis, launcher, game target, dan daftar lindungi). Saat Stop Booster, Game Mode dimatikan, game keluar, atau aplikasi ditutup, aplikasi yang dibekukan sesi tersebut dicairkan otomatis (`pm unsuspend`).
+- **Penghapusan fitur tidak perlu**: menghapus Voice Changer offline, Pencapaian Pribadi, Bagikan Statistik Sesi (Gambar), Grafik Ping, Tes Kecepatan Unduh, Mode Turnamen, Pemakaian Data per Game, Ukuran Game dan urutan ukuran di launcher, Game Lama Tidak Dimainkan, serta kolom pencarian keyboard di Panduan Fitur agar aplikasi lebih ringan dan responsif.
 
 ## Catatan Versi 2.23.0
 
-- **Dashboard langsung dapat disentuh saat dibuka**: animasi splash layar penuh yang sebelumnya bisa menelan sentuhan saat dibuka dihapus total, seluruh view dekoratif (`bgView`, `ringView`) dipastikan non-clickable dan non-focusable, serta pemindaian awal yang berat (daftar aplikasi RAM, paket launcher, kurasi bekukan aplikasi, dan probe sysfs) dipindah ke thread latar atau ditunda sampai panel terkait dibuka.
-- **Ukuran APK lebih ringkas**: aset foreground ikon adaptif dioptimalkan ke ukuran standar adaptive icon (432x432) tanpa menurunkan ketajaman visual, dan berkas ikon round duplikat dihapus dengan mengarahkan `android:roundIcon` ke sumber yang sama.
-- **Penguatan keamanan**: menonaktifkan lalu lintas HTTP cleartext (`usesCleartextTraffic=false`) dan mewajibkan HTTPS pada tes unduh serta cek update, menghapus izin `READ_EXTERNAL_STORAGE` yang tidak dipakai, menambahkan validasi ketat perintah shell Shizuku (refresh rate Pendingin Otomatis, paket `game_driver_opt_in_app`, daftar lindungi, batas nilai `wm size`/`wm density`), serta perlindungan path traversal pada penyimpanan tangkap layar dan ekspor profil.
+- **Dashboard langsung dapat disentuh saat dibuka**: animasi splash layar penuh dihapus total, seluruh view dekoratif (`bgView`, `ringView`) dipastikan non-clickable dan non-focusable, serta pemindaian awal yang berat dipindah ke thread latar atau ditunda sampai panel terkait dibuka.
+- **Ukuran APK lebih ringkas**: aset foreground ikon adaptif dioptimalkan ke ukuran standar adaptive icon (432x432) tanpa menurunkan ketajaman visual, dan berkas ikon round duplikat dihapus.
+- **Penguatan keamanan**: menonaktifkan lalu lintas HTTP cleartext (`usesCleartextTraffic=false`) dan mewajibkan HTTPS pada cek update, menghapus izin `READ_EXTERNAL_STORAGE` yang tidak dipakai, menambahkan validasi ketat perintah shell Shizuku, serta perlindungan path traversal pada penyimpanan tangkap layar dan ekspor profil.
 
 ## Catatan Versi 2.22.0
 
-- **Penghapusan total HUD FPS**: bubble HUD FPS, toggle HUD di panel, tombol Floating Overlay di Tools, dan aktivasi otomatis saat membuka aplikasi dihapus. FPS Boost di Home kini hanya mengatur refresh rate dan game driver (dengan clamp 60 FPS untuk PUBG Mobile Flash). Asisten Game hanya menampilkan tab tepi dan panel samping; statistik FPS di dalam panel samping tetap tersedia dan hanya melakukan sampling saat panel terbuka.
-- **Penghapusan total kontrol kecerahan**: semua penggeser kecerahan (Game Mode, panel samping, profil kustom), penguncian kecerahan, dan pembatasan kecerahan di Pendingin Otomatis dihapus. Aplikasi tidak lagi mengubah kecerahan layar sistem, selain satu kali pemulihan otomatis bagi pengguna yang memperbarui dari versi lama dengan penyimpanan kecerahan tertinggal.
-- **Pembersihan fitur latar pemberat**: Auto-Boost dari luar (polling latar), profil otomatis berbasis baterai/charger/hemat daya sistem, jadwal Game Mode dan pembersihan sampah, pembersihan cache/statistik/riwayat mingguan, cek update mingguan, riwayat dan filter notifikasi (beserta layanan NotificationListener), pengikut penghemat data sistem, peringatan FPS turun, auto-boost RAM rendah, pengingat baterai penuh 100%, Mode Minimalis, dan pintasan chat di panel dihapus agar lebih ringan saat bermain.
+- **Penghapusan total HUD FPS**: bubble HUD FPS, toggle HUD di panel, tombol Floating Overlay di Tools, dan aktivasi otomatis saat membuka aplikasi dihapus. FPS Boost di Home hanya mengatur refresh rate dan game driver (dengan clamp 60 FPS untuk PUBG Mobile Flash).
+- **Penghapusan total kontrol kecerahan**: semua penggeser kecerahan, penguncian kecerahan, dan pembatasan kecerahan di Pendingin Otomatis dihapus. Aplikasi tidak lagi mengubah kecerahan layar sistem, selain satu kali pemulihan otomatis bagi pengguna yang memperbarui dari versi lama dengan penyimpanan kecerahan tertinggal.
+- **Pembersihan fitur latar pemberat**: Auto-Boost dari luar, profil otomatis berbasis baterai/charger/hemat daya sistem, jadwal otomatis, layanan NotificationListener, peringatan FPS turun, auto-boost RAM rendah, pengingat baterai penuh 100%, Mode Minimalis, dan pintasan chat di panel dihapus.
 
 ## Catatan Jujur
 

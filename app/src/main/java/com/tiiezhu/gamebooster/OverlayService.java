@@ -315,6 +315,10 @@ public class OverlayService extends Service {
 
     /** Boost latar bersama (dipakai MainActivity & tombol Boost Cepat di panel in-game). */
     public static String runQuickBoostSync(Context ctx, String targetGamePkg) {
+        return runQuickBoostSync(ctx, targetGamePkg, false);
+    }
+
+    public static String runQuickBoostSync(Context ctx, String targetGamePkg, boolean skipTrimCaches) {
         SysStats.RamInfo before = SysStats.readRam(ctx);
         ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
         PackageManager pm = ctx.getPackageManager();
@@ -354,9 +358,11 @@ public class OverlayService extends Service {
 
         StringBuilder shNote = new StringBuilder();
         if (ShizukuHelper.isGranted()) {
-            ShizukuHelper.Result trim = ShizukuHelper.exec("pm trim-caches 999999999999", 8000);
-            shNote.append(" | Shizuku pm trim-caches: ")
-                .append(trim.ok ? "OK" : ("GAGAL (" + trim.summary() + ")"));
+            if (!skipTrimCaches) {
+                ShizukuHelper.Result trim = ShizukuHelper.exec("pm trim-caches 999999999999", 8000);
+                shNote.append(" | Shizuku pm trim-caches: ")
+                    .append(trim.ok ? "OK" : ("GAGAL (" + trim.summary() + ")"));
+            }
 
             int fsOk = 0, fsFail = 0;
             for (String pkg : alwaysCloseEffective) {
@@ -781,6 +787,8 @@ public class OverlayService extends Service {
         if (volMsg != null && !volMsg.isEmpty()) lines.add(volMsg);
         List<String> sysRestore = Automation.SystemBoost.restoreSync(ctx, "Stop Booster");
         if (!sysRestore.isEmpty()) lines.addAll(sysRestore);
+        List<String> unfreezeLines = Automation.BloatwareFreeze.autoUnfreezeOnStopSync(ctx, "Stop Booster");
+        if (!unfreezeLines.isEmpty()) lines.addAll(unfreezeLines);
 
         prefs.edit()
             .putBoolean("gm_active", false)
@@ -860,7 +868,8 @@ public class OverlayService extends Service {
                 || wp.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false);
             final boolean bypassHeld = BypassCharging.currentState(OverlayService.this)
                 != BypassCharging.Spec.STATE_IDLE;
-            if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld) {
+            final boolean autoFrozenActive = Automation.BloatwareFreeze.hasAutoFrozenSession(OverlayService.this);
+            if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld && !autoFrozenActive) {
                 stopIpadWatch();
                 stopSelfIfIdle();
                 return;
@@ -916,24 +925,11 @@ public class OverlayService extends Service {
                                 for (String cl : coolRes) recordLog(cl);
                                 List<String> bpRes = BypassCharging.restoreSync(OverlayService.this, "Game keluar (" + pkg + ")");
                                 for (String bl : bpRes) recordLog(bl);
-                                // v2.13.0 (No. 103): game keluar tiba-tiba -> pemulihan penuh
-                                // (langkah Pulihkan Semua). Guard sekali per sesi game; aplikasi
-                                // tidak bisa membedakan crash dengan tutup paksa, keduanya aman
-                                // karena pemulihan hanya mengembalikan pengaturan ke semula.
+                                List<String> ufRes = Automation.BloatwareFreeze.autoUnfreezeOnStopSync(
+                                    OverlayService.this, "Game keluar (" + pkg + ")");
+                                for (String ul : ufRes) recordLog(ul);
+                                // Game keluar tiba-tiba -> pemulihan penuh sekali per sesi game.
                                 if (crashGuard.tryAcquire()) {
-                                    SharedPreferences cp = getSharedPreferences("gamebooster", MODE_PRIVATE);
-                                    if (cp.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)) {
-                                        String prevId = cp.getString(GameStats.Tournament.PREF_PREV_PROFILE, "seimbang");
-                                        Games.Profile prev = CustomProfiles.profileById(cp, prevId);
-                                        cp.edit()
-                                            .putBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-                                            .putLong(GameStats.Tournament.PREF_END_MS, 0)
-                                            .putString("active_profile", prev.id)
-                                            .apply();
-                                        recordLog("[OK] Pulih Crash (1/5): Mode Turnamen diakhiri, profil kembali ke " + prev.label + ".");
-                                    } else {
-                                        recordLog("[OK] Pulih Crash (1/5): Mode Turnamen tidak aktif.");
-                                    }
                                     List<String> gmLines = restoreGameModeSync(OverlayService.this);
                                     for (String l : gmLines) recordLog(l);
                                     String volMsg = restoreMediaVolumeSync(OverlayService.this, "Pulih Crash");
@@ -1004,7 +1000,8 @@ public class OverlayService extends Service {
             || rp.getBoolean(Automation.AutoCooler.PREF_SAVED_ORIG, false);
         final boolean bypassHeld = BypassCharging.currentState(this)
             != BypassCharging.Spec.STATE_IDLE;
-        if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld) return;
+        final boolean autoFrozenActive = Automation.BloatwareFreeze.hasAutoFrozenSession(this);
+        if (!ipadActive && !dpiActive && !sysBoostActive && !thermalActive && !coolerActive && !bypassHeld && !autoFrozenActive) return;
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 if (ipadActive) {
@@ -1030,6 +1027,10 @@ public class OverlayService extends Service {
                 if (bypassHeld) {
                     List<String> bpLines = BypassCharging.restoreSync(OverlayService.this, reason);
                     for (String bl : bpLines) recordLog(bl);
+                }
+                if (autoFrozenActive) {
+                    List<String> ufLines = Automation.BloatwareFreeze.autoUnfreezeOnStopSync(OverlayService.this, reason);
+                    for (String ul : ufLines) recordLog(ul);
                 }
             }
         });
@@ -1067,15 +1068,8 @@ public class OverlayService extends Service {
             durationMs, avgFps, maxTemp);
         SharedPreferences.Editor ed = prefs.edit()
             .putString(GameStats.PREF_LAST_SESSION_SUMMARY, summary)
-            .putLong(GameStats.PREF_LAST_SESSION_MS, nowMs)
             .putLong(GameStats.PREF_SESSION_START_MS, 0)
             .putString(GameStats.PREF_SESSION_PKG, "");
-        if (avgFps >= 0) {
-            int prevBest = prefs.getInt(GameStats.PREF_BEST_AVG_FPS, -1);
-            if (avgFps > prevBest) ed.putInt(GameStats.PREF_BEST_AVG_FPS, avgFps);
-        }
-        long prevLongest = prefs.getLong(GameStats.PREF_LONGEST_SESSION_MS, 0L);
-        if (durationMs > prevLongest) ed.putLong(GameStats.PREF_LONGEST_SESSION_MS, durationMs);
         if (pkg != null && !pkg.isEmpty()) {
             long prevMin = prefs.getLong(GameStats.statsMinutesKey(pkg), 0);
             int prevSessions = prefs.getInt(GameStats.statsSessionsKey(pkg), 0);
@@ -1954,15 +1948,6 @@ public class OverlayService extends Service {
     private void onPanelSelectProfile(final Games.Profile target) {
         if (target == null || profileApplyBusy) return;
         final SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-        long tEnd = prefs.getLong(GameStats.Tournament.PREF_END_MS, 0);
-        if (prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-                && GameStats.Tournament.isActive(tEnd, System.currentTimeMillis())) {
-            String msg = "Mode Turnamen aktif, profil terkunci";
-            recordLog("[INFO] Panel in-game: " + msg);
-            setPanelFeedback(msg);
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-            return;
-        }
         profileApplyBusy = true;
         prefs.edit()
             .putString("active_profile", target.id)
@@ -1991,7 +1976,7 @@ public class OverlayService extends Service {
         }).start();
     }
 
-    // Pemulihan darurat 5 langkah di panel in-game tanpa menyentuh Mode View/Sound Radar.
+    // Pemulihan darurat 4 langkah di panel in-game tanpa menyentuh Mode View/Sound Radar.
     private void runPanelRestoreAll() {
         if (restoreAllBusy) return;
         restoreAllBusy = true;
@@ -2005,32 +1990,19 @@ public class OverlayService extends Service {
             @Override public void run() {
                 int failCount = 0;
                 try {
-                    SharedPreferences prefs = getSharedPreferences("gamebooster", MODE_PRIVATE);
-                    if (prefs.getBoolean(GameStats.Tournament.PREF_ACTIVE, false)) {
-                        String prevId = prefs.getString(GameStats.Tournament.PREF_PREV_PROFILE, "seimbang");
-                        Games.Profile prev = CustomProfiles.profileById(prefs, prevId);
-                        prefs.edit()
-                            .putBoolean(GameStats.Tournament.PREF_ACTIVE, false)
-                            .putLong(GameStats.Tournament.PREF_END_MS, 0)
-                            .putString("active_profile", prev.id)
-                            .apply();
-                        recordLog("[OK] Pulihkan Semua (1/5): Mode Turnamen diakhiri, profil kembali ke " + prev.label + ".");
-                    } else {
-                        recordLog("[OK] Pulihkan Semua (1/5): Mode Turnamen tidak aktif.");
-                    }
                     String dpiMsg = restoreDpiOverrideSync(OverlayService.this, "Pulihkan Semua");
                     if (dpiMsg != null && !dpiMsg.isEmpty()) {
                         recordLog(dpiMsg);
                         if (dpiMsg.startsWith("[GAGAL]")) failCount++;
                     } else {
-                        recordLog("[OK] Pulihkan Semua (2/5): DPI sudah asli.");
+                        recordLog("[OK] Pulihkan Semua (1/4): DPI sudah asli.");
                     }
                     IpadView.RestoreResult ipadRes = IpadView.restoreSync(OverlayService.this, "Pulihkan Semua", false);
                     if (ipadRes.message != null && !ipadRes.message.isEmpty()) {
                         recordLog(ipadRes.message);
                         if (!ipadRes.ok) failCount++;
                     } else {
-                        recordLog("[OK] Pulihkan Semua (3/5): Mode iPad View tidak aktif.");
+                        recordLog("[OK] Pulihkan Semua (2/4): Mode iPad View tidak aktif.");
                     }
                     List<String> gmLines = restoreGameModeSync(OverlayService.this);
                     for (String l : gmLines) {
@@ -2042,7 +2014,7 @@ public class OverlayService extends Service {
                         recordLog(volMsg);
                         if (volMsg.startsWith("[GAGAL]")) failCount++;
                     } else {
-                        recordLog("[OK] Pulihkan Semua (5/5): volume media sudah dipulihkan.");
+                        recordLog("[OK] Pulihkan Semua (4/4): volume media sudah dipulihkan.");
                     }
                 } finally {
                     final int finalFails = failCount;
